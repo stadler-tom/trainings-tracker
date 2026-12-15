@@ -118,6 +118,8 @@ Wichtig: Den Link in den Einstellungen der App einfügen, nicht in Safari öffne
 
 ## Das Sheet
 
+Alle Blätter und Spalten im Detail, dazu eine Schritt-für-Schritt-Anleitung für neue Übungen, findest du im [Sheet-Handbuch](SHEET.md). Hier die wichtigsten Punkte:
+
 - **Tagesblätter:** ein Blatt pro Trainingstag, der Reitername ist der Tagesname. In A1 steht `Trainingstag`, das macht das Blatt zum Tagesblatt. In B2 und B3 stehen die Wochentage, ab Zeile 6 Übung, Sätze (1 bis 5) und der Haken für den Supersatz. Trainings speicherst du nur über die App.
   - **Umbenennen:** einfach nur den Reiter umbenennen. Beim nächsten Öffnen der App steht der neue Name überall, auch bei allen alten Einträgen im Log.
   - **Neuer Tag:** Tagesblatt duplizieren und umbenennen. Oder ein leeres Blatt anlegen, in A1 `Trainingstag` schreiben und setupApi ausführen. **Tag entfernen:** Reiter löschen, die alten Einträge im Log bleiben erhalten.
