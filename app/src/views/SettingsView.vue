@@ -71,6 +71,9 @@ function removeCodeImage() {
 
 // global settings: the rows of sheet "Einstellungen", the same on every device
 const globals = computed<GlobalSetting[]>(() => props.state?.settings ?? []);
+// app-side names; the sheet finds its rows by the script's label, so that one stays unchanged
+const APP_LABELS: Record<string, string> = { perSetWeight: 'Gewicht pro Satz (doppelte Progression)' };
+const labelOf = (s: GlobalSetting) => APP_LABELS[s.key] ?? s.label;
 const isSwitch = (s: GlobalSetting) => s.options?.length === 2 && s.options.includes('ja') && s.options.includes('nein');
 const globalInputs = ref<Record<string, string | boolean>>({});
 const globalsDirty = ref(false);
@@ -93,7 +96,7 @@ function globalValues(): Record<string, number | string> | string {
     if (s.options) { values[s.key] = String(input); continue; }
     const value = Number(String(input).trim().replace(',', '.').replace('−', '-'));
     if (String(input).trim() === '' || !Number.isFinite(value) || value < (s.min ?? -Infinity) || value > (s.max ?? Infinity)) {
-      return `„${s.label}“: bitte eine Zahl von ${formatNumber(s.min ?? 0)} bis ${formatNumber(s.max ?? 0)} eintragen.`;
+      return `„${labelOf(s)}“: bitte eine Zahl von ${formatNumber(s.min ?? 0)} bis ${formatNumber(s.max ?? 0)} eintragen.`;
     }
     values[s.key] = value;
   }
@@ -256,15 +259,15 @@ async function testConnection() {
       <template v-if="globals.length">
         <div v-for="s in globals" :key="s.key" class="global">
           <label v-if="isSwitch(s)" class="switch-row">
-            <span v-hint="s.help || s.label">{{ s.label }}</span>
+            <span v-hint="s.help || labelOf(s)">{{ labelOf(s) }}</span>
             <input v-model="globalInputs[s.key]" type="checkbox" class="switch" role="switch" @change="globalsDirty = true" />
           </label>
-          <label v-else-if="s.options"><span v-hint="s.help || s.label">{{ s.label }}</span>
+          <label v-else-if="s.options"><span v-hint="s.help || labelOf(s)">{{ labelOf(s) }}</span>
             <select v-model="globalInputs[s.key]" @change="globalsDirty = true">
               <option v-for="o in s.options" :key="o" :value="o">{{ o }}</option>
             </select>
           </label>
-          <label v-else><span v-hint="s.help || s.label">{{ s.label }}</span>
+          <label v-else><span v-hint="s.help || labelOf(s)">{{ labelOf(s) }}</span>
             <input v-model="globalInputs[s.key]" type="text" inputmode="decimal" autocomplete="off" @input="globalsDirty = true" />
           </label>
           <p class="muted small">{{ s.help }}</p>
