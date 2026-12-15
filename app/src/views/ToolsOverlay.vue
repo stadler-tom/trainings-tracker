@@ -3,6 +3,7 @@
 import { computed } from 'vue';
 import type { Exercise } from '../api';
 import { formatNumber, platesPerSide, warmUpSets } from '../training';
+import PlateDiagram from './PlateDiagram.vue';
 
 const props = defineProps<{ exercise: Exercise; kg: number | null; targetKg: number | null; plates: number[] }>();
 const emit = defineEmits<{ close: [] }>();
@@ -16,6 +17,13 @@ function plateText(total: number): string {
   const side = load.perSide.length ? load.perSide.map(formatNumber).join(' + ') : 'keine Scheiben';
   const exact = load.missing === 0 ? '' : ` → ${formatNumber(load.loadedTotal)} kg, ${formatNumber(load.missing)} kg fehlen`;
   return `je Seite ${side}${exact}`;
+}
+
+/** Plates of one side for the diagram; null without a bar or below the bar weight. */
+function sidePlates(total: number): number[] | null {
+  if (bar.value == null) return null;
+  const load = platesPerSide(total, bar.value, props.plates);
+  return load.missing < 0 ? null : load.perSide;
 }
 
 const warmUp = computed(() => warmUpSets(props.exercise, props.targetKg));
@@ -37,6 +45,7 @@ const warmUp = computed(() => warmUpSets(props.exercise, props.targetKg));
           <span v-else class="muted"> ohne Stange</span>
           <br />{{ plateText(kg) }}
         </p>
+        <PlateDiagram v-if="kg != null && sidePlates(kg)" :plates="sidePlates(kg)!" :bar-kg="bar" />
         <p v-else class="muted">Zuerst ein Gewicht eintragen.</p>
       </template>
 
@@ -47,6 +56,7 @@ const warmUp = computed(() => warmUpSets(props.exercise, props.targetKg));
           <li v-for="(set, index) in warmUp" :key="index">
             <strong>{{ formatNumber(set.kg) }} kg × {{ set.reps }}</strong>
             <span v-if="bar != null" class="muted small"> · {{ plateText(set.kg) }}</span>
+            <PlateDiagram v-if="bar != null && sidePlates(set.kg)" :plates="sidePlates(set.kg)!" :bar-kg="bar" small />
           </li>
         </ul>
         <p class="muted small">Nur ein Vorschlag, wird nicht gespeichert.</p>
