@@ -3,12 +3,13 @@
 import { computed, nextTick, ref } from 'vue';
 import { errorMessage, isOlderVersion, saveTraining, SUPERSET_DROP_VERSION, updateDaySlots, updateExerciseNote, type Exercise, type State } from '../api';
 import { deloadStatus } from '../deload';
-import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, supersetBlocks, type Draft, type InvalidField } from '../draft';
+import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField } from '../draft';
 import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
 import ExerciseCard from './ExerciseCard.vue';
 import LoadingSpinner from './LoadingSpinner.vue';
+import PlanChangesDialog from './PlanChangesDialog.vue';
 import SummaryOverlay from './SummaryOverlay.vue';
 import ToolsOverlay from './ToolsOverlay.vue';
 
@@ -78,12 +79,12 @@ const nextSets = computed(() => {
   return next;
 });
 
-/** Links an exercise with the next one as a superset, or splits them; written to the day sheet like the order. */
+/** Links an exercise with the next one as a superset, or splits them; a plan change like the order. */
 function toggleLink(index: number) {
   const item = props.draft.items[index];
   item.superset = !item.superset;
   touch();
-  syncSlots();
+  planChanged();
 }
 
 function touch() {
@@ -151,21 +152,11 @@ function showMessage(text: string, isError: boolean) {
 }
 
 
-// ----- exercise selection: written to the day sheet right away (section 4.2) -----
-let slotQueue = Promise.resolve();
-function syncSlots() {
-  const items = props.draft.items;
-  const ids = items.map((i) => i.id);
-  const supersets = items.filter((i, index) => i.superset && index < items.length - 1).map((i) => i.id);
-  const day = props.state?.days.find((d) => d.name === props.draft.day);
-  if (day) {
-    day.exerciseIds = [...ids];
-    day.slots = items.map((i, index) => ({ id: i.id, sets: i.reps.length, superset: i.superset === true && index < items.length - 1 }));
-  }
-  slotQueue = slotQueue
-    .then(() => updateDaySlots(props.settings, props.draft.day, ids, supersets))
-    .then(() => undefined)
-    .catch((error) => showMessage(`Übungsauswahl nicht im Sheet gespeichert. ${errorMessage(error)}`, true));
+// ----- exercise selection: the day sheet stays untouched during the training -----
+// Adding, removing, moving and linking only mark the plan as changed. When saving, the app asks
+// whether the changes hold for today only or go into the day sheet (a new, empty day: always).
+function planChanged() {
+  props.draft.planChanged = true;
 }
 
 function addExercise() {
@@ -175,7 +166,7 @@ function addExercise() {
   } else {
     props.draft.items.push(newItem(props.state, toAdd.value, props.draft.deload));
     touch();
-    syncSlots();
+    planChanged();
   }
   toAdd.value = '';
 }
@@ -186,13 +177,13 @@ function removeExercise(index: number) {
   if (hasInput && !confirm(`„${item.name}“ mit den eingetragenen Sätzen entfernen?`)) return;
   props.draft.items.splice(index, 1);
   touch();
-  syncSlots();
+  planChanged();
 }
 
 function moveExercise(index: number, direction: -1 | 1) {
   if (!moveItem(props.draft.items, index, direction)) return;
   touch();
-  syncSlots();
+  planChanged();
 }
 
 // ----- equipment note (section 4.6) -----
@@ -222,8 +213,50 @@ const toolsTargetKg = computed(() => {
   return targetToday(exercise, props.state.history[exercise.id], props.draft.deload).kg;
 });
 
+// ----- plan changes: asked when saving -----
+const planQuestion = ref<string[] | null>(null);
+let answerPlan: ((permanent: boolean) => void) | null = null;
+function askPlan(changes: string[]): Promise<boolean> {
+  planQuestion.value = changes;
+  return new Promise((resolve) => { answerPlan = resolve; });
+}
+function planAnswered(permanent: boolean) {
+  planQuestion.value = null;
+  answerPlan?.(permanent);
+  answerPlan = null;
+}
+
+/**
+ * Whether to write the training's exercises into the day sheet after saving. Never in a deload;
+ * without a question for a day that had no exercises yet; else the user chooses (default "nur heute").
+ */
+async function decidePlan(): Promise<boolean> {
+  if (!props.state) return false;
+  const decision = planDecision(props.draft, props.state, (id) => exercisesById.value[id]?.name ?? id);
+  if (decision.kind === 'ask') return askPlan(decision.changes);
+  return decision.kind === 'write';
+}
+
+/** Writes the exercises and supersets into the day sheet; the set counts stay as they are there. */
+async function writePlan(state: State): Promise<boolean> {
+  const plan = planOfItems(props.draft.items);
+  try {
+    const result = await updateDaySlots(props.settings, props.draft.day, plan.ids, plan.supersets);
+    const day = state.days.find((d) => d.name === props.draft.day);
+    if (day) {
+      day.exerciseIds = [...result.exerciseIds];
+      if (result.slots) day.slots = result.slots;
+    }
+    return true;
+  } catch (error) {
+    showSaveMessage(`Training gespeichert, aber der Plan wurde nicht übernommen. ${errorMessage(error)}`, true);
+    return false;
+  }
+}
+
 // ----- save (section 4.3) -----
 async function save() {
+  if (planQuestion.value || saving.value) return;
   const result = buildPayload(props.draft);
   if ('error' in result) {
     invalid.value = result.field !== undefined ? { itemIndex: result.itemIndex ?? null, field: result.field } : null;
@@ -231,6 +264,7 @@ async function save() {
     return;
   }
   invalid.value = null;
+  const permanent = await decidePlan();
   saving.value = true;
   saveMessage.value = '';
   const finished = buildSummary(result.payload, props.state);   // records against the trainings before this one
@@ -253,9 +287,10 @@ async function save() {
     await nextTick();                            // props.state follows the parent after its update
     fresh = props.state;
   }
+  const planWritten = permanent && fresh ? await writePlan(fresh) : true;
   saving.value = false;
   if (fresh) emit('saved', newDraft(fresh, props.draft.day, props.draft.date));
-  showSaveMessage(`Training gespeichert: ${result.sets} ${result.sets === 1 ? 'Satz' : 'Sätze'}.`, false);
+  if (planWritten) showSaveMessage(`Training gespeichert: ${result.sets} ${result.sets === 1 ? 'Satz' : 'Sätze'}.${permanent ? ' Plan übernommen.' : ''}`, false);
   summary.value = finished;
 }
 
@@ -321,7 +356,7 @@ function discard() {
     </div>
 
     <section v-if="state" class="card">
-      <label><span v-hint="'Fügt eine Übung zu diesem Training hinzu, dauerhaft auch ins Tag-Blatt.'">Übung hinzufügen</span>
+      <label><span v-hint="'Fügt eine Übung zu diesem Training hinzu. Beim Speichern fragt die App, ob die Änderung nur heute gilt oder in den Plan übernommen wird.'">Übung hinzufügen</span>
         <select v-model="toAdd" @change="addExercise">
           <option value="">Übung auswählen …</option>
           <optgroup v-for="[group, exercises] in addable" :key="group" :label="group">
@@ -350,6 +385,7 @@ function discard() {
       :plates="settings.plates"
       @close="toolsFor = null"
     />
+    <PlanChangesDialog v-if="planQuestion" :changes="planQuestion" :day="draft.day" @answer="planAnswered" />
   </main>
 </template>
 

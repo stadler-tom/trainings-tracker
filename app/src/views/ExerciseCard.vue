@@ -8,9 +8,9 @@ import { checkRecord, checkTestRecord, formatNumber, lastText, perSetText, stepV
 
 // long-press explanations (v-hint)
 const HINTS = {
-  'link': 'Supersatz: Verbindet diese Übung mit der nächsten. Du machst die Sätze abwechselnd, A1 → B1 → A2 … Die Verbindung wird ins Tag-Blatt übernommen.',
-  'move': 'Verschieben: Ändert die Reihenfolge, dauerhaft im Tag-Blatt. Ein Supersatz bewegt sich als Ganzes, innerhalb eines Supersatzes tauschen die Übungen die Plätze.',
-  'remove': 'Übung entfernen: Nimmt die Übung aus diesem Training und dauerhaft aus dem Tag-Blatt. Bereits gespeicherte Trainings bleiben im Log.',
+  'link': 'Supersatz: Verbindet diese Übung mit der nächsten. Du machst die Sätze abwechselnd, A1 → B1 → A2 … Beim Speichern fragt die App, ob das nur heute gilt oder in den Plan übernommen wird.',
+  'move': 'Verschieben: Ändert die Reihenfolge. Beim Speichern fragt die App, ob das nur heute gilt oder in den Plan übernommen wird. Ein Supersatz bewegt sich als Ganzes, innerhalb eines Supersatzes tauschen die Übungen die Plätze.',
+  'remove': 'Übung entfernen: Nimmt die Übung aus diesem Training. Beim Speichern fragt die App, ob das nur heute gilt oder in den Plan übernommen wird.',
   'note': 'Gerätenotiz: Merkzettel für diese Übung, z. B. Sitzhöhe, Lehne oder Kabelhöhe. Wird im Blatt Übungen gespeichert und bei jedem Training angezeigt.',
   'kg': 'Gewicht: Ändert das Gewicht um die Steigerung der Übung aus dem Blatt Übungen.',
   'reps': 'Wiederholungen: Zählt die Wiederholungen dieses Satzes um 1 hoch oder runter. Ein leerer Satz wird nicht gespeichert.',

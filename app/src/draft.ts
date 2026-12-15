@@ -38,6 +38,14 @@ export interface Draft {
   items: DraftItem[];
   touched: boolean;                  // false = nothing entered yet, not worth keeping
   perSet?: boolean;                  // mode "Gewicht pro Satz" when the training was started
+  plan?: PlanSnapshot;               // the day sheet's exercises when the training was started
+  planChanged?: boolean;             // an exercise was added, removed, moved or linked during the training
+}
+
+/** Exercises and supersets of a day sheet; the set counts are never changed from the app. */
+export interface PlanSnapshot {
+  ids: string[];
+  supersets: string[];               // IDs linked with the next exercise
 }
 
 const DRAFT_KEY = 'tt.draft';
@@ -116,7 +124,41 @@ export function newDraft(state: State, day: string, date = todayIso()): Draft {
     items: daySlots(state, day).map((slot) => ({ ...newItem(state, slot.id, deload, slot.sets), superset: slot.superset === true })),
     touched: false,
     perSet: state.perSetWeight === true,
+    plan: planOf(state, day),
   };
+}
+
+/** The day sheet's exercises and supersets as the app knows them. */
+export function planOf(state: State, day: string): PlanSnapshot {
+  const slots = daySlots(state, day);
+  return { ids: slots.map((s) => s.id), supersets: slots.filter((s, i) => s.superset === true && i < slots.length - 1).map((s) => s.id) };
+}
+
+/** The training's exercises and supersets, in the form the day sheet takes them. */
+export function planOfItems(items: DraftItem[]): PlanSnapshot {
+  return { ids: items.map((i) => i.id), supersets: items.filter((i, index) => i.superset === true && index < items.length - 1).map((i) => i.id) };
+}
+
+/**
+ * What the training changed against the plan, as lines for the question "nur heute / dauerhaft".
+ * Empty when nothing changed (e.g. an exercise moved down and back up again).
+ */
+export function planChanges(plan: PlanSnapshot, items: DraftItem[], nameOf: (id: string) => string): string[] {
+  const now = planOfItems(items);
+  const lines: string[] = [];
+  for (const id of plan.ids) if (!now.ids.includes(id)) lines.push(`entfernt: ${nameOf(id)}`);
+  for (const id of now.ids) if (!plan.ids.includes(id)) lines.push(`neu: ${nameOf(id)}`);
+  const kept = (ids: string[], other: string[]) => ids.filter((id) => other.includes(id));
+  if (kept(plan.ids, now.ids).join() !== kept(now.ids, plan.ids).join()) lines.push('Reihenfolge geändert');
+  const pairs = (p: PlanSnapshot) => p.supersets.map((id) => `${id}>${p.ids[p.ids.indexOf(id) + 1]}`).sort();
+  const before = pairs(plan);
+  const after = pairs(now);
+  for (const pair of after) if (!before.includes(pair)) lines.push(`Supersatz: ${pair.split('>').map(nameOf).join(' + ')}`);
+  // a superset that ended because one of its exercises was removed needs no own line
+  for (const pair of before) {
+    if (!after.includes(pair) && pair.split('>').every((id) => now.ids.includes(id))) lines.push(`Supersatz gelöst: ${pair.split('>').map(nameOf).join(' + ')}`);
+  }
+  return lines;
 }
 
 /** "72,5" -> 72.5; '' or invalid -> null */
@@ -257,4 +299,18 @@ export function moveItem(items: DraftItem[], index: number, direction: -1 | 1): 
   const moved = [...second.indexes, ...first.indexes].map((i) => items[i]);
   items.splice(first.start, moved.length, ...moved);
   return true;
+}
+
+/**
+ * What to do with the plan when saving: nothing (no change, a deload, or changes that cancel out),
+ * write it without a question (the day had no exercises yet), or ask with these change lines.
+ */
+export function planDecision(draft: Draft, state: State, nameOf: (id: string) => string):
+  { kind: 'keep' } | { kind: 'write' } | { kind: 'ask'; changes: string[] } {
+  if (!draft.planChanged || draft.deload) return { kind: 'keep' };
+  // drafts from before 1.14 have no snapshot: the app wrote every change at once, so the sheet matches
+  const plan = draft.plan ?? planOf(state, draft.day);
+  const changes = planChanges(plan, draft.items, nameOf);
+  if (!changes.length) return { kind: 'keep' };
+  return plan.ids.length ? { kind: 'ask', changes } : { kind: 'write' };
 }
