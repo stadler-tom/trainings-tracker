@@ -41,10 +41,10 @@ Jede Zeile ist eine Übung.
 | **Gewichtsart** | Wie du das Gewicht einträgst, siehe unten. | `Gesamt`, `pro Hand`, `pro Seite`, `Zusatzgewicht` | `Gesamt` |
 | **Aktiv** | `nein` blendet die Übung in der App aus, ihr Verlauf bleibt. | `ja`, `nein` | `ja` |
 | **Gerätenotiz** | Merkzettel, z. B. Sitzhöhe. Auch in der App über „+ Gerätenotiz“ änderbar. | Text | `Sitz 4, Lehne 2` |
-| **Stangengewicht kg** | Schaltet den Scheibenrechner ein. | Zahl oder leer | `20` (Langhantel), `0` (Multipresse) |
+| **Stangengewicht kg** | Schaltet den Scheibenrechner ein, egal welcher Typ. | Zahl oder leer | `20` (Langhantel), `0` (Multipresse) |
 
 **Typ, was er bewirkt:**
-- **Grundübung:** Normale Progression. In der App gibt es „Scheiben & Aufwärmen“. In der Auswertung zählt sie bei der **relativen Kraft** (e1RM je kg Körpergewicht).
+- **Grundübung:** Normale Progression. In der App schlägt „Scheiben & Aufwärmen“ Aufwärmsätze zum Arbeitsgewicht vor. In der Auswertung zählt sie bei der **relativen Kraft** (e1RM je kg Körpergewicht).
 - **Isolation:** Normale Progression, sonst keine Besonderheiten.
 - **Aufwärmen:** Kein Steigerungsziel. Zählt **nicht** bei Wochensätzen, Recap und Fortschritt. Für Übungen wie Außenrotation vor dem Drücken.
 
