@@ -2,6 +2,8 @@
 
 Hier steht, wie du dein Tracker-Sheet sauber einstellst: welche Blätter es gibt, was jede Spalte bedeutet und wie du eine neue Übung anlegst. Die Einrichtung selbst steht in der [Einrichtungsanleitung](ANLEITUNG.md).
 
+Das Sheet ist die einzige Quelle der Wahrheit: Übungen, Plan, Einstellungen und jedes gespeicherte Training stehen hier, die App liest und schreibt nur. Deshalb ist es als Tabelle gebaut. Am PC im Browser planst du deine Trainingstage und stellst Übungen, Wochensätze und Einstellungen in Ruhe und mit Überblick ein, das Handy brauchst du dann nur noch im Gym.
+
 Drei Regeln vorweg, dann kann eigentlich nichts schiefgehen:
 
 1. **Übungen nie löschen.** Setz sie auf **Aktiv: nein**. Sonst verlieren alte Einträge im Log ihre Übung.
