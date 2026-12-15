@@ -124,3 +124,6 @@ button:disabled { opacity: 0.6; }
 .message { margin: 0; padding: 10px 12px; border-radius: 10px; }
 .message.error { background: color-mix(in srgb, var(--error) 15%, transparent); }
 .message.success { background: color-mix(in srgb, #2e7d32 18%, transparent); }
+
+/* controls with a long-press explanation (v-hint): no iOS menu or text selection on a long press */
+.has-hint { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

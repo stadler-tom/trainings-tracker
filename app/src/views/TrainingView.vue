@@ -268,7 +268,7 @@ function discard() {
 <template>
   <main class="screen">
     <header class="bar">
-      <button class="ghost" @click="emit('back')">‹ Start</button>
+      <button v-hint="'Zurück zur Startseite. Deine Eingaben bleiben auf diesem Handy erhalten, du kannst später weitermachen.'" class="ghost" @click="emit('back')">‹ Start</button>
       <h1>{{ draft.day }}</h1>
     </header>
 
@@ -280,7 +280,7 @@ function discard() {
         <label class="date" :class="{ invalid: invalid?.field === 'date' }">Datum
           <input v-model="draft.date" type="date" required :max="today" @change="dateChanged" />
         </label>
-        <label class="check">
+        <label v-hint="'Deload-Woche: Gleiche Gewichte, etwa halbe Sätze, mit Reserve. Die Einheit zählt nicht für Rekorde und Progression.'" class="check">
           <input v-model="draft.deload" type="checkbox" @change="deloadChanged" />
           Deload
         </label>
@@ -321,7 +321,7 @@ function discard() {
     </div>
 
     <section v-if="state" class="card">
-      <label>Übung hinzufügen
+      <label><span v-hint="'Fügt eine Übung zu diesem Training hinzu, dauerhaft auch ins Tag-Blatt.'">Übung hinzufügen</span>
         <select v-model="toAdd" @change="addExercise">
           <option value="">Übung auswählen …</option>
           <optgroup v-for="[group, exercises] in addable" :key="group" :label="group">
@@ -338,7 +338,7 @@ function discard() {
     <button class="primary big save" :disabled="saving" @click="save">
       {{ saving ? 'Speichere …' : 'Training speichern' }}
     </button>
-    <button class="ghost" @click="discard">Training verwerfen</button>
+    <button v-hint="'Löscht alle Eingaben dieses Trainings auf dem Handy. Im Sheet wird nichts geändert.'" class="ghost" @click="discard">Training verwerfen</button>
 
     <SummaryOverlay v-if="summary" :summary="summary" @close="summary = null; emit('back')" />
 

@@ -101,6 +101,7 @@ Wichtig: Den Link in den Einstellungen der App einfügen, nicht in Safari öffne
 
 <img src="bilder/app-training.png" alt="Training erfassen" width="260">
 
+- **Knopf lange drücken** zeigt oben eine kurze Erklärung, was er macht. Der Knopf selbst wird dabei nicht ausgelöst, ein Tipp irgendwo schließt die Erklärung wieder.
 - **Trainingstag antippen.** Ist der Tag noch leer, wählst du unten über **Übung hinzufügen** deine Übungen aus. Auswahl und Reihenfolge (Pfeile ↑ ↓) merkt sich die App fürs nächste Training.
 - **Knöpfe:** Hinter dem Namen stehen die Wochentage aus dem Sheet, z. B. „Push (Mo, Do)“. Der Tag für heute ist eingerahmt.
 - **Ziel heute** sagt dir, welches Gewicht und wie viele Wiederholungen dran sind. Das Gewicht ist schon eingetragen, die grauen Zahlen in den Satzfeldern sind das Ziel.

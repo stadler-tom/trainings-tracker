@@ -5,6 +5,22 @@ import { signedKg } from '../body';
 import { dropKg, MAX_DROPS, parseKg, type DraftItem, type InvalidField } from '../draft';
 import { randomRecordPicture } from '../recordPictures';
 import { checkRecord, checkTestRecord, formatNumber, lastText, perSetText, stepValue, targetPerSet, targetToday } from '../training';
+
+// long-press explanations (v-hint)
+const HINTS = {
+  'link': 'Supersatz: Verbindet diese Übung mit der nächsten. Du machst die Sätze abwechselnd, A1 → B1 → A2 … Die Verbindung wird ins Tag-Blatt übernommen.',
+  'move': 'Verschieben: Ändert die Reihenfolge, dauerhaft im Tag-Blatt. Ein Supersatz bewegt sich als Ganzes, innerhalb eines Supersatzes tauschen die Übungen die Plätze.',
+  'remove': 'Übung entfernen: Nimmt die Übung aus diesem Training und dauerhaft aus dem Tag-Blatt. Bereits gespeicherte Trainings bleiben im Log.',
+  'note': 'Gerätenotiz: Merkzettel für diese Übung, z. B. Sitzhöhe, Lehne oder Kabelhöhe. Wird im Blatt Übungen gespeichert und bei jedem Training angezeigt.',
+  'kg': 'Gewicht: Ändert das Gewicht um die Steigerung der Übung aus dem Blatt Übungen.',
+  'reps': 'Wiederholungen: Zählt die Wiederholungen dieses Satzes um 1 hoch oder runter. Ein leerer Satz wird nicht gespeichert.',
+  'tools': 'Scheibenrechner und Aufwärmen: Zeigt, welche Scheiben pro Seite auf die Stange gehören, und schlägt Aufwärmsätze zum Arbeitsgewicht vor.',
+  'drop': 'Drop-Satz: Direkt nach dem letzten Satz mit etwa 20 % weniger Gewicht weitermachen, höchstens 3 Drops. Zählt zum Volumen, aber nicht für Wochensätze, Rekorde und Progression.',
+  'dropx': 'Drop entfernen: Löscht diesen Drop-Satz aus dem aktuellen Training.',
+  'failure': 'Versagen: Markiert, dass der letzte Satz bis zum Muskelversagen ging. Wird nur im Log vermerkt und ändert keine Berechnung.',
+  'limited': 'Eingeschränkt: Für Einheiten mit Schmerzen, Abbruch oder falscher Technik. Zählt nicht für Ziel, Rekorde und Progression, aber zum Volumen. Optional mit Grund.',
+  'test': '1RM-Test: Ein einzelner Maximalversuch. Wird als getestetes 1RM gespeichert und zählt nicht für Progression und Wochensätze.'
+};
 import RecordBanner from './RecordBanner.vue';
 
 const props = defineProps<{
@@ -161,12 +177,12 @@ function finishNote() {
     <div class="title">
       <h2><span v-if="letter" class="letter">{{ letter }}</span>{{ exercise?.name ?? item.name }}</h2>
       <div class="order">
-        <button v-if="extras" class="link-toggle" :class="{ on: item.superset && !isLast }" :disabled="isLast" :aria-pressed="item.superset && !isLast"
+        <button v-if="extras" v-hint="HINTS.link" class="link-toggle" :class="{ on: item.superset && !isLast }" :disabled="isLast" :aria-pressed="item.superset && !isLast"
           :aria-label="item.superset ? 'Supersatz mit der nächsten Übung lösen' : 'Mit der nächsten Übung als Supersatz verbinden'"
           @click="emit('toggleLink')">🔗</button>
-        <button aria-label="Nach oben" :disabled="isFirst" @click="emit('move', -1)">↑</button>
-        <button aria-label="Nach unten" :disabled="isLast" @click="emit('move', 1)">↓</button>
-        <button aria-label="Entfernen" @click="emit('remove')">✕</button>
+        <button v-hint="HINTS.move" aria-label="Nach oben" :disabled="isFirst" @click="emit('move', -1)">↑</button>
+        <button v-hint="HINTS.move" aria-label="Nach unten" :disabled="isLast" @click="emit('move', 1)">↓</button>
+        <button v-hint="HINTS.remove" aria-label="Entfernen" @click="emit('remove')">✕</button>
       </div>
     </div>
 
@@ -181,7 +197,7 @@ function finishNote() {
         @blur="finishNote"
         @keyup.enter="($event.target as HTMLInputElement).blur()"
       />
-      <button v-else class="note" @click="startNote">{{ exercise.note || '+ Gerätenotiz' }}</button>
+      <button v-else v-hint="HINTS.note" class="note" @click="startNote">{{ exercise.note || '+ Gerätenotiz' }}</button>
     </template>
     <p v-else class="message error">Diese Übung fehlt im Übungsstamm des Sheets.</p>
 
@@ -197,7 +213,7 @@ function finishNote() {
     <p v-if="exercise && exercise.repsMax > 0" class="muted small">Wdh: {{ exercise.repsMin }}–{{ exercise.repsMax }}</p>
 
     <div v-if="showWeightRow" class="weight">
-      <button v-if="increment > 0" class="step" aria-label="Gewicht weniger" @click="stepKg(-1)">−</button>
+      <button v-if="increment > 0" v-hint="`${HINTS.kg} Hier: ${formatNumber(increment)} kg pro Tipp.`" class="step" aria-label="Gewicht weniger" @click="stepKg(-1)">−</button>
       <label class="kg" :class="{ invalid: invalidField === 'kg' }">
         <input
           v-model="item.kg"
@@ -210,8 +226,8 @@ function finishNote() {
         />
         <span>kg</span>
       </label>
-      <button v-if="increment > 0" class="step" aria-label="Gewicht mehr" @click="stepKg(1)">+</button>
-      <button v-if="hasTools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
+      <button v-if="increment > 0" v-hint="`${HINTS.kg} Hier: ${formatNumber(increment)} kg pro Tipp.`" class="step" aria-label="Gewicht mehr" @click="stepKg(1)">+</button>
+      <button v-if="hasTools" v-hint="HINTS.tools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
     </div>
 
     <p v-if="item.test" class="test-hint">
@@ -236,7 +252,7 @@ function finishNote() {
           />
           <span class="muted small">kg</span>
         </label>
-        <button class="step" :aria-label="`Satz ${index + 1} mehr`" @click="stepReps(index, 1)">+</button>
+        <button v-hint="HINTS.reps" class="step" :aria-label="`Satz ${index + 1} mehr`" @click="stepReps(index, 1)">+</button>
         <input
           v-model="item.reps[index]"
           type="text"
@@ -249,7 +265,7 @@ function finishNote() {
           @focus="selectAll"
           @input="emit('changed')"
         />
-        <button class="step" :aria-label="`Satz ${index + 1} weniger`" @click="stepReps(index, -1)">−</button>
+        <button v-hint="HINTS.reps" class="step" :aria-label="`Satz ${index + 1} weniger`" @click="stepReps(index, -1)">−</button>
       </div>
     </div>
 
@@ -267,18 +283,18 @@ function finishNote() {
             :class="{ filled: drop.reps.trim() !== '' }" :aria-label="`Drop ${index + 1} Wiederholungen`" @focus="selectAll" @input="emit('changed')" />
           <span class="muted small">Wdh</span>
         </label>
-        <button class="remove-drop" :aria-label="`Drop ${index + 1} entfernen`" @click="removeDrop(index)">✕</button>
+        <button v-hint="HINTS.dropx" class="remove-drop" :aria-label="`Drop ${index + 1} entfernen`" @click="removeDrop(index)">✕</button>
       </div>
     </div>
-    <button v-if="canAddDrop" class="add-drop" @click="addDrop">+ Drop <span class="muted small">(−20 % Gewicht)</span></button>
+    <button v-if="canAddDrop" v-hint="HINTS.drop" class="add-drop" @click="addDrop">+ Drop <span class="muted small">(−20 % Gewicht)</span></button>
 
-    <button v-if="!showWeightRow && hasTools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
+    <button v-if="!showWeightRow && hasTools" v-hint="HINTS.tools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
 
-    <label v-if="!item.test" class="check">
+    <label v-if="!item.test" v-hint="HINTS.failure" class="check">
       <input v-model="item.failure" type="checkbox" @change="emit('changed')" />
       Versagen im letzten Satz
     </label>
-    <label v-if="!item.test" class="check">
+    <label v-if="!item.test" v-hint="HINTS.limited" class="check">
       <input v-model="item.limited" type="checkbox" @change="toggleLimited" />
       Eingeschränkt (Schmerzen, Abbruch)
     </label>
@@ -286,7 +302,7 @@ function finishNote() {
       <input v-model="item.reason" type="text" maxlength="200" placeholder="z. B. Schulter links" enterkeyhint="done" @input="emit('changed')" />
     </label>
     <p v-if="item.limited && !item.test" class="muted small">Zählt nicht für Ziel, Rekorde und Progression, aber beim Volumen.</p>
-    <label v-if="!item.limited" class="check">
+    <label v-if="!item.limited" v-hint="HINTS.test" class="check">
       <input v-model="item.test" type="checkbox" @change="toggleTest" />
       1RM-Test (Maximalversuch)
     </label>

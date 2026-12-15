@@ -6,6 +6,7 @@ import SettingsView from './views/SettingsView.vue';
 import HistoryView from './views/HistoryView.vue';
 import BodyView from './views/BodyView.vue';
 import PullToRefresh from './views/PullToRefresh.vue';
+import HintBar from './views/HintBar.vue';
 import { errorMessage, getState, type State } from './api';
 import { loadDraft, newDraft, removeDraft, saveDraft, type Draft } from './draft';
 import { todayIso } from './format';
@@ -160,4 +161,5 @@ onMounted(() => {
     @state-updated="applyState"
     @back="screen = 'start'"
   />
+  <HintBar />
 </template>

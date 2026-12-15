@@ -195,7 +195,7 @@ async function testConnection() {
       <h2>Einrichtungslink</h2>
       <p class="muted">Den Link aus dem Script deines Sheets hier einfügen. Adresse und Schlüssel werden übernommen.</p>
       <input v-model="setupLink" type="url" placeholder="https://…#api=…&key=…" autocomplete="off" />
-      <button @click="applyLink">Link übernehmen</button>
+      <button v-hint="'Übernimmt Adresse und Schlüssel aus deinem Einrichtungslink aus dem Sheet.'" @click="applyLink">Link übernehmen</button>
     </section>
 
     <section class="card">
@@ -240,20 +240,20 @@ async function testConnection() {
       <template v-if="globals.length">
         <div v-for="s in globals" :key="s.key" class="global">
           <label v-if="isSwitch(s)" class="switch-row">
-            {{ s.label }}
+            <span v-hint="s.help || s.label">{{ s.label }}</span>
             <input v-model="globalInputs[s.key]" type="checkbox" class="switch" role="switch" @change="globalsDirty = true" />
           </label>
-          <label v-else-if="s.options">{{ s.label }}
+          <label v-else-if="s.options"><span v-hint="s.help || s.label">{{ s.label }}</span>
             <select v-model="globalInputs[s.key]" @change="globalsDirty = true">
               <option v-for="o in s.options" :key="o" :value="o">{{ o }}</option>
             </select>
           </label>
-          <label v-else>{{ s.label }}
+          <label v-else><span v-hint="s.help || s.label">{{ s.label }}</span>
             <input v-model="globalInputs[s.key]" type="text" inputmode="decimal" autocomplete="off" @input="globalsDirty = true" />
           </label>
           <p class="muted small">{{ s.help }}</p>
         </div>
-        <button :disabled="globalsSaving || !globalsDirty" @click="saveGlobals">
+        <button v-hint="'Schreibt die Werte ins Blatt Einstellungen. Sie gelten dann für alle Geräte.'" :disabled="globalsSaving || !globalsDirty" @click="saveGlobals">
           {{ globalsSaving ? 'Speichere …' : 'Globale Einstellungen speichern' }}
         </button>
         <p v-if="globalsMessage" class="message" :class="{ error: globalsFailed, success: !globalsFailed }">{{ globalsMessage }}</p>

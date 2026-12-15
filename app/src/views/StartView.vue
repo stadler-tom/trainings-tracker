@@ -45,7 +45,7 @@ const showCode = ref(false);
       <button class="ghost" @click="emit('openSettings')">Einstellungen</button>
     </header>
 
-    <button v-if="runningDay" class="big primary continue" @click="emit('openDay', runningDay)">
+    <button v-if="runningDay" v-hint="'Ein angefangenes Training ist noch auf diesem Handy gespeichert. Hier geht es mit allen Eingaben weiter.'" class="big primary continue" @click="emit('openDay', runningDay)">
       Ungespeichertes Training „{{ runningDay }}“ fortsetzen
     </button>
 
@@ -86,6 +86,7 @@ const showCode = ref(false);
       </p>
       <button
         v-for="(day, index) in days"
+        v-hint="'Öffnet das Training. Rahmen „heute“: Der Tag ist laut Wochentag für heute geplant. ✓ Erledigt: Für diesen Tag wurde heute schon ein Training gespeichert.'"
         :key="day.name"
         class="big day"
         :class="{
