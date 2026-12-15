@@ -68,7 +68,7 @@ Jede Zeile ist eine Übung.
    Der Bereich muss breit genug für einen Gewichtssprung sein. Nach einer Erhöhung solltest du noch mindestens **Wdh-Min − 2** Wiederholungen schaffen. Bei kleinen Gewichten ist ein Sprung prozentual groß: 1,25 kg auf 10 kg sind +12,5 %. Dort lieber breit, z. B. 12–20.
 5. **Gewichtssprung** eintragen: das kleinste Gewicht, um das du am Gerät erhöhen kannst. Typisch sind 2,5 (Kurzhantel, Langhantel), 1,25 (Kabel) und 5 (Maschine).
 6. **Gewichtsart** wählen, **Aktiv** auf `ja`. Bei Langhantel oder Multipresse das **Stangengewicht** eintragen, wenn du den Scheibenrechner willst.
-7. **In den Plan aufnehmen:** im passenden Tag-Blatt in Spalte A auswählen, Sätze in Spalte B. Oder im Training in der App über „Übung hinzufügen“, dann fragt die App beim Speichern, ob die Übung dauerhaft in den Plan soll.
+7. **In den Plan aufnehmen:** im passenden Tag-Blatt in Spalte A auswählen. In Spalte B steht dann erst mal **4**, das ist der Standard. Trag dort deine Satzzahl ein. Oder im Training in der App über „Übung hinzufügen“, dann fragt die App beim Speichern, ob die Übung dauerhaft in den Plan soll.
 
 ## Tag-Blätter
 
@@ -79,7 +79,7 @@ Ein Blatt pro Trainingstag. Der **Reitername ist der Name des Trainingstags**. E
 | **B2** | Wochentag. Die App sortiert die Tage danach und markiert den Tag, der heute dran ist. | Montag … Sonntag |
 | **B3** | Zweiter Wochentag (optional), wenn du den Tag zweimal pro Woche machst. | Montag … Sonntag oder leer |
 | **A ab Zeile 6** | Übung, Auswahl aus dem Blatt Übungen. Reihenfolge = Reihenfolge in der App. | Liste |
-| **B ab Zeile 6** | Sätze. Daraus rechnet der Recap dein Wochensoll. | 1–5 |
+| **B ab Zeile 6** | Sätze. Daraus rechnet der Recap dein Wochensoll. Leer oder ungültig wird automatisch zu **4**. | 1–5 |
 | **C ab Zeile 6** | Supersatz: Haken = diese Übung wird abwechselnd mit der **nächsten** gemacht. | Haken |
 | **D** (ausgeblendet) | ID der Übung. Wird automatisch gesetzt, nicht anfassen. | – |
 
@@ -87,7 +87,7 @@ Ein Blatt pro Trainingstag. Der **Reitername ist der Name des Trainingstags**. E
 - **Neuer Tag:** ein Tag-Blatt duplizieren und umbenennen. Oder ein leeres Blatt anlegen, `Trainingstag` in A1 schreiben und `setupApi` ausführen. Einen leeren Tag kannst du auch in der App befüllen, die Übungen werden beim Speichern übernommen.
 - **Tag entfernen:** Reiter löschen. Die alten Einträge im Log bleiben.
 - **Übungen tauschen:** immer über die Auswahl in Spalte A, nicht durch Kopieren oder Einfügen von Zeilen. Sonst passt die versteckte ID in Spalte D nicht mehr zum Namen.
-- **Satzzahlen** änderst du nur hier, die App übernimmt sie nie.
+- **Satzzahlen** änderst du nur hier, die App übernimmt sie nie. Übernimmst du in der App eine neue Übung dauerhaft, bekommt sie hier ebenfalls 4 Sätze. Prüf die Zahl danach kurz.
 
 ## Muskelgruppen
 
