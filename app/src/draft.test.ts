@@ -57,10 +57,10 @@ describe('parseKg', () => {
 });
 
 describe('buildPayload', () => {
-  it('builds the payload and skips exercises without sets', () => {
+  it('builds the payload, skips exercises without sets and sends no failure mark (no longer asked)', () => {
     const result = buildPayload(draftWith([{ reps: ['8', '8', '', '7'], failure: true }, {}, {}]));
     expect('payload' in result && result.payload.exercises).toEqual([
-      { id: 'E06', sets: [{ kg: 40, reps: 8 }, { kg: 40, reps: 8 }, { kg: 40, reps: 7 }], failure: true, limited: null },
+      { id: 'E06', sets: [{ kg: 40, reps: 8 }, { kg: 40, reps: 8 }, { kg: 40, reps: 7 }], failure: false, limited: null },
     ]);
     expect('sets' in result && result.sets).toBe(3);
   });

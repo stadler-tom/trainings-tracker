@@ -17,7 +17,6 @@ const HINTS = {
   'tools': 'Scheibenrechner und Aufwärmen: Zeigt, welche Scheiben pro Seite auf die Stange gehören, und schlägt Aufwärmsätze zum Arbeitsgewicht vor.',
   'drop': 'Drop-Satz: Direkt nach dem letzten Satz mit etwa 20 % weniger Gewicht weitermachen, höchstens 3 Drops. Zählt zum Volumen, aber nicht für Wochensätze, Rekorde und Progression.',
   'dropx': 'Drop entfernen: Löscht diesen Drop-Satz aus dem aktuellen Training.',
-  'failure': 'Versagen: Markiert, dass der letzte Satz bis zum Muskelversagen ging. Wird nur im Log vermerkt und ändert keine Berechnung.',
   'limited': 'Eingeschränkt: Für Einheiten mit Schmerzen, Abbruch oder falscher Technik. Zählt nicht für Ziel, Rekorde und Progression, aber zum Volumen. Optional mit Grund.',
   'test': '1RM-Test: Ein einzelner Maximalversuch. Wird als getestetes 1RM gespeichert und zählt nicht für Progression und Wochensätze.'
 };
@@ -131,7 +130,7 @@ function selectAll(event: FocusEvent) {
   setTimeout(() => input.setSelectionRange(0, input.value.length), 0);
 }
 
-/** 1RM test: one attempt with 1 rep; the set fields and the failure mark are not used. */
+/** 1RM test: one attempt with 1 rep; the set fields are not used. */
 function toggleTest() {
   if (props.item.test) {
     props.item.reps = props.item.reps.map(() => '');
@@ -290,10 +289,6 @@ function finishNote() {
 
     <button v-if="!showWeightRow && hasTools" v-hint="HINTS.tools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
 
-    <label v-if="!item.test" v-hint="HINTS.failure" class="check">
-      <input v-model="item.failure" type="checkbox" @change="emit('changed')" />
-      Versagen im letzten Satz
-    </label>
     <label v-if="!item.test" v-hint="HINTS.limited" class="check">
       <input v-model="item.limited" type="checkbox" @change="toggleLimited" />
       Eingeschränkt (Schmerzen, Abbruch)

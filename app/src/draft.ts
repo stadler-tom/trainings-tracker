@@ -201,7 +201,8 @@ export function buildPayload(draft: Draft): BuildResult {
       if (kg === null) return { error: `Bei „${item.name}“ fehlt bei Drop ${i + 1} das Gewicht.`, itemIndex, field: `drop-kg-${i}` };
       doneDrops.push({ kg, reps: value });
     }
-    exercises.push({ id: item.id, sets: done, failure: item.failure, limited: item.limited ? (item.reason ?? '').trim() : null,
+    // the failure mark is no longer asked in the app; the log column stays for older entries
+    exercises.push({ id: item.id, sets: done, failure: false, limited: item.limited ? (item.reason ?? '').trim() : null,
       ...(doneDrops.length ? { drops: doneDrops } : {}) });
   }
   if (sets === 0) return { error: 'Es ist noch kein Satz eingetragen.' };
