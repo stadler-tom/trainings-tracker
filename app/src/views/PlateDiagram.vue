@@ -4,11 +4,12 @@ import { computed, useId } from 'vue';
 import { isCurlBar, plateLook, type PlateLook } from '../plates';
 import { formatNumber } from '../training';
 
-const props = defineProps<{ plates: number[]; barKg: number; small?: boolean }>();
+// height in px; every diagram has the same scale per px of height, so plates look alike in all rows
+const props = withDefaults(defineProps<{ plates: number[]; barKg: number; height?: number }>(), { height: 86 });
 
 const HEIGHT = 130;
 const MID = HEIGHT / 2;
-const MIN_WIDTH = 320;
+const MIN_SLEEVE_END = 170;   // an empty bar still looks like a bar
 const GRIP_END = 60;
 const GAP = 1.5;
 
@@ -34,9 +35,9 @@ const layout = computed(() => {
     collar = x;
     x += 10 + GAP;
   }
-  // the sleeve ends in the middle of the picture unless the plates need more room
-  const sleeveEnd = Math.max(MIN_WIDTH / 2, x + 10);
-  return { plates, collar, sleeveEnd, width: Math.max(MIN_WIDTH, sleeveEnd + 2) };
+  const sleeveEnd = Math.max(MIN_SLEEVE_END, x + 14);
+  const width = sleeveEnd + 2;
+  return { plates, collar, sleeveEnd, width, pixelWidth: Math.round((width * props.height) / HEIGHT) };
 });
 
 const curlGrip = `0,${MID + 5} 14,${MID + 5} 22,${MID - 5} 30,${MID - 5} 38,${MID + 5} 46,${MID + 5} 52,${MID} ${GRIP_END},${MID}`;
@@ -49,7 +50,8 @@ function labelY(look: PlateLook): number {
 <template>
   <svg
     class="plate-diagram"
-    :class="{ small }"
+    :width="layout.pixelWidth"
+    :height="height"
     :viewBox="`0 0 ${layout.width} ${HEIGHT}`"
     role="img"
     :aria-label="plates.length ? `Je Seite ${plates.map(formatNumber).join(' + ')} kg` : 'Stange ohne Scheiben'"
@@ -84,8 +86,7 @@ function labelY(look: PlateLook): number {
 </template>
 
 <style scoped>
-.plate-diagram { display: block; width: 100%; max-width: 440px; height: auto; margin: 8px 0 4px; }
-.plate-diagram.small { max-width: 240px; margin: 4px 0 2px; }
+.plate-diagram { display: block; max-width: 100%; height: auto; }
 .steel, .steel-stop { fill: var(--muted); stop-color: var(--muted); }
 .dark-steel { fill: color-mix(in srgb, var(--text) 70%, var(--bg)); }   /* solid: the sleeve must not show through */
 .plate { stroke: rgb(0 0 0 / 35%); stroke-width: 1; }

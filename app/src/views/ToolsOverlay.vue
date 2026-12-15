@@ -10,13 +10,13 @@ const emit = defineEmits<{ close: [] }>();
 
 const bar = computed(() => props.exercise.barWeight);
 
-function plateText(total: number): string {
+/** Plates of one side as text, e.g. "25 + 15 + 2,5". */
+function sideText(total: number): string {
   if (bar.value == null) return '';
   const load = platesPerSide(total, bar.value, props.plates);
   if (load.missing < 0) return `leichter als die Stange (${formatNumber(bar.value)} kg)`;
   const side = load.perSide.length ? load.perSide.map(formatNumber).join(' + ') : 'keine Scheiben';
-  const exact = load.missing === 0 ? '' : ` → ${formatNumber(load.loadedTotal)} kg, ${formatNumber(load.missing)} kg fehlen`;
-  return `je Seite ${side}${exact}`;
+  return load.missing === 0 ? side : `${side} · ${formatNumber(load.missing)} kg fehlen`;
 }
 
 /** Plates of one side for the diagram; null without a bar or below the bar weight. */
@@ -37,30 +37,31 @@ const warmUp = computed(() => warmUpSets(props.exercise, props.targetKg));
         <button class="ghost" @click="emit('close')">Schließen</button>
       </div>
 
-      <template v-if="bar != null">
-        <h3>Scheiben</h3>
-        <p v-if="kg != null">
-          <strong>{{ formatNumber(kg) }} kg</strong>
-          <span v-if="bar > 0" class="muted"> mit {{ formatNumber(bar) }}-kg-Stange</span>
-          <span v-else class="muted"> ohne Stange</span>
-          <br />{{ plateText(kg) }}
-        </p>
-        <PlateDiagram v-if="kg != null && sidePlates(kg)" :plates="sidePlates(kg)!" :bar-kg="bar" />
-        <p v-else class="muted">Zuerst ein Gewicht eintragen.</p>
+      <p v-if="bar != null" class="muted small">{{ bar > 0 ? `${formatNumber(bar)}-kg-Stange` : 'Ohne Stange' }} · Scheiben je Seite</p>
+
+      <!-- in the order of the gym: warm-up sets first, the working set last and highlighted -->
+      <template v-if="exercise.type === 'Grundübung'">
+        <p v-if="!warmUp.length" class="muted">Erst nach der ersten Einheit gibt es ein Ziel-Gewicht und damit Aufwärmsätze.</p>
+        <div v-for="(set, index) in warmUp" :key="index" class="set-row">
+          <div>
+            <strong>{{ formatNumber(set.kg) }} kg × {{ set.reps }}</strong>
+            <span v-if="bar != null" class="muted small side">{{ sideText(set.kg) }}</span>
+          </div>
+          <PlateDiagram v-if="sidePlates(set.kg)" :plates="sidePlates(set.kg)!" :bar-kg="bar!" :height="64" />
+        </div>
       </template>
 
-      <template v-if="exercise.type === 'Grundübung'">
-        <h3>Aufwärmen</h3>
-        <p v-if="!warmUp.length" class="muted">Erst nach der ersten Einheit gibt es ein Ziel-Gewicht und damit Aufwärmsätze.</p>
-        <ul v-else>
-          <li v-for="(set, index) in warmUp" :key="index">
-            <strong>{{ formatNumber(set.kg) }} kg × {{ set.reps }}</strong>
-            <span v-if="bar != null" class="muted small"> · {{ plateText(set.kg) }}</span>
-            <PlateDiagram v-if="bar != null && sidePlates(set.kg)" :plates="sidePlates(set.kg)!" :bar-kg="bar" small />
-          </li>
-        </ul>
-        <p class="muted small">Nur ein Vorschlag, wird nicht gespeichert.</p>
-      </template>
+      <div v-if="kg != null" class="work set-row">
+        <div>
+          <span class="work-label">Arbeitssatz</span>
+          <strong class="work-kg">{{ formatNumber(kg) }} kg</strong>
+          <span v-if="bar != null" class="muted small side">{{ sideText(kg) }}</span>
+        </div>
+        <PlateDiagram v-if="sidePlates(kg)" :plates="sidePlates(kg)!" :bar-kg="bar!" :height="86" />
+      </div>
+      <p v-else-if="bar != null" class="muted">Zuerst ein Gewicht eintragen.</p>
+
+      <p v-if="exercise.type === 'Grundübung' && warmUp.length" class="muted small">Aufwärmen ist nur ein Vorschlag, wird nicht gespeichert.</p>
     </section>
   </div>
 </template>
@@ -85,7 +86,13 @@ const warmUp = computed(() => warmUpSets(props.exercise, props.targetKg));
   padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
   background: var(--bg);
 }
-h3 { margin: 4px 0 0; font-size: 1rem; }
-p, ul { margin: 0; }
-ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+p { margin: 0; }
+.set-row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; align-items: center;
+  padding: 8px 0; border-top: 1px solid var(--surface); }
+.set-row > div:first-child { display: flex; flex-direction: column; }
+.side { margin-top: 2px; }
+.work { border: 1px solid var(--done); border-radius: var(--radius); padding: 10px;
+  background: color-mix(in srgb, var(--done) 14%, var(--bg)); }
+.work-label { font-size: 0.8rem; font-weight: 600; color: var(--done); }
+.work-kg { font-size: 1.2rem; }
 </style>
