@@ -217,3 +217,43 @@ export function buildPayload(draft: Draft): BuildResult {
     },
   };
 }
+
+// ----- supersets -----
+
+/** Exercises in blocks: a superset joins an exercise with the next ones as long as they are linked. */
+export function supersetBlocks(items: DraftItem[]): { start: number; indexes: number[] }[] {
+  const result: { start: number; indexes: number[] }[] = [];
+  items.forEach((item, index) => {
+    const previous = index > 0 ? items[index - 1] : null;
+    if (previous?.superset && result.length) result[result.length - 1].indexes.push(index);
+    else result.push({ start: index, indexes: [index] });
+  });
+  return result;
+}
+
+/**
+ * Moves an exercise one step; false if it cannot move. Inside a superset it swaps places with its partner
+ * and the superset stays. At the edge of a superset (or as a single exercise) its whole block moves past
+ * the neighbouring block, so a superset never links itself to another exercise by moving.
+ */
+export function moveItem(items: DraftItem[], index: number, direction: -1 | 1): boolean {
+  const other = index + direction;
+  if (other < 0 || other >= items.length) return false;
+  const list = supersetBlocks(items);
+  const at = list.findIndex((b) => b.indexes.includes(index));
+  const block = list[at];
+  if (block.indexes.includes(other)) {
+    [items[index], items[other]] = [items[other], items[index]];
+    // the link marks "joined with the next one": it belongs to the place, not to the exercise
+    block.indexes.forEach((i, k) => { items[i].superset = k < block.indexes.length - 1; });
+    return true;
+  }
+  const neighbour = list[at + direction];
+  const first = direction < 0 ? neighbour : block;
+  const second = direction < 0 ? block : neighbour;
+  // the last exercise of a block is linked to nothing (a stray link at the very end would join it after the move)
+  for (const b of [first, second]) items[b.indexes[b.indexes.length - 1]].superset = false;
+  const moved = [...second.indexes, ...first.indexes].map((i) => items[i]);
+  items.splice(first.start, moved.length, ...moved);
+  return true;
+}

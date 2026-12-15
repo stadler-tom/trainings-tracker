@@ -165,7 +165,7 @@ const TREND_TEXT = {
       <p v-else class="r-ok">Keine Übung im Plan steht still.</p>
       <p class="a-note">
         Stillstand: 3 Einheiten in Folge ohne höheres e1RM und ohne schwereres Gewicht als bei der letzten Einheit mit Fortschritt.
-        Eine Gewichtserhöhung zählt als Fortschritt, auch wenn danach Wiederholungen fehlen.
+        Eine Gewichtserhöhung zählt als Fortschritt, auch wenn danach Wiederholungen fehlen. Nach 3 Wochen Pause oder mehr wird neu gezählt. Gleiche Regel wie „Stagniert“ auf der Übersicht.
       </p>
     </section>
 

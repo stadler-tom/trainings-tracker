@@ -199,3 +199,18 @@ describe('overallStrength', () => {
     expect(o.since).toBe('2026-10-01');
   });
 });
+
+describe('status "stalled" on the overview uses the same rule', () => {
+  it('rising after a break is no stagnation, even below the old all-time best', () => {
+    const log = [...sets('2026-05-01', 'E1', 100, [8]), ...sets('2026-11-02', 'E1', 70, [8]), ...sets('2026-11-09', 'E1', 72.5, [8]),
+      ...sets('2026-11-16', 'E1', 75, [8]), ...sets('2026-11-23', 'E1', 77.5, [8])];
+    expect(statsOf(data(log)).get('E1')!.status).not.toBe('stalled');
+  });
+  it('3 sessions without progress = stalled, also on the overview', () => {
+    const log = [...sets('2026-10-01', 'E1', 80, [9]), ...sets('2026-10-08', 'E1', 80, [8]),
+      ...sets('2026-10-15', 'E1', 80, [8]), ...sets('2026-10-22', 'E1', 80, [7])];
+    const s = statsOf(data(log)).get('E1')!;
+    expect(s.status).toBe('stalled');
+    expect(stallOf(s)).toMatchObject({ sessions: 3, since: '2026-10-01' });
+  });
+});

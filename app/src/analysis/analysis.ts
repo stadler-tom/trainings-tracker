@@ -62,7 +62,28 @@ export interface ExerciseStats {
 export const STATUS_TEXT: Record<ExerciseStats['status'], string> = {
   new: 'Neu', rising: 'Steigt', stalled: 'Stagniert', jump: 'Sprung fällig',
 };
-const STALL_SESSIONS = 3;          // this many regular sessions without a new best = stalled
+export const STALL_SESSIONS = 3;   // this many regular sessions in a row without progress = stalled
+
+/**
+ * Regular sessions since the last one with progress. A session makes progress when its e1RM beats the
+ * last progress session or its heaviest set is heavier (a weight increase counts as progress even with
+ * fewer reps). Small ups and downs below that reference do not reset the count. After a break of
+ * 3 weeks or more the first session starts anew: values from before the break are no yardstick.
+ */
+const BREAK_DAYS = 21;
+export function withoutProgress(regular: Session[]): { count: number; since: string } | null {
+  if (!regular.length) return null;
+  let ref = regular[0];
+  let count = 0;
+  let previous = regular[0];
+  for (const s of regular.slice(1)) {
+    const afterBreak = (Date.parse(s.date) - Date.parse(previous.date)) / 86_400_000 >= BREAK_DAYS;
+    if (afterBreak || s.e1rm > ref.e1rm + 1e-9 || Math.max(...s.kgs) > Math.max(...ref.kgs) + 1e-9) { ref = s; count = 0; }
+    else count++;
+    previous = s;
+  }
+  return { count, since: ref.date };
+}
 
 /** Body weight on a date: the last weighing on or before it, else the first one at all (like the web API). */
 export function bodyWeightOn(body: BodyEntry[], date: string): number | null {
@@ -120,8 +141,7 @@ export function exerciseStats(exercise: Exercise, log: LogRow[], body: BodyEntry
   let status: ExerciseStats['status'] = 'new';
   if (regular.length >= 2) {
     const target = targetToday(exercise, history, false);
-    const recent = regular.slice(-STALL_SESSIONS);
-    const stalled = regular.length > STALL_SESSIONS && !recent.some((s) => s.isRecord);
+    const stalled = regular.length > STALL_SESSIONS && (withoutProgress(regular)?.count ?? 0) >= STALL_SESSIONS;
     status = target.kind === 'up' ? 'jump' : stalled ? 'stalled' : 'rising';
   }
   return { exercise, sessions, regular, tests, history, best: bestSession, status };

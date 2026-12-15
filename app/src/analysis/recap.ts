@@ -5,7 +5,7 @@
 
 import { weekStart, weightCheck, waistTrend } from '../body';
 import { addDays, formatIsoDate } from '../format';
-import { trainingCount, weeklySets, type AnalysisData, type ExerciseStats, type Session } from './analysis';
+import { trainingCount, weeklySets, withoutProgress, type AnalysisData, type ExerciseStats, type Session } from './analysis';
 import { formatNumber } from '../training';
 
 const DAY_MS = 86_400_000;
@@ -156,7 +156,7 @@ export function bodyComparison(data: AnalysisData, today: string) {
 
 // ---------- tile 3: stalled exercises ----------
 
-export const STALL_MIN_SESSIONS = 3;
+export { STALL_SESSIONS as STALL_MIN_SESSIONS } from './analysis';
 
 export interface Stall {
   stats: ExerciseStats;
@@ -170,15 +170,9 @@ export interface Stall {
  * regular sessions made no progress. Small ups and downs below the reference do not reset the count.
  */
 export function stallOf(stats: ExerciseStats): Stall | null {
-  const sessions = stats.regular;
-  if (sessions.length <= STALL_MIN_SESSIONS) return null;
-  let ref = sessions[0];
-  let count = 0;
-  for (const s of sessions.slice(1)) {
-    if (s.e1rm > ref.e1rm + 1e-9 || Math.max(...s.kgs) > Math.max(...ref.kgs) + 1e-9) { ref = s; count = 0; }
-    else count++;
-  }
-  return count >= STALL_MIN_SESSIONS ? { stats, sessions: count, since: ref.date } : null;
+  if (stats.status !== 'stalled') return null;
+  const w = withoutProgress(stats.regular)!;
+  return { stats, sessions: w.count, since: w.since };
 }
 
 export function stalls(planned: ExerciseStats[]): Stall[] {

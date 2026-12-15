@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue';
 import { formatIsoDate, todayIso } from '../format';
 import { formatNumber } from '../training';
-import { nextTraining, oneDecimal, perSetCount, rangeLabel, sessionText, rangeStart, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats, type Session } from './analysis';
+import { nextTraining, oneDecimal, perSetCount, rangeLabel, sessionText, rangeStart, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats, type Session, withoutProgress } from './analysis';
 import RangeButtons from './RangeButtons.vue';
 import LineChart, { type ChartMark } from './LineChart.vue';
 import { dropOff, relativeStrength, repRecords } from './insights';
@@ -188,7 +188,7 @@ const rows = computed(() => {
       <span class="a-chip">{{ view.group }}</span>
       <span class="a-chip">Tag: {{ view.days }}</span>
       <span class="a-chip">Wdh: {{ view.repRange }}</span>
-      <span class="a-status" :class="view.status">{{ STATUS_TEXT[view.status] }}{{ view.status === 'stalled' ? ' seit 3 Einheiten' : '' }}</span>
+      <span class="a-status" :class="view.status">{{ STATUS_TEXT[view.status] }}{{ view.status === 'stalled' && current ? ` seit ${withoutProgress(current.regular)?.count} Einheiten` : '' }}</span>
     </div>
 
     <div class="a-tiles">

@@ -3,7 +3,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { errorMessage, isOlderVersion, saveTraining, SUPERSET_DROP_VERSION, updateDaySlots, updateExerciseNote, type Exercise, type State } from '../api';
 import { deloadStatus } from '../deload';
-import { buildPayload, MAX_EXERCISES, newDraft, newItem, parseKg, type Draft, type InvalidField } from '../draft';
+import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, supersetBlocks, type Draft, type InvalidField } from '../draft';
 import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
@@ -56,15 +56,7 @@ const toAdd = ref('');
 const extras = computed(() => props.state != null && !isOlderVersion(props.state.apiVersion, SUPERSET_DROP_VERSION));
 
 /** Exercises in blocks: a superset joins an exercise with the next ones as long as they are linked. */
-const blocks = computed(() => {
-  const result: { start: number; indexes: number[] }[] = [];
-  props.draft.items.forEach((item, index) => {
-    const previous = index > 0 ? props.draft.items[index - 1] : null;
-    if (previous?.superset && result.length) result[result.length - 1].indexes.push(index);
-    else result.push({ start: index, indexes: [index] });
-  });
-  return result;
-});
+const blocks = computed(() => supersetBlocks(props.draft.items));
 const LETTERS = 'ABCDEFGHIJKLMNO';
 
 /** Next set in each superset, alternating A1 → B1 → A2 → B2 …: item index -> set index. */
@@ -198,10 +190,7 @@ function removeExercise(index: number) {
 }
 
 function moveExercise(index: number, direction: -1 | 1) {
-  const items = props.draft.items;
-  const other = index + direction;
-  if (other < 0 || other >= items.length) return;
-  [items[index], items[other]] = [items[other], items[index]];
+  if (!moveItem(props.draft.items, index, direction)) return;
   touch();
   syncSlots();
 }
