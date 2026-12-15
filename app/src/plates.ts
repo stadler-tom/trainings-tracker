@@ -14,6 +14,7 @@ const BLUE = '#1e5aa8';
 const YELLOW = '#e8b400';
 const GREEN = '#2e8b3e';
 const WHITE = '#f2f2f2';
+const SILVER = '#c0c4c8';
 const GRAY = '#9ca3af';
 
 const BIG = 120;
@@ -28,7 +29,8 @@ const LOOKS: Record<string, PlateLook> = {
   '5': { color: WHITE, label: DARK_TEXT, height: BIG, width: MIN_WIDTH },
   '2.5': { color: RED, label: LIGHT_TEXT, height: 72, width: MIN_WIDTH },
   '2': { color: BLUE, label: LIGHT_TEXT, height: 68, width: MIN_WIDTH },
-  '1.5': { color: YELLOW, label: DARK_TEXT, height: 64, width: MIN_WIDTH },
+  '1.5': { color: YELLOW, label: DARK_TEXT, height: 66, width: MIN_WIDTH },
+  '1.25': { color: SILVER, label: DARK_TEXT, height: 64, width: MIN_WIDTH },
   '1': { color: GREEN, label: LIGHT_TEXT, height: 60, width: MIN_WIDTH },
   '0.5': { color: WHITE, label: DARK_TEXT, height: 56, width: MIN_WIDTH },
 };
@@ -40,10 +42,6 @@ export function plateLook(kg: number): PlateLook {
   return { color: GRAY, label: DARK_TEXT, height: kg >= 5 ? BIG : kg >= 2.5 ? 72 : 60, width: MIN_WIDTH };
 }
 
-/** Plates from 2.5 kg go inside the collar, smaller ones outside (competition rule). */
-export function splitAtCollar(perSide: number[]): { inside: number[]; outside: number[] } {
-  return { inside: perSide.filter((p) => p >= 2.5), outside: perSide.filter((p) => p < 2.5) };
-}
 
 /** Bars under 10 kg are drawn as an SZ bar. */
 export function isCurlBar(barKg: number): boolean {

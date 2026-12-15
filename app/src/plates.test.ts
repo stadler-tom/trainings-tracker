@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isCurlBar, plateLook, splitAtCollar } from './plates';
+import { isCurlBar, plateLook } from './plates';
 
 describe('plate diagram data', () => {
-  it('puts plates from 2.5 kg inside the collar and smaller ones outside', () => {
-    expect(splitAtCollar([25, 20, 2.5, 2, 0.5])).toEqual({ inside: [25, 20, 2.5], outside: [2, 0.5] });
-  });
-
   it('uses competition colours and draws unknown weights gray', () => {
     expect(plateLook(25).color).toBe(plateLook(2.5).color);
     expect(plateLook(20).height).toBeGreaterThan(plateLook(2).height);
-    expect(plateLook(1.25).color).toBe('#9ca3af');
+    expect(plateLook(1.25).color).toBe('#c0c4c8');
+    expect(plateLook(1.75).color).toBe('#9ca3af');
   });
 
   it('keeps every plate wide enough for its label', () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Half a bar with the plates of one side, for the plate calculator.
 import { computed, useId } from 'vue';
-import { isCurlBar, plateLook, splitAtCollar, type PlateLook } from '../plates';
+import { isCurlBar, plateLook, type PlateLook } from '../plates';
 import { formatNumber } from '../training';
 
 const props = defineProps<{ plates: number[]; barKg: number; small?: boolean }>();
@@ -22,24 +22,21 @@ const bar = computed(() =>
     : { bundWidth: 10, bundHeight: 34, sleeveHeight: 18, collarHeight: 28 });
 
 const layout = computed(() => {
-  const { inside, outside } = splitAtCollar(props.plates);
   let x = GRIP_END + bar.value.bundWidth + 2;
-  const place = (kgs: number[]) => kgs.map((kg): PlacedPlate => {
+  const plates = props.plates.map((kg): PlacedPlate => {   // all plates inside, the collar after them
     const look = plateLook(kg);
     const placed = { kg, x, look };
     x += look.width + GAP;
     return placed;
   });
-  const inner = place(inside);
   let collar: number | null = null;
-  if (props.plates.length) {
+  if (plates.length) {
     collar = x;
     x += 10 + GAP;
   }
-  const outer = place(outside);
   // the sleeve ends in the middle of the picture unless the plates need more room
   const sleeveEnd = Math.max(MIN_WIDTH / 2, x + 10);
-  return { plates: [...inner, ...outer], collar, sleeveEnd, width: Math.max(MIN_WIDTH, sleeveEnd + 2) };
+  return { plates, collar, sleeveEnd, width: Math.max(MIN_WIDTH, sleeveEnd + 2) };
 });
 
 const curlGrip = `0,${MID + 5} 14,${MID + 5} 22,${MID - 5} 30,${MID - 5} 38,${MID + 5} 46,${MID + 5} 52,${MID} ${GRIP_END},${MID}`;
