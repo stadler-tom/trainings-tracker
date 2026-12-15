@@ -8,7 +8,7 @@ Danach hast du:
 - die App auf dem Startbildschirm deines Handys,
 - die Auswertung am PC als Lesezeichen.
 
-Die Schritte 1 bis 5 machst du am PC, Schritt 6 und 7 am Handy.
+Die Schritte 1 bis 4 machst du am PC, Schritt 5 am Handy, und für Schritt 6 brauchst du beides.
 
 ---
 
@@ -33,43 +33,32 @@ Die Übungen für jeden Tag wählst du ab Zeile 6 aus der Liste aus, oder späte
 
 ## 3. Einrichtung ausführen
 
-1. Im Sheet: **Erweiterungen → Apps Script**. Der Script-Editor öffnet sich in einem neuen Tab.
-2. Oben in der Leiste, im Auswahlfeld neben **Ausführen**, die Funktion **setupApi** wählen.
-3. Auf **Ausführen** klicken.
-4. Beim ersten Mal will Google Berechtigungen:
-   1. **Berechtigungen prüfen** klicken und dein Google-Konto wählen.
+1. Lade dein Sheet einmal neu (F5). Nach ein paar Sekunden steht oben in der Menüleiste **Trainings-Tracker**.
+2. **Trainings-Tracker → 1. Einrichten** klicken.
+3. Beim ersten Mal will Google Berechtigungen:
+   1. **Weiter** bzw. **Berechtigungen prüfen** klicken und dein Google-Konto wählen.
    2. Jetzt kommt „Google hat diese App nicht überprüft“. Keine Sorge, das ist normal: Das Script stammt aus deiner eigenen Kopie. Klick auf **Erweitert** und dann auf **Zu … wechseln (unsicher)**.
    3. Falls Häkchen angeboten werden, alle setzen. Dann **Zulassen** bzw. **Weiter**.
-5. Wechsel zurück zum Tab mit deinem Sheet. Dort steht „Fertig. Trainingstage: …“ mit deinen Tagen. Mit **OK** schließen.
+   4. Falls danach nichts passiert: **Trainings-Tracker → 1. Einrichten** noch einmal klicken.
+4. Es kommt „Fertig. Trainingstage: …“ mit deinen Tagen. Mit **OK** schließen.
 
 ## 4. Web-App bereitstellen
 
-Zurück im Tab mit dem Script-Editor:
+Das ist das einzige Formular, das du ausfüllen musst:
 
-1. Oben rechts **Bereitstellen → Neue Bereitstellung**.
-2. Links neben „Typ auswählen“ aufs Zahnrad klicken und **Web-App** wählen.
-3. Ausfüllen:
+1. Im Sheet: **Erweiterungen → Apps Script**. Der Script-Editor öffnet sich in einem neuen Tab.
+2. Oben rechts **Bereitstellen → Neue Bereitstellung**.
+3. Links neben „Typ auswählen“ aufs Zahnrad klicken und **Web-App** wählen.
+4. Ausfüllen:
    - Beschreibung: zum Beispiel `Trainings-App`
    - Ausführen als: **Ich** (deine E-Mail-Adresse)
    - Zugriff: **Jeder**
-4. **Bereitstellen** klicken. Fragt Google noch einmal nach Berechtigungen, bestätigst du wie in Schritt 3.4.
-5. Google zeigt dir die **Web-App-URL**. Sie fängt mit `https://script.google.com/` an und hört mit `/exec` auf. Auf **Kopieren** klicken.
+5. **Bereitstellen** klicken. Fragt Google noch einmal nach Berechtigungen, bestätigst du wie in Schritt 3.
+6. Google zeigt dir die **Web-App-URL** (fängt mit `https://script.google.com/` an, hört mit `/exec` auf). Auf **Kopieren** klicken, falls das Sheet gleich danach fragt. Den Script-Editor kannst du dann schließen.
 
 > „Zugriff: Jeder“ heißt nur, dass die App dein Script erreichen kann. Ohne deinen persönlichen Schlüssel rückt das Script keine Daten raus.
 
-## 5. Einrichtungslink erzeugen
-
-1. Im Script-Editor die Funktion **showSetupLink** wählen und **Ausführen** klicken.
-2. Wechsel zum Tab mit deinem Sheet. Ein Fenster fragt nach der Web-App-Adresse: die kopierte URL aus Schritt 4 einfügen, **OK**.
-3. Das Fenster zeigt jetzt zwei Links. Den ersten (**App (Handy)**) komplett markieren und kopieren.
-4. Schick dir den Link aufs Handy, zum Beispiel per Mail an dich selbst oder über die Notizen-App.
-5. Den zweiten Link (**PC-Auswertung**) legst du am PC als Lesezeichen an, siehe [Auswertung](#auswertung).
-
-> In beiden Links steckt dein Schlüssel. Also nicht weitergeben und nicht in Gruppen posten.
->
-> Du kannst dir die Links jederzeit wieder mit showSetupLink anzeigen lassen. Die Adresse ist dann schon gespeichert.
-
-## 6. App aufs Handy installieren
+## 5. App aufs Handy installieren
 
 Die App kommt nicht aus dem App Store, du legst sie dir über den Browser als Symbol auf den Startbildschirm. Danach startet sie wie eine normale App, ohne Adressleiste.
 
@@ -89,16 +78,25 @@ Ab jetzt öffnest du die App nur noch über das neue Symbol auf dem Startbildsch
 
 <img src="bilder/app-nicht-eingerichtet.png" alt="App vor der Einrichtung" width="260">
 
-## 7. App verbinden
+## 6. Handy verbinden
 
-1. Die App über das Symbol auf dem Startbildschirm öffnen und auf **Jetzt einrichten** tippen.
-2. Den Einrichtungslink aus Schritt 5 ins oberste Feld **Einrichtungslink** einfügen und auf **Link übernehmen** tippen.
-3. Die App testet die Verbindung und meldet „Verbunden mit …“.
-4. Auf **Speichern** tippen.
+1. Am PC im Sheet: **Trainings-Tracker → 2. Handy verbinden**. Fragt das Sheet nach der Web-App-Adresse, die kopierte URL aus Schritt 4 einfügen und **OK**. Das passiert nur beim ersten Mal.
+2. Ein Fenster zeigt einen **QR-Code**.
+3. Am Handy die App über das Symbol auf dem Startbildschirm öffnen, auf **Jetzt einrichten** und dann auf **QR-Code scannen** tippen. Die Kamera beim ersten Mal erlauben.
+4. Das Handy auf den QR-Code halten. Die App liest ihn ein, testet die Verbindung und meldet „Verbunden mit …“.
+5. Auf **Speichern** tippen.
 
-<img src="bilder/app-einstellungen.png" alt="Einstellungen mit Einrichtungslink" width="260">
+Wichtig: In der App scannen, nicht mit der normalen Kamera-App. Die App auf dem Startbildschirm hat ihren eigenen Speicher, getrennt von Safari oder Chrome.
 
-Auf der Startseite siehst du jetzt deine Trainingstage.
+Klappt das Scannen nicht, klappst du im Fenster am PC **Link statt QR-Code** auf, schickst dir den Link aufs Handy (zum Beispiel per Mail an dich selbst) und fügst ihn in der App unter **Einrichtungslink** ein, dann **Link übernehmen** und **Speichern**.
+
+Im selben Fenster steht auch der Link zur **PC-Auswertung**. Öffne ihn am PC und leg ihn als Lesezeichen an, siehe [Auswertung](#auswertung).
+
+> Im QR-Code und in beiden Links steckt dein Schlüssel. Also nicht weitergeben, nicht abfotografieren und nicht in Gruppen posten.
+>
+> Das Fenster kannst du jederzeit wieder über **Trainings-Tracker → 2. Handy verbinden** öffnen, zum Beispiel für ein neues Handy.
+
+<img src="bilder/app-einstellungen.png" alt="Einstellungen mit QR-Code-Knopf" width="260">
 
 <img src="bilder/app-start.png" alt="Startseite mit Trainingstagen" width="260">
 
@@ -136,7 +134,7 @@ Alle Blätter und Spalten im Detail, dazu eine Schritt-für-Schritt-Anleitung f�
 
 - **Tagesblätter:** ein Blatt pro Trainingstag, der Reitername ist der Tagesname. In A1 steht `Trainingstag`, das macht das Blatt zum Tagesblatt. In B2 und B3 stehen die Wochentage, ab Zeile 6 Übung, Sätze (1 bis 5) und der Haken für den Supersatz. Trainings speicherst du nur über die App.
   - **Umbenennen:** einfach nur den Reiter umbenennen. Beim nächsten Öffnen der App steht der neue Name überall, auch bei allen alten Einträgen im Log.
-  - **Neuer Tag:** Tagesblatt duplizieren und umbenennen. Oder ein leeres Blatt anlegen, in A1 `Trainingstag` schreiben und setupApi ausführen. **Tag entfernen:** Reiter löschen, die alten Einträge im Log bleiben erhalten.
+  - **Neuer Tag:** Tagesblatt duplizieren und umbenennen. Oder ein leeres Blatt anlegen, in A1 `Trainingstag` schreiben und **Trainings-Tracker → 1. Einrichten** ausführen. **Tag entfernen:** Reiter löschen, die alten Einträge im Log bleiben erhalten.
   - Änderungen am Sheet sieht die App beim nächsten Öffnen. Läuft sie noch im Hintergrund, in der App-Übersicht nach oben wischen und neu öffnen.
 - **Übungen:** dein Übungsstamm, am Anfang mit Beispielübungen. Neue Übung = neue Zeile mit neuer ID (z. B. `E28`). Übungen bitte nie löschen, sondern **Aktiv** auf `nein` setzen.
   - Den Namen einer Übung änderst du nur hier, Tagesblätter und App übernehmen ihn. Die **ID** nie ändern: Über sie hängen Verlauf und Tagesauswahl an der Übung.
@@ -152,8 +150,8 @@ Alle Blätter und Spalten im Detail, dazu eine Schritt-für-Schritt-Anleitung f�
 
 Die Auswertung ist eine eigene Seite der App für den PC. Dort findest du eine Übersicht aller Übungen, den Verlauf je Übung, das Volumen je Muskelgruppe und deine Körperwerte. Unter **Recap** stehen die wichtigsten Aussagen als Kacheln: oben eine Zusammenfassung mit dem wichtigsten Fokus für die nächste Woche, dann eine Ampel aus Gewichtstrend und Kraftentwicklung, dein Gewicht im Vergleich zu vor 2 Wochen mit Bauchumfang, Übungen im Stillstand, Muskelgruppen unter ihrem Wochensoll und deine eingeschränkten Übungen der letzten 6 Wochen. Dazu kommen deine relative Kraft (e1RM je kg Körpergewicht), das Fortschrittstempo jeder Übung, die Ermüdung innerhalb der Einheiten und eine Liste auffälliger Einträge, z. B. Tippfehler. Bei jeder Übung siehst du außerdem deine Wiederholungsrekorde, also das schwerste Gewicht je Wiederholungszahl. Die zählen nicht als Rekord und lösen in der App kein Rekordbild aus. Sie liest nur und ändert nichts im Sheet.
 
-1. Im Script-Editor **showSetupLink** ausführen (siehe Schritt 5).
-2. Den zweiten Link (**PC-Auswertung**) kopieren und im Browser als **Lesezeichen** anlegen.
+1. Im Sheet **Trainings-Tracker → 2. Handy verbinden** öffnen (siehe Schritt 6).
+2. Unten auf **PC-Auswertung öffnen** klicken und die Seite im Browser als **Lesezeichen** anlegen.
 3. Lesezeichen öffnen. Wenn du synchronisierte Lesezeichen nutzt (Chrome, Edge, Firefox), klappt es danach auf jedem PC ohne weiteren Schritt.
 
 Unten links wählst du das Farbschema. Nach einem Training einfach auf **Neu laden** klicken.
@@ -163,11 +161,12 @@ Unten links wählst du das Farbschema. Nach einem Training einfach auf **Neu lad
 | Meldung in der App | Lösung |
 | --- | --- |
 | Keine Verbindung zum Web-API | Netz prüfen. In der App muss die Adresse auf `/exec` enden. In der Bereitstellung muss „Zugriff: Jeder“ stehen. |
-| Die Adresse endet auf /dev | Da hast du die Test-Adresse des Editors erwischt. showSetupLink noch einmal ausführen und die Web-App-URL aus Schritt 4 einfügen. |
-| Der Schlüssel ist falsch | Einrichtungslink mit showSetupLink neu anzeigen und in der App noch einmal übernehmen. |
+| Die Adresse endet auf /dev | Da hast du die Test-Adresse des Editors erwischt. Im Sheet **Trainings-Tracker → 2. Handy verbinden** öffnen und den QR-Code neu scannen. |
+| Der Schlüssel ist falsch | Im Sheet **Trainings-Tracker → 2. Handy verbinden** öffnen und den QR-Code in der App neu scannen. |
+| Kein Menü **Trainings-Tracker** im Sheet | Sheet neu laden und ein paar Sekunden warten. Ältere Kopien haben das Menü noch nicht: dort im Script-Editor die Funktionen **setupApi** und **showSetupLink** ausführen, oder das Script [aktualisieren](UPDATE.md). |
 | Script im Sheet veraltet | Der Anleitung [Script aktualisieren](UPDATE.md) folgen. |
 | Diesen Trainingstag gibt es im Sheet nicht mehr | Das Tagesblatt wurde gelöscht. In der App „Training verwerfen“ wählen und einen anderen Tag nehmen. Ein umbenannter Reiter löst diese Meldung nicht aus. |
 
-setupApi kannst du jederzeit noch einmal ausführen. Es ergänzt nur, was fehlt, und ändert keine Daten.
+**Trainings-Tracker → 1. Einrichten** kannst du jederzeit noch einmal ausführen. Es ergänzt nur, was fehlt, und ändert keine Daten.
 
 Hängst du trotzdem irgendwo fest, schreib mir einfach.

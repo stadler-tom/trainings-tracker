@@ -84,7 +84,7 @@ Ein Blatt pro Trainingstag. Der **Reitername ist der Name des Trainingstags**. E
 | **D** (ausgeblendet) | ID der Übung. Wird automatisch gesetzt, nicht anfassen. | – |
 
 - **Umbenennen:** nur den Reiter umbenennen. Die App und alle alten Einträge im Log übernehmen den neuen Namen.
-- **Neuer Tag:** ein Tag-Blatt duplizieren und umbenennen. Oder ein leeres Blatt anlegen, `Trainingstag` in A1 schreiben und `setupApi` ausführen. Einen leeren Tag kannst du auch in der App befüllen, die Übungen werden beim Speichern übernommen.
+- **Neuer Tag:** ein Tag-Blatt duplizieren und umbenennen. Oder ein leeres Blatt anlegen, `Trainingstag` in A1 schreiben und im Menü **Trainings-Tracker → 1. Einrichten** ausführen. Einen leeren Tag kannst du auch in der App befüllen, die Übungen werden beim Speichern übernommen.
 - **Tag entfernen:** Reiter löschen. Die alten Einträge im Log bleiben.
 - **Übungen tauschen:** immer über die Auswahl in Spalte A, nicht durch Kopieren oder Einfügen von Zeilen. Sonst passt die versteckte ID in Spalte D nicht mehr zum Namen.
 - **Satzzahlen** änderst du nur hier, die App übernimmt sie nie. Übernimmst du in der App eine neue Übung dauerhaft, bekommt sie hier ebenfalls 4 Sätze. Prüf die Zahl danach kurz.

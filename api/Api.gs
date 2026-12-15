@@ -13,7 +13,7 @@
  * Error codes are English; the app shows German messages.
  */
 
-const API_VERSION = '1.10.0';   // 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
+const API_VERSION = '1.11.0';   // 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
 const APP_URL = 'https://stadler-tom.github.io/trainings-tracker/';
 const ANALYSIS_URL = APP_URL + 'auswertung/';
 const KEY_PROPERTY = 'API_KEY';
@@ -79,8 +79,16 @@ function handle_(action, key, payload) {
   }
 }
 
+/** Menu in the sheet, so setting up needs no trip to the script editor. Simple trigger, runs on every open. */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Trainings-Tracker')
+    .addItem('1. Einrichten', 'setupApi')
+    .addItem('2. Handy verbinden', 'connectPhone')
+    .addToUi();
+}
+
 /**
- * Run once from the Apps Script editor (requirements spec section 7.2).
+ * Run once from the menu or the Apps Script editor (requirements spec section 7.2).
  * Safe to run again at any time; it only adds what is missing: the key, the two extra
  * exercise columns and the hidden ID column on day sheets from before version 1.2.
  * Existing data is never changed.
@@ -112,7 +120,8 @@ function setupApi() {
     (names.length ? 'Trainingstage: ' + names.join(', ') + '. '
       : 'Es gibt noch kein Tagesblatt: ein Tagesblatt duplizieren oder die Vorlage neu kopieren. ') +
     (converted.length ? 'Neu aufgebaut (bitte Wochentage und Sätze prüfen): ' + converted.join(', ') + '. ' : '') + groupText +
-    'Nächster Schritt laut Anleitung: Bereitstellen → Neue Bereitstellung → Web-App.',
+    'Nächster Schritt laut Anleitung: Bereitstellen → Neue Bereitstellung → Web-App. ' +
+    'Danach im Menü Trainings-Tracker → Handy verbinden.',
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
@@ -146,6 +155,66 @@ function showSetupLink() {
     'App (Handy): aufs Handy schicken und in der App unter Einstellungen einfügen.\n' + APP_URL + hash + '\n\n' +
     'PC-Auswertung: am PC als Lesezeichen anlegen. Mit synchronisierten Lesezeichen geht es auf jedem Gerät.\n' +
     ANALYSIS_URL + hash, ui.ButtonSet.OK);
+}
+
+/**
+ * Menu "Handy verbinden": shows the setup link as QR code to scan with the app, plus both links as text.
+ * Finds the web app URL by itself when it can, otherwise asks once like showSetupLink.
+ */
+function connectPhone() {
+  const properties = PropertiesService.getScriptProperties();
+  const key = properties.getProperty(KEY_PROPERTY);
+  const ui = SpreadsheetApp.getUi();
+  if (!key) {
+    ui.alert('Handy verbinden', 'Bitte zuerst im Menü Trainings-Tracker → Einrichten ausführen.', ui.ButtonSet.OK);
+    return;
+  }
+  let url = properties.getProperty(WEB_APP_URL_PROPERTY) || '';
+  if (!isWebAppUrl_(url)) {
+    const found = ScriptApp.getService().getUrl() || '';   // gives /exec only in some setups, otherwise /dev
+    if (isWebAppUrl_(found)) url = found;
+  }
+  if (!isWebAppUrl_(url)) {
+    const answer = ui.prompt('Web-App-Adresse',
+      'Noch nicht bereitgestellt? Dann zuerst im Script-Editor Bereitstellen → Neue Bereitstellung → Web-App.\n\n' +
+      'Sonst hier die Web-App-URL einfügen (Bereitstellen → Bereitstellungen verwalten, endet auf /exec):',
+      ui.ButtonSet.OK_CANCEL);
+    if (answer.getSelectedButton() !== ui.Button.OK) return;
+    url = answer.getResponseText().trim();
+    if (!isWebAppUrl_(url)) {
+      ui.alert('Das ist keine gültige Web-App-Adresse. Sie beginnt mit https://script.google.com/ und endet auf /exec.');
+      return;
+    }
+  }
+  properties.setProperty(WEB_APP_URL_PROPERTY, url);
+  const hash = '#api=' + encodeURIComponent(url) + '&key=' + key;
+  ui.showModalDialog(HtmlService.createHtmlOutput(connectPhoneHtml_(APP_URL + hash, ANALYSIS_URL + hash))
+    .setWidth(440).setHeight(600), 'Handy verbinden');
+}
+
+/** Dialog with the QR code (drawn in the browser by the qrcode-generator library) and both links. */
+function connectPhoneHtml_(appLink, analysisLink) {
+  const esc = function (text) { return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  return '<!DOCTYPE html><html><head><base target="_blank"><style>' +
+    'body{font-family:Arial,sans-serif;font-size:14px;color:#222;margin:0 4px}' +
+    '#qr{display:flex;justify-content:center;margin:12px 0}#qr svg{width:280px;height:280px}' +
+    'ol{padding-left:20px;margin:8px 0}li{margin:4px 0}.muted{color:#6b7280;font-size:12px}' +
+    'textarea{width:100%;box-sizing:border-box;font-size:11px;height:64px}summary{cursor:pointer;margin-top:10px}' +
+    '</style></head><body>' +
+    '<ol><li>App auf dem Handy öffnen (Symbol auf dem Startbildschirm).</li>' +
+    '<li><b>Jetzt einrichten</b> bzw. Einstellungen → <b>QR-Code scannen</b>.</li>' +
+    '<li>Handy auf diesen Code halten, dann <b>Speichern</b>.</li></ol>' +
+    '<div id="qr"><p class="muted">QR-Code lädt …</p></div>' +
+    '<p class="muted">Der Code enthält deinen Schlüssel. Nicht abfotografieren und weitergeben.</p>' +
+    '<details><summary>Link statt QR-Code (falls die Kamera nicht will)</summary>' +
+    '<textarea readonly onclick="this.select()">' + esc(appLink) + '</textarea></details>' +
+    '<details open><summary>PC-Auswertung: als Lesezeichen anlegen</summary>' +
+    '<p><a href="' + esc(analysisLink) + '">PC-Auswertung öffnen</a>, dann im Browser als Lesezeichen speichern.</p></details>' +
+    '<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>' +
+    '<script>try{var q=qrcode(0,"M");q.addData(' + JSON.stringify(appLink).replace(/</g, '\\u003c') + ');q.make();' +
+    'document.getElementById("qr").innerHTML=q.createSvgTag(4,8);}catch(e){document.getElementById("qr").innerHTML=' +
+    '"<p class=\\"muted\\">QR-Code konnte nicht geladen werden. Bitte den Link unten nutzen.</p>";}</script>' +
+    '</body></html>';
 }
 
 function isWebAppUrl_(url) {

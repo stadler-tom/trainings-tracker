@@ -42,6 +42,14 @@ setupApi ergänzt nur, was fehlt. Es ändert nichts im Log und erzeugt keinen ne
 
 In der App **Einstellungen → Verbindung testen**. Die Meldung zeigt jetzt die neue Web-API-Version, und der Hinweis „veraltet“ ist weg.
 
+## Neu in Version 1.11.0
+
+**Menü im Sheet.** Nach dem Update und einmal Neuladen steht oben im Sheet das Menü **Trainings-Tracker** mit **1. Einrichten** (früher setupApi im Script-Editor) und **2. Handy verbinden**. Die Funktionen setupApi und showSetupLink gibt es im Script-Editor weiterhin.
+
+**QR-Code fürs Handy.** **Handy verbinden** zeigt deinen Einrichtungslink als QR-Code. In der App unter **Einstellungen → QR-Code scannen** liest du ihn mit der Kamera ein, statt den Link aufs Handy zu schicken. Den Link zum Kopieren und den Link zur PC-Auswertung gibt es im selben Fenster.
+
+An der Verbindung zur App ändert sich nichts. Bist du schon verbunden, musst du nichts neu einrichten. Schritt 4 (neue Version bereitstellen) ist bei diesem Update nur nötig, damit die App die Versionsnummer 1.11.0 anzeigt.
+
 ## Neu in Version 1.10.0
 
 **Supersätze.** Tippst du in der App bei einer Übung auf 🔗, bildet sie mit der nächsten Übung einen Supersatz. Die Karten stehen dann in einem gemeinsamen Rahmen mit A, B …, und der nächste offene Satz ist markiert: A1 → B1 → A2 → B2. Im Tagesblatt gibt es dafür die neue Spalte **Supersatz** (Haken = mit der nächsten Übung verbunden). Ziel, Rekorde und Progression laufen pro Übung wie bisher.

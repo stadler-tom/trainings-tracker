@@ -27,13 +27,12 @@ Die Workout-Namen aus Strong (z. B. „Abend-Workout“) brauchst du nicht. Dein
 
 ## 1. Tracker einrichten
 
-Folge der normalen [Anleitung](ANLEITUNG.md) bis einschließlich **Schritt 5** (Einrichtungslink erzeugen):
+Folge der normalen [Anleitung](ANLEITUNG.md) bis einschließlich **Schritt 4** (Web-App bereitstellen):
 
 1. [Vorlage kopieren](ANLEITUNG.md#1-vorlage-kopieren)
 2. **Schritt 2 (Trainingstage) erst mal überspringen.** Den machst du in Schritt 4 dieser Anleitung, wenn deine Übungen im Sheet stehen.
-3. [Einrichtung ausführen](ANLEITUNG.md#3-einrichtung-ausführen) (`setupApi`)
+3. [Einrichtung ausführen](ANLEITUNG.md#3-einrichtung-ausführen) (Menü **Trainings-Tracker → 1. Einrichten**)
 4. [Web-App bereitstellen](ANLEITUNG.md#4-web-app-bereitstellen)
-5. [Einrichtungslink erzeugen](ANLEITUNG.md#5-einrichtungslink-erzeugen)
 
 ---
 
@@ -63,7 +62,7 @@ Im Sheet: **Datei → Kopie erstellen**. Falls beim Einfügen etwas schiefgeht, 
 **Aufräumen**
 
 9. Die drei Import-Blätter löschen (Rechtsklick auf den Reiter → **Löschen**). Das Blatt **Zuordnung** kannst du vorher noch durchsehen (siehe Schritt 5).
-10. **Erweiterungen → Apps Script**, Funktion **setupApi** wählen, **Ausführen**. Damit landen deine neuen Übungen in den Auswahllisten. Schlüssel und Web-App bleiben dabei, wie sie sind.
+10. Im Sheet **Trainings-Tracker → 1. Einrichten** ausführen. Damit landen deine neuen Übungen in den Auswahllisten. Schlüssel und Web-App bleiben dabei, wie sie sind.
 
 In der Spalte **Tag** steht bei allen importierten Trainings „Strong-Import“. So haben sie im Verlauf der App einen Namen. Ein Tagesblatt mit diesem Namen brauchst du nicht.
 
@@ -96,8 +95,8 @@ Im Blatt **Übungen**:
 ## 6. App verbinden
 
 Weiter geht's mit der normalen Anleitung:
-- [App aufs Handy installieren](ANLEITUNG.md#6-app-aufs-handy-installieren)
-- [App verbinden](ANLEITUNG.md#7-app-verbinden)
+- [App aufs Handy installieren](ANLEITUNG.md#5-app-aufs-handy-installieren)
+- [Handy verbinden](ANLEITUNG.md#6-handy-verbinden)
 - [PC-Auswertung einrichten](ANLEITUNG.md#auswertung)
 
 Wenn du zum ersten Mal einen Trainingstag öffnest, stehen bei jeder Übung schon dein letztes Training und das Ziel für heute.
@@ -107,7 +106,7 @@ Wenn du zum ersten Mal einen Trainingstag öffnest, stehen bei jeder Übung scho
 ## Wenn etwas nicht klappt
 
 - **Datum in Spalte A sieht aus wie Text** (linksbündig, z. B. `2022-11-11`): Dein Sheet steht nicht auf Deutsch. **Datei → Einstellungen → Gebietsschema: Deutschland**. Dann die Log-Zeilen noch einmal einfügen und vorher die falschen Zeilen von Hand löschen.
-- **Neue Übungen fehlen in den Auswahllisten:** `setupApi` noch einmal ausführen (Schritt 3, Punkt 10).
+- **Neue Übungen fehlen in den Auswahllisten:** **Trainings-Tracker → 1. Einrichten** noch einmal ausführen (Schritt 3, Punkt 10).
 - **Eine Übung ist falsch zugeordnet:** Im Log bei den betroffenen Zeilen die Übungs-ID (Spalte C) von Hand ändern.
 
 Kommst du nicht weiter, meld dich einfach bei mir.

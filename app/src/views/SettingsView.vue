@@ -6,6 +6,7 @@ import {
 } from '../api';
 import { formatNumber } from '../training';
 import { plateLook, STANDARD_PLATES } from '../plates';
+import QrScanner from './QrScanner.vue';
 import {
   applyDarkMode, DEFAULT_PLATES, loadCodeImage, loadCodeUnlocked, loadDarkMode, parseSetupLink, saveCodeImage,
   saveCodeUnlocked, type Settings,
@@ -151,6 +152,14 @@ const timingLines = Object.entries(TIMING_LABELS).flatMap(([action, label]) => {
 
 const apiOutdated = computed(() => props.apiVersion !== null && isOlderVersion(props.apiVersion, MIN_API_VERSION));
 
+// QR code from "Handy verbinden" in the sheet: same link as pasting, then the connection is tested
+const scanning = ref(false);
+function scanned(link: string) {
+  scanning.value = false;
+  setupLink.value = link;
+  applyLink();
+}
+
 function applyLink() {
   const parsed = parseSetupLink(setupLink.value.trim());
   if (!parsed) {
@@ -200,9 +209,11 @@ async function testConnection() {
 
     <section class="card">
       <h2>Einrichtungslink</h2>
-      <p class="muted">Den Link aus dem Script deines Sheets hier einfügen. Adresse und Schlüssel werden übernommen.</p>
-      <input v-model="setupLink" type="url" placeholder="https://…#api=…&key=…" autocomplete="off" />
+      <p class="muted">Im Sheet Trainings-Tracker → Handy verbinden wählen und den QR-Code scannen. Oder den Link von dort hier einfügen.</p>
+      <button v-hint="'Öffnet die Kamera. Den QR-Code aus „Handy verbinden“ im Sheet scannen, Adresse und Schlüssel werden übernommen.'" class="primary big" @click="scanning = true">QR-Code scannen</button>
+      <input v-model="setupLink" type="url" placeholder="oder Link einfügen: https://…#api=…&key=…" autocomplete="off" />
       <button v-hint="'Übernimmt Adresse und Schlüssel aus deinem Einrichtungslink aus dem Sheet.'" @click="applyLink">Link übernehmen</button>
+      <QrScanner v-if="scanning" @found="scanned" @close="scanning = false" />
     </section>
 
     <section class="card">
