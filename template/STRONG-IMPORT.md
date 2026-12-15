@@ -96,7 +96,7 @@ Im Blatt **Übungen**:
 ## 6. App verbinden
 
 Weiter geht's mit der normalen Anleitung:
-- [App auf dem iPhone installieren](ANLEITUNG.md#6-app-auf-dem-iphone-installieren)
+- [App aufs Handy installieren](ANLEITUNG.md#6-app-aufs-handy-installieren)
 - [App verbinden](ANLEITUNG.md#7-app-verbinden)
 - [PC-Auswertung einrichten](ANLEITUNG.md#auswertung)
 

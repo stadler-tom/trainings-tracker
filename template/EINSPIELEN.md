@@ -56,7 +56,7 @@ Alle anderen Zeilen bleiben leer.
 ### A6. App umstellen
 
 1. Funktion **showSetupLink** ausführen, im Sheet-Tab die URL aus A5 einfügen, **OK**.
-2. Den angezeigten Einrichtungslink kopieren und aufs iPhone schicken (Mail an mich, Notizen).
+2. Den angezeigten Einrichtungslink kopieren und aufs Handy schicken (Mail an mich, Notizen).
 3. In der App: **Einstellungen → Einrichtungslink** einfügen → **Link übernehmen** → Meldung „Verbunden mit …“ und Web-API 1.4.0 → **Speichern**.
 
 Ab hier arbeitet die App mit meinem echten Sheet. Die Testkopie brauche ich nicht mehr.

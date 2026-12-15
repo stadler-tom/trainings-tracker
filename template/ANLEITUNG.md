@@ -1,14 +1,14 @@
 # Trainings-Tracker einrichten
 
-Schön, dass du den Tracker ausprobierst! Mit dieser Anleitung richtest du dir deinen eigenen ein. Plan etwa 15 Minuten ein und leg dir einen PC mit Google-Konto und dein iPhone bereit.
+Schön, dass du den Tracker ausprobierst! Mit dieser Anleitung richtest du dir deinen eigenen ein. Plan etwa 15 Minuten ein und leg dir einen PC mit Google-Konto und dein Handy bereit. Die App läuft auf iPhone und Android.
 
 Danach hast du:
 
 - ein eigenes Google Sheet als Datenbank (deine Daten siehst nur du, ich auch nicht),
-- die App auf dem Home-Bildschirm deines iPhones,
+- die App auf dem Startbildschirm deines Handys,
 - die Auswertung am PC als Lesezeichen.
 
-Die Schritte 1 bis 5 machst du am PC, Schritt 6 und 7 am iPhone.
+Die Schritte 1 bis 5 machst du am PC, Schritt 6 und 7 am Handy.
 
 ---
 
@@ -62,25 +62,36 @@ Zurück im Tab mit dem Script-Editor:
 1. Im Script-Editor die Funktion **showSetupLink** wählen und **Ausführen** klicken.
 2. Wechsel zum Tab mit deinem Sheet. Ein Fenster fragt nach der Web-App-Adresse: die kopierte URL aus Schritt 4 einfügen, **OK**.
 3. Das Fenster zeigt jetzt zwei Links. Den ersten (**App (Handy)**) komplett markieren und kopieren.
-4. Schick dir den Link aufs iPhone, zum Beispiel per Mail an dich selbst oder über die Notizen-App.
+4. Schick dir den Link aufs Handy, zum Beispiel per Mail an dich selbst oder über die Notizen-App.
 5. Den zweiten Link (**PC-Auswertung**) legst du am PC als Lesezeichen an, siehe [Auswertung](#auswertung).
 
 > In beiden Links steckt dein Schlüssel. Also nicht weitergeben und nicht in Gruppen posten.
 >
 > Du kannst dir die Links jederzeit wieder mit showSetupLink anzeigen lassen. Die Adresse ist dann schon gespeichert.
 
-## 6. App auf dem iPhone installieren
+## 6. App aufs Handy installieren
+
+Die App kommt nicht aus dem App Store, du legst sie dir über den Browser als Symbol auf den Startbildschirm. Danach startet sie wie eine normale App, ohne Adressleiste.
+
+**iPhone (Safari)**
 
 1. Öffne die App in **Safari**: <https://stadler-tom.github.io/trainings-tracker/>
 2. Unten auf **Teilen** tippen (Quadrat mit Pfeil nach oben).
 3. **Zum Home-Bildschirm** wählen und auf **Hinzufügen** tippen.
-4. Ab jetzt öffnest du die App nur noch über das neue Symbol auf dem Home-Bildschirm.
+
+**Android (Chrome)**
+
+1. Öffne die App in **Chrome**: <https://stadler-tom.github.io/trainings-tracker/>
+2. Oben rechts auf die **drei Punkte** tippen.
+3. **App installieren** oder **Zum Startbildschirm hinzufügen** wählen, je nach Chrome-Version heißt es anders, und bestätigen.
+
+Ab jetzt öffnest du die App nur noch über das neue Symbol auf dem Startbildschirm.
 
 <img src="bilder/app-nicht-eingerichtet.png" alt="App vor der Einrichtung" width="260">
 
 ## 7. App verbinden
 
-1. Die App über das Symbol auf dem Home-Bildschirm öffnen und auf **Jetzt einrichten** tippen.
+1. Die App über das Symbol auf dem Startbildschirm öffnen und auf **Jetzt einrichten** tippen.
 2. Den Einrichtungslink aus Schritt 5 ins oberste Feld **Einrichtungslink** einfügen und auf **Link übernehmen** tippen.
 3. Die App testet die Verbindung und meldet „Verbunden mit …“.
 4. Auf **Speichern** tippen.
@@ -91,7 +102,7 @@ Auf der Startseite siehst du jetzt deine Trainingstage.
 
 <img src="bilder/app-start.png" alt="Startseite mit Trainingstagen" width="260">
 
-Wichtig: Den Link in den Einstellungen der App einfügen, nicht in Safari öffnen. Die App auf dem Home-Bildschirm hat ihren eigenen Speicher, getrennt von Safari.
+Wichtig: Den Link in den Einstellungen der App einfügen, nicht im Browser öffnen. Die App auf dem Startbildschirm hat ihren eigenen Speicher, getrennt von Safari oder Chrome.
 
 **Fertig.** Viel Spaß beim Training!
 
