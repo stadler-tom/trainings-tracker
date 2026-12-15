@@ -113,18 +113,21 @@ Wichtig: Den Link in den Einstellungen der App einfügen, nicht im Browser öffn
 <img src="bilder/app-training.png" alt="Training erfassen" width="260">
 
 - **Knopf lange drücken** zeigt oben eine kurze Erklärung, was er macht. Der Knopf selbst wird dabei nicht ausgelöst, ein Tipp irgendwo schließt die Erklärung wieder.
-- **Trainingstag antippen.** Ist der Tag noch leer, wählst du unten über **Übung hinzufügen** deine Übungen aus. Das wird beim Speichern automatisch dein Plan für diesen Tag. Änderst du später im Training etwas (Übung entfernen ✕, hinzufügen, verschieben ↑ ↓, Supersatz 🔗), fragt die App beim Speichern, ob das **nur heute** gilt oder **dauerhaft** in den Plan übernommen wird. Satzzahlen änderst du nur im Tag-Blatt, und in einer Deload-Woche bleibt der Plan immer unverändert.
+- **Trainingstag antippen.** Ist der Tag noch leer, wählst du unten über **Übung hinzufügen** deine Übungen aus. Das wird beim Speichern automatisch dein Plan für diesen Tag. Änderst du später im Training etwas (über das **⋯-Menü** einer Übung: entfernen, verschieben, Supersatz; oder unten hinzufügen), fragt die App beim Speichern, ob das **nur heute** gilt oder **dauerhaft** in den Plan übernommen wird. Satzzahlen änderst du nur im Tag-Blatt, und in einer Deload-Woche bleibt der Plan immer unverändert.
 - **Knöpfe:** Hinter dem Namen stehen die Wochentage aus dem Sheet, z. B. „Push (Mo, Do)“. Der Tag für heute ist eingerahmt.
+- **Kopf oben:** zeigt „Heute“ und ob Deload an ist. Antippen klappt Datum, **Deload**, Notiz zum Training und **Training verwerfen** auf.
+- **⋯ bei jeder Übung** öffnet das Menü: oben der e1RM-Verlauf, dann Gerätenotiz, Scheiben & Aufwärmen, Drop-Satz, Eingeschränkt, 1RM-Test, Supersatz, Reihenfolge und Entfernen. Ist Eingeschränkt oder 1RM-Test an, steht auf der Karte ein Chip, ✕ darauf schaltet es wieder aus.
+- **zuletzt** zeigt Gewicht und Wiederholungen deiner letzten Einheit dieser Übung.
 - **Ziel heute** sagt dir, welches Gewicht und wie viele Wiederholungen dran sind. Das Gewicht ist schon eingetragen, die grauen Zahlen in den Satzfeldern sind das Ziel.
-- **Satz eintragen:** Feld antippen und die Zahl eingeben, oder **+ / −** benutzen. Eingetragene Sätze werden grün. Ein leeres Feld heißt: Satz nicht gemacht.
-- **Supersatz:** 🔗 bei einer Übung antippen, dann bildet sie mit der nächsten einen Supersatz. Beide stehen in einem Rahmen, und der nächste Satz ist markiert: A1 → B1 → A2 → B2. Noch mal 🔗 löst die Verbindung.
-- **Drop-Satz:** Unter den Sätzen auf **+ Drop** tippen. Das Gewicht ist 20 % leichter vorbelegt, du trägst die Wiederholungen ein. Bis zu 3 Drops, ✕ entfernt einen. Drops zählen beim Volumen, aber nicht für Ziel, Rekorde und Progression.
-- **Gerätenotiz** (z. B. „Sitz 4“): antippen und eintragen. Sie gilt für alle Trainingstage.
-- **Scheiben & Aufwärmen** zeigt dir bei Langhantel-Übungen, welche Scheiben auf jede Seite kommen, und schlägt Aufwärmsätze vor.
-- **1RM-Test (Maximalversuch):** Haken setzen und Gewicht eintragen. Der Versuch zählt mit 1 Wdh als getestetes 1RM und hat keinen Einfluss auf Ziel, Rekorde und Progression.
+- **Satz eintragen:** graues Feld antippen und die Zahl eingeben, oder **+ / −** benutzen (+ übernimmt das Ziel). Eingetragene Sätze werden grün. Einen grünen Satz antippen setzt ihn wieder auf grau, etwa wenn du versehentlich auf + gekommen bist. Korrigieren geht mit + / −. Ein graues Feld heißt: Satz nicht gemacht.
+- **Supersatz:** im ⋯-Menü **Mit nächster als Supersatz** wählen, dann bildet sie mit der nächsten einen Supersatz. Beide stehen in einem Rahmen, und der nächste Satz ist markiert: A1 → B1 → A2 → B2. Im Menü **Supersatz mit nächster lösen** trennt sie wieder.
+- **Drop-Satz:** im ⋯-Menü **+ Drop-Satz** wählen. Das Gewicht ist 20 % leichter vorbelegt, du trägst die Wiederholungen ein. Bis zu 3 Drops, ✕ entfernt einen. Drops zählen beim Volumen, aber nicht für Ziel, Rekorde und Progression.
+- **Gerätenotiz** (z. B. „Sitz 4“): im ⋯-Menü eintragen. Sie steht dann unter dem Namen der Übung und gilt für alle Trainingstage.
+- **Scheiben & Aufwärmen** (im ⋯-Menü) zeichnet dir bei Stangen-Übungen, welche Scheiben auf jede Seite kommen, und schlägt bei Grundübungen Aufwärmsätze vor.
+- **1RM-Test (Maximalversuch):** im ⋯-Menü einschalten und Gewicht eintragen. Der Versuch zählt mit 1 Wdh als getestetes 1RM und hat keinen Einfluss auf Ziel, Rekorde und Progression.
 - **Rekord:** Schaffst du mit einem höheren Gewicht als je zuvor mindestens die Min-Wdh, gibt es das Rekordbild. Mehr Wiederholungen beim gleichen Gewicht zählen nicht als Rekord.
-- **Eingeschränkt (Schmerzen, Abbruch):** Haken setzen, wenn eine Übung nicht normal lief, gern mit Grund. Sie zählt dann nicht für Ziel, Rekorde und Progression, beim Volumen aber schon.
-- **Training speichern** drückst du am Ende. Jeden Tag kannst du pro Datum nur einmal speichern.
+- **Eingeschränkt (Schmerzen, Abbruch):** im ⋯-Menü einschalten, wenn eine Übung nicht normal lief, gern mit Grund. Sie zählt dann nicht für Ziel, Rekorde und Progression, beim Volumen aber schon.
+- **Training speichern** steht immer unten am Bildschirm, daneben siehst du, wie viele Übungen fertig sind (alle Sätze grün). Speichern drückst du am Ende. Jeden Tag kannst du pro Datum nur einmal speichern.
 - Geht die App zwischendurch zu, sind beim nächsten Öffnen alle Eingaben noch da.
 
 ## Das Sheet

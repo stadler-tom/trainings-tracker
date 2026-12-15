@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Exercise, ExerciseHistory } from '../api';
 import { signedKg } from '../body';
 import { dropKg, MAX_DROPS, parseKg, type DraftItem, type InvalidField } from '../draft';
@@ -14,6 +14,8 @@ const HINTS = {
   'note': 'Gerätenotiz: Merkzettel für diese Übung, z. B. Sitzhöhe, Lehne oder Kabelhöhe. Wird im Blatt Übungen gespeichert und bei jedem Training angezeigt.',
   'kg': 'Gewicht: Ändert das Gewicht um die Steigerung der Übung aus dem Blatt Übungen.',
   'reps': 'Wiederholungen: Zählt die Wiederholungen dieses Satzes um 1 hoch oder runter. Ein leerer Satz wird nicht gespeichert.',
+  'repsDone': 'Eingetragener Satz: Antippen setzt ihn zurück auf grau, dann zählt er nicht. Zum Korrigieren + und − nutzen.',
+  'menu': 'Mehr: Verlauf, Gerätenotiz, Scheiben, Drop, Eingeschränkt, 1RM-Test, Supersatz, Reihenfolge und Entfernen.',
   'tools': 'Scheibenrechner und Aufwärmen: Zeigt, welche Scheiben pro Seite auf die Stange gehören, und schlägt Aufwärmsätze zum Arbeitsgewicht vor.',
   'drop': 'Drop-Satz: Direkt nach dem letzten Satz mit etwa 20 % weniger Gewicht weitermachen, höchstens 3 Drops. Zählt zum Volumen, aber nicht für Wochensätze, Rekorde und Progression.',
   'dropx': 'Drop entfernen: Löscht diesen Drop-Satz aus dem aktuellen Training.',
@@ -97,7 +99,6 @@ const curve = computed(() => {
   const last = values[values.length - 1];
   return {
     line: xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '),
-    end: xy[xy.length - 1],
     text: `e1RM ${formatNumber(Math.round(last * 10) / 10)} kg · ${signedKg(last - values[0])} in ${points.length} Einheiten`,
     rising: last >= values[0],
   };
@@ -158,6 +159,37 @@ function toggleLimited() {
   emit('changed');
 }
 
+// ----- ⋯ menu: rarely used switches, closes on any tap outside -----
+const menuOpen = ref(false);
+const menuEl = ref<HTMLElement | null>(null);
+const menuButton = ref<HTMLElement | null>(null);
+function closeOnOutside(event: Event) {
+  const target = event.target as Node;
+  if (menuOpen.value && !menuEl.value?.contains(target) && !menuButton.value?.contains(target)) menuOpen.value = false;
+}
+onMounted(() => document.addEventListener('click', closeOnOutside, true));
+onBeforeUnmount(() => document.removeEventListener('click', closeOnOutside, true));
+function fromMenu(action: () => void) {
+  menuOpen.value = false;
+  action();
+}
+function setLimited(on: boolean) {
+  props.item.limited = on;
+  toggleLimited();
+}
+function setTest(on: boolean) {
+  props.item.test = on;
+  toggleTest();
+}
+
+// ----- entered sets: a tap on a green set clears it (no keyboard); typing keeps the field until it loses focus -----
+const typingIn = ref<number | null>(null);
+const isFilled = (index: number) => String(props.item.reps[index] ?? '').trim() !== '';
+function clearSet(index: number) {
+  props.item.reps[index] = '';
+  emit('changed');
+}
+
 const editingNote = ref(false);
 const noteText = ref('');
 function startNote() {
@@ -175,14 +207,30 @@ function finishNote() {
   <section class="card exercise" :class="{ invalid: invalidField != null }">
     <div class="title">
       <h2><span v-if="letter" class="letter">{{ letter }}</span>{{ exercise?.name ?? item.name }}</h2>
-      <div class="order">
-        <button v-if="extras" v-hint="HINTS.link" class="link-toggle" :class="{ on: item.superset && !isLast }" :disabled="isLast" :aria-pressed="item.superset && !isLast"
-          :aria-label="item.superset ? 'Supersatz mit der nächsten Übung lösen' : 'Mit der nächsten Übung als Supersatz verbinden'"
-          @click="emit('toggleLink')">🔗</button>
-        <button v-hint="HINTS.move" aria-label="Nach oben" :disabled="isFirst" @click="emit('move', -1)">↑</button>
-        <button v-hint="HINTS.move" aria-label="Nach unten" :disabled="isLast" @click="emit('move', 1)">↓</button>
-        <button v-hint="HINTS.remove" aria-label="Entfernen" @click="emit('remove')">✕</button>
-      </div>
+      <button ref="menuButton" v-hint="HINTS.menu" class="menu-button" aria-label="Mehr" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">⋯</button>
+    </div>
+
+    <div v-if="menuOpen" ref="menuEl" class="menu" role="menu">
+      <template v-if="curve">
+        <svg class="menu-curve" :class="{ rising: curve.rising }" :viewBox="`0 0 ${CURVE.width} ${CURVE.height}`" preserveAspectRatio="none" aria-hidden="true">
+          <polyline :points="curve.line" />
+        </svg>
+        <p class="muted small menu-info">{{ curve.text }}</p>
+        <hr />
+      </template>
+      <button v-if="exercise" v-hint="HINTS.note" role="menuitem" @click="fromMenu(startNote)">{{ exercise.note ? 'Gerätenotiz bearbeiten' : '+ Gerätenotiz' }}</button>
+      <hr v-if="exercise" />
+      <button v-if="hasTools" v-hint="HINTS.tools" role="menuitem" @click="fromMenu(() => emit('showTools'))">Scheiben &amp; Aufwärmen</button>
+      <button v-if="canAddDrop" v-hint="HINTS.drop" role="menuitem" @click="fromMenu(addDrop)">+ Drop-Satz <span class="muted small">(−20 % Gewicht)</span></button>
+      <button v-if="!item.test" v-hint="HINTS.limited" role="menuitemcheckbox" :aria-checked="item.limited === true" @click="fromMenu(() => setLimited(!item.limited))">
+        {{ item.limited ? '✓ ' : '' }}Eingeschränkt (Schmerzen, Abbruch)</button>
+      <button v-if="!item.limited" v-hint="HINTS.test" role="menuitemcheckbox" :aria-checked="item.test === true" @click="fromMenu(() => setTest(!item.test))">
+        {{ item.test ? '✓ ' : '' }}1RM-Test (Maximalversuch)</button>
+      <button v-if="extras && !isLast" v-hint="HINTS.link" role="menuitem" @click="fromMenu(() => emit('toggleLink'))">
+        🔗 {{ item.superset ? 'Supersatz mit nächster lösen' : 'Mit nächster als Supersatz' }}</button>
+      <button v-if="!isFirst" v-hint="HINTS.move" role="menuitem" @click="fromMenu(() => emit('move', -1))">↑ Nach oben</button>
+      <button v-if="!isLast" v-hint="HINTS.move" role="menuitem" @click="fromMenu(() => emit('move', 1))">↓ Nach unten</button>
+      <button v-hint="HINTS.remove" role="menuitem" class="danger" @click="fromMenu(() => emit('remove'))">✕ Entfernen</button>
     </div>
 
     <template v-if="exercise">
@@ -196,18 +244,11 @@ function finishNote() {
         @blur="finishNote"
         @keyup.enter="($event.target as HTMLInputElement).blur()"
       />
-      <button v-else v-hint="HINTS.note" class="note" @click="startNote">{{ exercise.note || '+ Gerätenotiz' }}</button>
+      <p v-else-if="exercise.note" class="muted small note">{{ exercise.note }}</p>
     </template>
     <p v-else class="message error">Diese Übung fehlt im Übungsstamm des Sheets.</p>
 
     <p v-if="last" class="muted small">{{ last }}</p>
-    <div v-if="curve" class="curve" :class="{ rising: curve.rising }">
-      <svg :viewBox="`0 0 ${CURVE.width} ${CURVE.height}`" aria-hidden="true">
-        <polyline :points="curve.line" />
-        <circle :cx="curve.end[0]" :cy="curve.end[1]" r="3" />
-      </svg>
-      <span class="muted small">{{ curve.text }}</span>
-    </div>
     <p v-if="targetText" class="target">Ziel heute: <strong>{{ targetText }}</strong></p>
     <p v-if="exercise && exercise.repsMax > 0" class="muted small">Wdh: {{ exercise.repsMin }}–{{ exercise.repsMax }}</p>
 
@@ -226,7 +267,11 @@ function finishNote() {
         <span>kg</span>
       </label>
       <button v-if="increment > 0" v-hint="`${HINTS.kg} Hier: ${formatNumber(increment)} kg pro Tipp.`" class="step" aria-label="Gewicht mehr" @click="stepKg(1)">+</button>
-      <button v-if="hasTools" v-hint="HINTS.tools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
+    </div>
+
+    <div v-if="item.test || item.limited" class="chips">
+      <button v-if="item.test" class="chip" aria-label="1RM-Test ausschalten" @click="setTest(false)">1RM-Test ✕</button>
+      <button v-if="item.limited" class="chip" aria-label="Eingeschränkt ausschalten" @click="setLimited(false)">⚠ Eingeschränkt ✕</button>
     </div>
 
     <p v-if="item.test" class="test-hint">
@@ -252,16 +297,20 @@ function finishNote() {
           <span class="muted small">kg</span>
         </label>
         <button v-hint="HINTS.reps" class="step" :aria-label="`Satz ${index + 1} mehr`" @click="stepReps(index, 1)">+</button>
+        <button v-if="isFilled(index) && typingIn !== index" v-hint="HINTS.repsDone" class="rep-done"
+          :aria-label="`Satz ${index + 1}: ${item.reps[index]} Wiederholungen, antippen zum Zurücksetzen`" @click="clearSet(index)">{{ item.reps[index] }}</button>
         <input
+          v-else
           v-model="item.reps[index]"
           type="text"
           inputmode="numeric"
           pattern="[0-9]*"
           autocomplete="off"
           :placeholder="repsPlaceholder(index)"
-          :class="{ filled: String(item.reps[index] ?? '').trim() !== '', next: nextSet === index && String(item.reps[index] ?? '').trim() === '' }"
+          :class="{ filled: isFilled(index), next: nextSet === index && !isFilled(index) }"
           :aria-label="`Satz ${index + 1} Wiederholungen`"
-          @focus="selectAll"
+          @focus="typingIn = index; selectAll($event)"
+          @blur="typingIn = null"
           @input="emit('changed')"
         />
         <button v-hint="HINTS.reps" class="step" :aria-label="`Satz ${index + 1} weniger`" @click="stepReps(index, -1)">−</button>
@@ -285,22 +334,10 @@ function finishNote() {
         <button v-hint="HINTS.dropx" class="remove-drop" :aria-label="`Drop ${index + 1} entfernen`" @click="removeDrop(index)">✕</button>
       </div>
     </div>
-    <button v-if="canAddDrop" v-hint="HINTS.drop" class="add-drop" @click="addDrop">+ Drop <span class="muted small">(−20 % Gewicht)</span></button>
-
-    <button v-if="!showWeightRow && hasTools" v-hint="HINTS.tools" class="tools" @click="emit('showTools')">Scheiben &amp; Aufwärmen</button>
-
-    <label v-if="!item.test" v-hint="HINTS.limited" class="check">
-      <input v-model="item.limited" type="checkbox" @change="toggleLimited" />
-      Eingeschränkt (Schmerzen, Abbruch)
-    </label>
     <label v-if="item.limited && !item.test" class="reason">Grund (optional)
       <input v-model="item.reason" type="text" maxlength="200" placeholder="z. B. Schulter links" enterkeyhint="done" @input="emit('changed')" />
     </label>
     <p v-if="item.limited && !item.test" class="muted small">Zählt nicht für Ziel, Rekorde und Progression, aber beim Volumen.</p>
-    <label v-if="!item.limited" v-hint="HINTS.test" class="check">
-      <input v-model="item.test" type="checkbox" @change="toggleTest" />
-      1RM-Test (Maximalversuch)
-    </label>
 
     <RecordBanner
       v-if="record"
@@ -313,24 +350,32 @@ function finishNote() {
 <style scoped>
 .exercise.invalid { outline: 2px solid var(--error); outline-offset: -2px; }
 .invalid input { border-color: var(--error); border-width: 2px; }
+.exercise { position: relative; }
 .title { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.menu-button { width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; flex-shrink: 0; }
+.menu { position: absolute; top: 60px; right: 12px; z-index: 20; width: min(280px, calc(100% - 24px));
+  display: flex; flex-direction: column; padding: 6px; border-radius: 14px; background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.menu button { justify-content: flex-start; text-align: left; background: none; border: none; min-height: 44px; padding: 0 12px; font-size: 1rem; color: var(--text); }
+.menu button.danger { color: var(--error); }
+.menu hr { width: 100%; border: none; border-top: 1px solid var(--surface); margin: 4px 0; }
+.menu-curve { width: 100%; height: 40px; padding: 6px 12px 0; box-sizing: border-box; overflow: visible; }
+.menu-curve polyline { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.menu-curve.rising polyline { stroke: var(--done); }
+.menu-info { padding: 4px 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+  color: var(--today); background: color-mix(in srgb, var(--today) 14%, var(--bg)); border: none; }
+.rep-done { width: 100%; padding: 0 4px; font-weight: 600; font-size: 1rem; color: var(--text);
+  background: color-mix(in srgb, var(--done) 18%, var(--bg)); border: 1px solid var(--done); }
 .title h2 { padding-top: 10px; overflow-wrap: anywhere; }
-.order { display: flex; gap: 4px; flex-shrink: 0; }
-.order button { width: 44px; padding: 0; }
-.note { text-align: left; color: var(--muted); min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
+.note { margin: 0; }
 .note-input { width: 100%; }
 .target { margin: 0; }
-.curve { display: flex; align-items: center; gap: 10px; }
-.curve svg { width: 96px; height: 24px; flex-shrink: 0; overflow: visible; }
-.curve polyline { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.curve circle { fill: var(--muted); }
-.curve.rising polyline { stroke: var(--done); }
-.curve.rising circle { fill: var(--done); }
 .weight { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .kg { flex-direction: row; align-items: center; gap: 6px; flex: 1; min-width: 110px; }
 .kg input { width: 100%; text-align: center; font-weight: 600; }
 .step { width: 52px; padding: 0; font-size: 1.4rem; }
-.tools { flex-basis: 100%; }
 .sets { display: grid; gap: 6px; }
 .set-kg { display: flex; flex-direction: column; gap: 2px; }
 .set-kg input { width: 100%; text-align: center; padding: 0 4px; }
@@ -341,11 +386,7 @@ function finishNote() {
 .set input { width: 100%; text-align: center; padding: 0 4px; font-weight: 600; }
 /* a tracked set: green field, so it is easy to see what is done */
 .set:not(.invalid) input.filled { background: color-mix(in srgb, var(--done) 18%, var(--bg)); border-color: var(--done); }
-.check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
-.check input { width: 24px; height: 24px; min-height: 0; }
 .letter { display: inline-block; min-width: 1.4em; margin-right: 6px; color: var(--today); font-weight: 700; }
-.order .link-toggle { font-size: 1.1rem; filter: grayscale(1); opacity: 0.6; }
-.order .link-toggle.on { filter: none; opacity: 1; border-color: var(--today); background: color-mix(in srgb, var(--today) 18%, var(--bg)); }
 .set input.next { border: 2px solid var(--accent); }
 .drops { display: flex; flex-direction: column; gap: 6px; margin-left: 14px; padding-left: 10px; border-left: 2px solid var(--muted); }
 .drop { display: flex; align-items: center; gap: 6px; }
@@ -356,6 +397,5 @@ label.drop-kg, label.drop-reps { flex-direction: row; align-items: center; gap: 
 .drop:not(.invalid) .drop-reps input.filled { background: color-mix(in srgb, var(--done) 18%, var(--bg)); border-color: var(--done); }
 .drop.invalid .drop-reps input, .drop.invalid-kg .drop-kg input { border-color: var(--error); border-width: 2px; }
 .remove-drop { flex: 0 0 40px; width: 40px; padding: 0; margin-left: auto; }
-.add-drop { align-self: flex-start; }
 .test-hint { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--today) 14%, transparent); }
 </style>

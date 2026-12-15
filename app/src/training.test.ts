@@ -125,7 +125,7 @@ describe('targetToday – special cases', () => {
 
 describe('lastText', () => {
   it('shows date, weight and reps', () => {
-    expect(lastText(history(40, [8, 8, 7]))).toBe('zuletzt 4.11. 40 × 8/8/7');
+    expect(lastText(history(40, [8, 8, 7]))).toBe('zuletzt 40 × 8/8/7');
     expect(lastText(undefined)).toBeNull();
   });
 });

@@ -64,7 +64,7 @@ describe('weight per set', () => {
     expect(buildPayload(draft)).toMatchObject({ itemIndex: 0, field: 'kg-1' });
   });
   it('lastText shows different weights', () => {
-    expect(lastText(history)).toBe('zuletzt 16.11. 80/77,5/77,5 × 10/9/7');
+    expect(lastText(history)).toBe('zuletzt 80/77,5/77,5 × 10/9/7');
   });
 });
 

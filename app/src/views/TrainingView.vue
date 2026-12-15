@@ -125,10 +125,26 @@ function showSaveMessage(text: string, isError: boolean) {
 }
 
 /** Scrolls to the marked exercise and puts the cursor into the input to fix. */
-function goToInvalid() {
+// head: date, deload, note and discard fold away; collapsed it shows the day and deload
+const headOpen = ref(false);
+const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const dateLabel = computed(() => {
+  const [year, month, day] = props.draft.date.split('-').map(Number);
+  if (!year || !month || !day) return { main: 'Datum fehlt', sub: '' };
+  const short = `${WEEKDAYS[new Date(year, month - 1, day).getDay()]} ${day}.${month}.`;
+  return props.draft.date === props.today ? { main: 'Heute', sub: short } : { main: short, sub: '' };
+});
+
+// counter in the bottom bar: an exercise is done when every set is entered (all fields green)
+const doneCount = computed(() => props.draft.items.filter((item) =>
+  item.test ? parseKg(item.kg) !== null : item.reps.length > 0 && item.reps.every((r) => r.trim() !== '')).length);
+
+async function goToInvalid() {
   const target = invalid.value;
   if (!target) return;
   if (target.field === 'date') {
+    headOpen.value = true;
+    await nextTick();
     const dateInput = document.querySelector<HTMLInputElement>('.head .date input');
     dateInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     dateInput?.focus({ preventScroll: true });
@@ -301,7 +317,7 @@ function discard() {
 </script>
 
 <template>
-  <main class="screen">
+  <main class="screen training">
     <header class="bar">
       <button v-hint="'Zurück zur Startseite. Deine Eingaben bleiben auf diesem Handy erhalten, du kannst später weitermachen.'" class="ghost" @click="emit('back')">‹ Start</button>
       <h1>{{ draft.day }}</h1>
@@ -311,6 +327,12 @@ function discard() {
     <p v-if="loadError" class="message error">{{ loadError }}</p>
 
     <section class="card head">
+      <button class="head-toggle" :aria-expanded="headOpen" @click="headOpen = !headOpen">
+        <span><strong>{{ dateLabel.main }}</strong><span v-if="dateLabel.sub" class="muted"> · {{ dateLabel.sub }}</span>
+          <span v-if="draft.deload" class="deload-tag"> · Deload</span><span v-if="draft.note" class="muted"> · Notiz</span></span>
+        <span class="muted" aria-hidden="true">{{ headOpen ? '▴' : '▾' }}</span>
+      </button>
+      <template v-if="headOpen">
       <div class="row">
         <label class="date" :class="{ invalid: invalid?.field === 'date' }">Datum
           <input v-model="draft.date" type="date" required :max="today" @change="dateChanged" />
@@ -323,6 +345,8 @@ function discard() {
       <label>Notiz zum Training
         <input v-model="draft.note" type="text" placeholder="optional" enterkeyhint="done" @input="touch" />
       </label>
+      <button v-hint="'Löscht alle Eingaben dieses Trainings auf dem Handy. Im Sheet wird nichts geändert.'" class="ghost discard" @click="discard">Training verwerfen</button>
+      </template>
     </section>
 
     <LoadingSpinner v-if="!state" label="Lade Übungen und letzte Werte …" />
@@ -366,14 +390,19 @@ function discard() {
       </label>
     </section>
 
-    <p v-if="saveMessage" class="message" :class="saveIsError ? 'error' : 'success'" role="alert">
-      {{ saveMessage }}
-      <button v-if="invalid" class="link" @click="goToInvalid">{{ invalid.field === 'date' ? 'Zum Datum' : 'Zur Übung' }}</button>
-    </p>
-    <button class="primary big save" :disabled="saving" @click="save">
-      {{ saving ? 'Speichere …' : 'Training speichern' }}
-    </button>
-    <button v-hint="'Löscht alle Eingaben dieses Trainings auf dem Handy. Im Sheet wird nichts geändert.'" class="ghost" @click="discard">Training verwerfen</button>
+    <!-- fixed to the screen edge: progress and saving are always one tap away -->
+    <footer class="save-bar">
+      <p v-if="saveMessage" class="message" :class="saveIsError ? 'error' : 'success'" role="alert">
+        {{ saveMessage }}
+        <button v-if="invalid" class="link" @click="goToInvalid">{{ invalid.field === 'date' ? 'Zum Datum' : 'Zur Übung' }}</button>
+      </p>
+      <div class="save-row">
+        <span v-hint="'Erledigt sind Übungen, bei denen alle Sätze eingetragen (grün) sind.'" class="muted progress">{{ doneCount }}/{{ draft.items.length }} Übungen</span>
+        <button class="primary big save" :disabled="saving" @click="save">
+          {{ saving ? 'Speichere …' : 'Training speichern' }}
+        </button>
+      </div>
+    </footer>
 
     <SummaryOverlay v-if="summary" :summary="summary" @close="summary = null; emit('back')" />
 
@@ -390,6 +419,11 @@ function discard() {
 </template>
 
 <style scoped>
+.training { padding-bottom: calc(env(safe-area-inset-bottom) + 110px); }
+.head-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+  padding: 0; min-height: 44px; background: none; border: none; color: var(--text); font: inherit; text-align: left; }
+.deload-tag { color: var(--today); font-weight: 600; }
+.discard { align-self: flex-start; color: var(--error); }
 .head .row { display: flex; gap: 12px; align-items: flex-end; }
 .date { flex: 1; }
 .date input { width: 100%; }
@@ -397,7 +431,22 @@ function discard() {
 .check { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-size: 1rem; }
 .check input { width: 24px; height: 24px; min-height: 0; }
 select { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; padding: 0 8px; color: var(--text); background: var(--bg); }
-.save { text-align: center; }
+.save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px 16px calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--bg);
+  border-top: 1px solid var(--surface);
+}
+.save-bar .message { margin: 0 0 8px; }
+.save-row { display: flex; align-items: center; gap: 12px; }
+.progress { white-space: nowrap; }
+.save { flex: 1; text-align: center; }
 .single { display: contents; }
 .superset { display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 10px 14px; border: 2px solid var(--today);
   border-left-width: 6px; border-radius: 16px; }

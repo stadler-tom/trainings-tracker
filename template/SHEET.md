@@ -40,7 +40,7 @@ Jede Zeile ist eine Übung.
 | **Gewichtssprung (kg)** | So weit springen die +/−-Knöpfe, und um so viel erhöht die App. | Zahl, `0` = kein Vorschlag | `1,25` |
 | **Gewichtsart** | Wie du das Gewicht einträgst, siehe unten. | `Gesamt`, `pro Hand`, `pro Seite`, `Zusatzgewicht` | `Gesamt` |
 | **Aktiv** | `nein` blendet die Übung in der App aus, ihr Verlauf bleibt. | `ja`, `nein` | `ja` |
-| **Gerätenotiz** | Merkzettel, z. B. Sitzhöhe. Auch in der App über „+ Gerätenotiz“ änderbar. | Text | `Sitz 4, Lehne 2` |
+| **Gerätenotiz** | Merkzettel, z. B. Sitzhöhe. Auch in der App über das ⋯-Menü der Übung änderbar. | Text | `Sitz 4, Lehne 2` |
 | **Stangengewicht kg** | Schaltet den Scheibenrechner ein, egal welcher Typ. | Zahl oder leer | `20` (Langhantel), `0` (Multipresse) |
 
 **Typ, was er bewirkt:**

@@ -113,14 +113,13 @@ export function perSetText(targets: SetTarget[]): string {
   return (targets.some((t) => t.up) ? '↑ ' : '') + parts.join(' · ');
 }
 
-/** "zuletzt 4.11. 40 × 8/8/8" (or "80/77,5 × 8/8" with different weights), null without a regular session. */
+/** "zuletzt 40 × 8/8/8" (or "80/77,5 × 8/8" with different weights), null without a regular session. */
 export function lastText(history: ExerciseHistory | undefined): string | null {
   const last = history?.lastSession;
   if (!last || last.sets.length === 0) return null;
   const sets = [...last.sets].sort((a, b) => a.set - b.set);
-  const [, month, day] = last.date.split('-').map(Number);
   const weights = sets.every((s) => s.kg === sets[0].kg) ? formatNumber(sets[0].kg) : sets.map((s) => formatNumber(s.kg)).join('/');
-  return `zuletzt ${day}.${month}. ${weights} × ${sets.map((s) => s.reps).join('/')}`;
+  return `zuletzt ${weights} × ${sets.map((s) => s.reps).join('/')}`;
 }
 
 export interface RecordResult {
