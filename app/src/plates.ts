@@ -35,6 +35,9 @@ const LOOKS: Record<string, PlateLook> = {
   '0.5': { color: WHITE, label: DARK_TEXT, height: 56, width: MIN_WIDTH },
 };
 
+/** Plates offered in the settings, heaviest first. */
+export const STANDARD_PLATES = [25, 20, 15, 10, 5, 2.5, 2, 1.5, 1.25, 1, 0.5];
+
 /** Look of a plate; weights without a standard colour are gray. */
 export function plateLook(kg: number): PlateLook {
   const known = LOOKS[String(kg)];

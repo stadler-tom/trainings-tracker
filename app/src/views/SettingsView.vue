@@ -5,13 +5,14 @@ import {
   type GlobalSetting, type State,
 } from '../api';
 import { formatNumber } from '../training';
+import { plateLook, STANDARD_PLATES } from '../plates';
 import {
   applyDarkMode, DEFAULT_PLATES, loadCodeImage, loadCodeUnlocked, loadDarkMode, parseSetupLink, saveCodeImage,
   saveCodeUnlocked, type Settings,
 } from '../storage';
 
 const props = defineProps<{ settings: Settings; apiVersion: string | null; state: State | null }>();
-const emit = defineEmits<{ save: [settings: Settings]; back: []; stateUpdated: [state: State] }>();
+const emit = defineEmits<{ save: [settings: Settings]; back: []; stateUpdated: [state: State]; platesChanged: [plates: number[]] }>();
 
 // dark mode: per device, switches at once
 const dark = ref(loadDarkMode());
@@ -120,7 +121,15 @@ async function saveGlobals() {
 
 const apiUrl = ref(props.settings.apiUrl);
 const apiKey = ref(props.settings.apiKey);
-const plates = ref(props.settings.plates.join('; ').replace(/\./g, ','));
+// plates: tapped on and off, saved at once; plates outside the standard list stay selectable
+const plates = ref<number[]>([...props.settings.plates]);
+const plateChoices = [...new Set([...STANDARD_PLATES, ...props.settings.plates])].sort((a, b) => b - a);
+
+function togglePlate(kg: number) {
+  const next = plates.value.includes(kg) ? plates.value.filter((p) => p !== kg) : [...plates.value, kg];
+  plates.value = next.length ? next.sort((a, b) => b - a) : [...DEFAULT_PLATES];   // none left: back to the default
+  emit('platesChanged', plates.value);
+}
 const setupLink = ref('');
 const testResult = ref('');
 const testFailed = ref(false);
@@ -153,15 +162,10 @@ function applyLink() {
 }
 
 function current(): Settings {
-  const parsedPlates = plates.value
-    .split(/[;\s]+/)
-    .map((p) => Number(p.replace(',', '.')))
-    .filter((p) => p > 0)
-    .sort((a, b) => b - a);
   return {
     apiUrl: apiUrl.value.trim(),
     apiKey: apiKey.value.trim(),
-    plates: parsedPlates.length ? parsedPlates : DEFAULT_PLATES,
+    plates: plates.value,
   };
 }
 
@@ -208,7 +212,19 @@ async function testConnection() {
 
     <section class="card">
       <h2>Hantelscheiben</h2>
-      <label>Verfügbare Scheiben in kg, getrennt durch Semikolon<input v-model="plates" inputmode="decimal" /></label>
+      <p class="muted">Tipp an, welche Scheiben es in deinem Gym gibt. Gilt sofort.</p>
+      <div class="plate-grid">
+        <button
+          v-for="kg in plateChoices"
+          :key="kg"
+          type="button"
+          class="plate-toggle"
+          :class="{ off: !plates.includes(kg) }"
+          :style="{ background: plateLook(kg).color, color: plateLook(kg).label }"
+          :aria-pressed="plates.includes(kg)"
+          @click="togglePlate(kg)"
+        >{{ formatNumber(kg) }}</button>
+      </div>
     </section>
 
     <section class="card">
@@ -291,4 +307,7 @@ async function testConnection() {
 }
 .file-button { position: relative; overflow: hidden; }
 .file-button input { position: absolute; inset: 0; opacity: 0; }
+.plate-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.plate-toggle { min-height: 44px; padding: 0; font-weight: 600; border: 1px solid rgb(0 0 0 / 15%); }
+.plate-toggle.off { background: transparent !important; color: var(--muted) !important; border: 1.5px dashed var(--muted); }
 </style>

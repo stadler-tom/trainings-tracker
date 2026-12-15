@@ -83,6 +83,12 @@ function discardTraining() {
   screen.value = 'start';
 }
 
+/** Plates are saved as soon as they are tapped; unsaved link and key stay untouched. */
+function applyPlates(plates: number[]) {
+  settings.value = { ...settings.value, plates };
+  saveSettings(settings.value);
+}
+
 function applySettings(updated: Settings) {
   if (updated.apiUrl !== settings.value.apiUrl) state.value = null;   // other sheet: do not show the old data
   settings.value = updated;
@@ -158,6 +164,7 @@ onMounted(() => {
     :api-version="state?.apiVersion ?? null"
     :state="state"
     @save="applySettings"
+    @plates-changed="applyPlates"
     @state-updated="applyState"
     @back="screen = 'start'"
   />
