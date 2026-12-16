@@ -42,6 +42,10 @@ setupApi ergänzt nur, was fehlt. Es ändert nichts im Log und erzeugt keinen ne
 
 In der App **Einstellungen → Verbindung testen**. Die Meldung zeigt jetzt die neue Web-API-Version, und der Hinweis „veraltet“ ist weg.
 
+## Neu in Version 1.11.1
+
+Nur Texte: Fragt das Sheet nach der Web-App-Adresse, steht jetzt dabei, dass die URL gemeint ist und nicht die Bereitstellungs-ID. Fügt man die ID ein, sagt die Fehlermeldung genau das. Neu bereitstellen ist nicht nötig.
+
 ## Neu in Version 1.11.0
 
 **Menü im Sheet.** Nach dem Update und einmal Neuladen steht oben im Sheet das Menü **Trainings-Tracker** mit **1. Einrichten** (früher setupApi im Script-Editor) und **2. Handy verbinden**. Die Funktionen setupApi und showSetupLink gibt es im Script-Editor weiterhin.

@@ -38,15 +38,16 @@ Die Übungen für jeden Tag wählst du ab Zeile 6 aus der Liste aus, oder späte
 3. Beim ersten Mal will Google Berechtigungen:
    1. **Weiter** bzw. **Berechtigungen prüfen** klicken und dein Google-Konto wählen.
    2. Jetzt kommt „Google hat diese App nicht überprüft“. Keine Sorge, das ist normal: Das Script stammt aus deiner eigenen Kopie. Klick auf **Erweitert** und dann auf **Zu … wechseln (unsicher)**.
-   3. Falls Häkchen angeboten werden, alle setzen. Dann **Zulassen** bzw. **Weiter**.
+   3. Bei der Liste der Berechtigungen **Alle auswählen** ankreuzen, dann **Weiter**.
    4. Falls danach nichts passiert: **Trainings-Tracker → 1. Einrichten** noch einmal klicken.
-4. Es kommt „Fertig. Trainingstage: …“ mit deinen Tagen. Mit **OK** schließen.
+4. Im Sheet erscheint das Fenster **Einrichtung** mit „Fertig. Trainingstage: …“ und deinen Tagen. Dann hast du alles richtig gemacht. Mit **OK** schließen.
 
 ## 4. Web-App bereitstellen
 
 Das ist das einzige Formular, das du ausfüllen musst:
 
 1. Im Sheet: **Erweiterungen → Apps Script**. Der Script-Editor öffnet sich in einem neuen Tab.
+   - Tipp: Steht ganz oben noch „Unbenanntes Projekt“, klick darauf und gib einen Namen wie `Trainings-Tracker`. Nötig ist das nicht, aber übersichtlicher.
 2. Oben rechts **Bereitstellen → Neue Bereitstellung**.
 3. Links neben „Typ auswählen“ aufs Zahnrad klicken und **Web-App** wählen.
 4. Ausfüllen:
@@ -54,7 +55,7 @@ Das ist das einzige Formular, das du ausfüllen musst:
    - Ausführen als: **Ich** (deine E-Mail-Adresse)
    - Zugriff: **Jeder**
 5. **Bereitstellen** klicken. Fragt Google noch einmal nach Berechtigungen, bestätigst du wie in Schritt 3.
-6. Google zeigt dir die **Web-App-URL** (fängt mit `https://script.google.com/` an, hört mit `/exec` auf). Auf **Kopieren** klicken, falls das Sheet gleich danach fragt. Den Script-Editor kannst du dann schließen.
+6. Google zeigt dir zwei Dinge: die **Bereitstellungs-ID** und darunter die **Web-App-URL**. Du brauchst die **URL**, also den Link, der mit `https://script.google.com/` anfängt und mit `/exec` aufhört, **nicht** die Bereitstellungs-ID. Bei der URL auf **Kopieren** klicken, falls das Sheet gleich danach fragt. Den Script-Editor kannst du dann schließen.
 
 > „Zugriff: Jeder“ heißt nur, dass die App dein Script erreichen kann. Ohne deinen persönlichen Schlüssel rückt das Script keine Daten raus.
 
@@ -80,7 +81,7 @@ Ab jetzt öffnest du die App nur noch über das neue Symbol auf dem Startbildsch
 
 ## 6. Handy verbinden
 
-1. Am PC im Sheet: **Trainings-Tracker → 2. Handy verbinden**. Fragt das Sheet nach der Web-App-Adresse, die kopierte URL aus Schritt 4 einfügen und **OK**. Das passiert nur beim ersten Mal.
+1. Am PC im Sheet: **Trainings-Tracker → 2. Handy verbinden**. Fragt das Sheet nach der Web-App-Adresse, die kopierte **URL** aus Schritt 4 einfügen (nicht die Bereitstellungs-ID) und **OK**. Das passiert nur beim ersten Mal.
 2. Ein Fenster zeigt einen **QR-Code**.
 3. Am Handy die App über das Symbol auf dem Startbildschirm öffnen, auf **Jetzt einrichten** und dann auf **QR-Code scannen** tippen. Die Kamera beim ersten Mal erlauben.
 4. Das Handy auf den QR-Code halten. Die App liest ihn ein, testet die Verbindung und meldet „Verbunden mit …“.
@@ -163,10 +164,35 @@ Unten links wählst du das Farbschema. Nach einem Training einfach auf **Neu lad
 | Keine Verbindung zum Web-API | Netz prüfen. In der App muss die Adresse auf `/exec` enden. In der Bereitstellung muss „Zugriff: Jeder“ stehen. |
 | Die Adresse endet auf /dev | Da hast du die Test-Adresse des Editors erwischt. Im Sheet **Trainings-Tracker → 2. Handy verbinden** öffnen und den QR-Code neu scannen. |
 | Der Schlüssel ist falsch | Im Sheet **Trainings-Tracker → 2. Handy verbinden** öffnen und den QR-Code in der App neu scannen. |
-| Kein Menü **Trainings-Tracker** im Sheet | Sheet neu laden und ein paar Sekunden warten. Ältere Kopien haben das Menü noch nicht: dort im Script-Editor die Funktionen **setupApi** und **showSetupLink** ausführen, oder das Script [aktualisieren](UPDATE.md). |
+| Kein Menü **Trainings-Tracker** im Sheet | Sheet neu laden und ein paar Sekunden warten. Ältere Kopien haben das Menü noch nicht: siehe [Ohne Menü (ältere Kopien)](#ohne-menü-ältere-kopien), oder das Script [aktualisieren](UPDATE.md). |
 | Script im Sheet veraltet | Der Anleitung [Script aktualisieren](UPDATE.md) folgen. |
 | Diesen Trainingstag gibt es im Sheet nicht mehr | Das Tagesblatt wurde gelöscht. In der App „Training verwerfen“ wählen und einen anderen Tag nehmen. Ein umbenannter Reiter löst diese Meldung nicht aus. |
 
 **Trainings-Tracker → 1. Einrichten** kannst du jederzeit noch einmal ausführen. Es ergänzt nur, was fehlt, und ändert keine Daten.
+
+### Ohne Menü (ältere Kopien)
+
+<details>
+<summary>Deine Kopie hat kein Menü <b>Trainings-Tracker</b>? Dann geht es so über den Script-Editor.</summary>
+
+**Statt Schritt 3 (Einrichten):**
+
+1. Im Sheet: **Erweiterungen → Apps Script**. Der Script-Editor öffnet sich in einem neuen Tab.
+2. Links unter **Dateien** auf `Api.gs` klicken.
+3. In der obersten Zeile, zwischen **Fehlerbehebung** und **Ausführungsprotokoll**, steht eine Funktion (meist `doPost`). Darauf klicken und **setupApi** auswählen.
+4. Auf **Ausführen** klicken. Beim ersten Mal kommen die Berechtigungen wie in Schritt 3 beschrieben.
+5. Unten im **Ausführungsprotokoll** erscheint eine Zeile wie `Setup done. Day sheets: …`.
+6. Zurück zum Tab mit deinem Sheet wechseln. Dort steht das Fenster „Einrichtung. Fertig. Trainingstage: …“. Mit **OK** schließen.
+
+**Statt Schritt 6 (Handy verbinden):**
+
+1. Im Script-Editor wie oben `Api.gs` öffnen und oben die Funktion **showSetupLink** auswählen, dann **Ausführen**.
+2. Zum Tab mit deinem Sheet wechseln. Im Fenster **Web-App-Adresse** die **URL** aus Schritt 4 einfügen (nicht die Bereitstellungs-ID) und **OK**.
+3. Im Fenster **Einrichtungslink** stehen zwei Links. Den ersten (**App (Handy)**) schickst du dir aufs Handy, zum Beispiel per Mail an dich selbst oder in eine Notiz-App, die du am PC und am Handy öffnen kannst. In der App unter **Einstellungen → Einrichtungslink** einfügen, **Link übernehmen** und **Speichern**.
+4. Den zweiten Link (**PC-Auswertung**) speicherst du am PC gleich als Lesezeichen, siehe [Auswertung](#auswertung).
+
+Auch hier gilt: Beide Links enthalten deinen Schlüssel, also nicht weitergeben.
+
+</details>
 
 Hängst du trotzdem irgendwo fest, schreib mir einfach.

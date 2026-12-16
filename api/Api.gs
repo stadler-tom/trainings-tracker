@@ -13,7 +13,7 @@
  * Error codes are English; the app shows German messages.
  */
 
-const API_VERSION = '1.11.0';   // 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
+const API_VERSION = '1.11.1';   // 1.11.1: clearer hints for the web app URL; 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
 const APP_URL = 'https://stadler-tom.github.io/trainings-tracker/';
 const ANALYSIS_URL = APP_URL + 'auswertung/';
 const KEY_PROPERTY = 'API_KEY';
@@ -138,12 +138,13 @@ function showSetupLink() {
   let url = properties.getProperty(WEB_APP_URL_PROPERTY) || '';
   if (!isWebAppUrl_(url)) {
     const answer = ui.prompt('Web-App-Adresse',
-      'Bitte die Web-App-URL aus "Bereitstellen → Bereitstellungen verwalten" einfügen (endet auf /exec):',
+      'Bitte die Web-App-URL aus "Bereitstellen → Bereitstellungen verwalten" einfügen. ' +
+      'Nicht die Bereitstellungs-ID, sondern den Link, der mit https://script.google.com/ beginnt und auf /exec endet:',
       ui.ButtonSet.OK_CANCEL);
     if (answer.getSelectedButton() !== ui.Button.OK) return;
     url = answer.getResponseText().trim();
     if (!isWebAppUrl_(url)) {
-      ui.alert('Das ist keine gültige Web-App-Adresse. Sie beginnt mit https://script.google.com/ und endet auf /exec.');
+      ui.alert(wrongUrlText_(url));
       return;
     }
     properties.setProperty(WEB_APP_URL_PROPERTY, url);
@@ -177,12 +178,13 @@ function connectPhone() {
   if (!isWebAppUrl_(url)) {
     const answer = ui.prompt('Web-App-Adresse',
       'Noch nicht bereitgestellt? Dann zuerst im Script-Editor Bereitstellen → Neue Bereitstellung → Web-App.\n\n' +
-      'Sonst hier die Web-App-URL einfügen (Bereitstellen → Bereitstellungen verwalten, endet auf /exec):',
+      'Sonst hier die Web-App-URL einfügen (Bereitstellen → Bereitstellungen verwalten). ' +
+      'Nicht die Bereitstellungs-ID, sondern den Link, der mit https://script.google.com/ beginnt und auf /exec endet:',
       ui.ButtonSet.OK_CANCEL);
     if (answer.getSelectedButton() !== ui.Button.OK) return;
     url = answer.getResponseText().trim();
     if (!isWebAppUrl_(url)) {
-      ui.alert('Das ist keine gültige Web-App-Adresse. Sie beginnt mit https://script.google.com/ und endet auf /exec.');
+      ui.alert(wrongUrlText_(url));
       return;
     }
   }
@@ -215,6 +217,15 @@ function connectPhoneHtml_(appLink, analysisLink) {
     'document.getElementById("qr").innerHTML=q.createSvgTag(4,8);}catch(e){document.getElementById("qr").innerHTML=' +
     '"<p class=\\"muted\\">QR-Code konnte nicht geladen werden. Bitte den Link unten nutzen.</p>";}</script>' +
     '</body></html>';
+}
+
+/** Error text for a wrong web app URL; the deployment ID shown next to the URL is the usual mix-up. */
+function wrongUrlText_(text) {
+  if (/^AKfy[\w-]+$/.test(text)) {
+    return 'Das ist die Bereitstellungs-ID. Gebraucht wird die Web-App-URL darunter: ' +
+      'der Link, der mit https://script.google.com/ beginnt und auf /exec endet.';
+  }
+  return 'Das ist keine gültige Web-App-Adresse. Sie beginnt mit https://script.google.com/ und endet auf /exec.';
 }
 
 function isWebAppUrl_(url) {
