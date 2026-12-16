@@ -111,6 +111,19 @@ Wichtig: Den Link in den Einstellungen der App einfügen, nicht im Browser öffn
 
 <img src="bilder/app-training.png" alt="Training erfassen" width="260">
 
+### Zuerst: Wie willst du steigern?
+
+Nach dem Verbinden fragt dich die App einmal, wie du steigern willst. Die Wahl gilt für alle Übungen und steht im Sheet unter **Einstellungen → Gewicht pro Satz**. Ändern kannst du sie jederzeit in der App unter **Einstellungen → Globale Einstellungen → Gewicht pro Satz (doppelte Progression)**.
+
+- **Ein Gewicht für alle Sätze** (Standard, Gewicht pro Satz: `nein`): Alle Sätze mit demselben Gewicht. Erreicht dein bester Satz das Wdh-Maximum und kein Satz liegt unter dem Minimum, geht das Gewicht hoch. Sonst bleibt es, und das Ziel ist eine Wiederholung mehr. Einfach und übersichtlich.
+  - Beispiel: Letztes Mal 60 kg × 12 / 10 / 9 bei Ziel 8–12 → heute 62,5 kg für alle Sätze.
+- **Gewicht pro Satz** (doppelte Progression, Gewicht pro Satz: `ja`): Jeder Satz hat sein eigenes Gewicht und steigert sich für sich. Nur der Satz, der das Wdh-Maximum schafft, wird schwerer. Holt mehr aus jedem Satz, braucht dafür etwas mehr Umbauen zwischen den Sätzen.
+  - Beispiel: Letztes Mal 60 kg × 12 / 10 / 9 bei Ziel 8–12 → heute Satz 1 mit 62,5 kg, Satz 2 und 3 weiter mit 60 kg.
+
+Bist du unsicher, nimm den Standard. Umstellen kannst du jederzeit, dein Verlauf bleibt erhalten.
+
+### Im Training
+
 - **Knopf lange drücken** zeigt oben eine kurze Erklärung, was er macht. Der Knopf selbst wird dabei nicht ausgelöst, ein Tipp irgendwo schließt die Erklärung wieder.
 - **Trainingstag antippen.** Ist der Tag noch leer, wählst du unten über **Übung hinzufügen** deine Übungen aus. Das wird beim Speichern automatisch dein Plan für diesen Tag. Änderst du später im Training etwas (über das **⋯-Menü** einer Übung: entfernen, verschieben, Supersatz; oder unten hinzufügen), fragt die App beim Speichern, ob das **nur heute** gilt oder **dauerhaft** in den Plan übernommen wird. Satzzahlen änderst du nur im Tag-Blatt, und in einer Deload-Woche bleibt der Plan immer unverändert.
 - **Knöpfe:** Hinter dem Namen stehen die Wochentage aus dem Sheet, z. B. „Push (Mo, Do)“. Der Tag für heute ist eingerahmt.

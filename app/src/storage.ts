@@ -41,6 +41,25 @@ export function parseSetupLink(text: string): { apiUrl: string; apiKey: string }
   return { apiUrl, apiKey };
 }
 
+// The question "Wie willst du steigern?" comes once per device after the first connection.
+const PROGRESSION_ASKED_KEY = 'tt.progressionAsked';
+
+export function loadProgressionAsked(): boolean {
+  try {
+    return localStorage.getItem(PROGRESSION_ASKED_KEY) === '1';
+  } catch {
+    return true;   // no storage: better never ask than ask on every start
+  }
+}
+
+export function saveProgressionAsked() {
+  try {
+    localStorage.setItem(PROGRESSION_ASKED_KEY, '1');
+  } catch {
+    // ignore
+  }
+}
+
 // Dark mode is chosen per device in the settings; without a choice the app follows the system.
 const THEME_KEY = 'tt.theme';
 

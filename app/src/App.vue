@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import StartView from './views/StartView.vue';
 import TrainingView from './views/TrainingView.vue';
 import SettingsView from './views/SettingsView.vue';
@@ -7,10 +7,13 @@ import HistoryView from './views/HistoryView.vue';
 import BodyView from './views/BodyView.vue';
 import PullToRefresh from './views/PullToRefresh.vue';
 import HintBar from './views/HintBar.vue';
-import { errorMessage, getState, type State } from './api';
+import ProgressionDialog from './views/ProgressionDialog.vue';
+import { errorMessage, getState, isOlderVersion, type State } from './api';
 import { loadDraft, newDraft, removeDraft, saveDraft, type Draft } from './draft';
 import { todayIso } from './format';
-import { loadCachedState, loadSettings, parseSetupLink, saveCachedState, saveSettings, type Settings } from './storage';
+import {
+  loadCachedState, loadProgressionAsked, loadSettings, parseSetupLink, saveCachedState, saveProgressionAsked, saveSettings, type Settings,
+} from './storage';
 
 // A handful of screens: a simple switch is enough, no router needed.
 type Screen = 'start' | 'training' | 'settings' | 'history' | 'body';
@@ -57,6 +60,17 @@ function applyState(fresh: State) {
   if (draft.value && !draft.value.touched && draft.value.items.length === 0) {
     draft.value = newDraft(fresh, draft.value.day, draft.value.date);
   }
+}
+
+// "Wie willst du steigern?": once per device, on the start screen after the app is connected to a sheet
+// (not during setup, so it does not get in the way); writing the choice needs web API 1.9.0
+const progressionAsked = ref(loadProgressionAsked());
+const showProgression = computed(() =>
+  !progressionAsked.value && screen.value === 'start' && Boolean(settings.value.apiUrl && settings.value.apiKey) &&
+  state.value !== null && !isOlderVersion(state.value.apiVersion, '1.9.0'));
+function progressionDone() {
+  saveProgressionAsked();
+  progressionAsked.value = true;
 }
 
 function openDay(day: string) {
@@ -167,6 +181,13 @@ onMounted(() => {
     @plates-changed="applyPlates"
     @state-updated="applyState"
     @back="screen = 'start'"
+  />
+  <ProgressionDialog
+    v-if="showProgression && state"
+    :settings="settings"
+    :per-set-weight="state.perSetWeight === true"
+    @state-updated="applyState"
+    @done="progressionDone"
   />
   <HintBar />
 </template>
