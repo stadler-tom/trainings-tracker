@@ -87,7 +87,8 @@ export function summaryFromDetail(detail: TrainingDetail): Summary {
 }
 
 // Absurd units with rough weights in kg; the text uses the dative plural ("entspricht 46 Tigern").
-export const FUN_UNITS: { kg: number; dative: string; emoji: string }[] = [
+// share: a unit nobody reaches in one training; it is shown as a percentage instead ("5 % eines Blauwals").
+export const FUN_UNITS: { kg: number; dative: string; emoji: string; share?: string }[] = [
   { kg: 220, dative: 'Tigern', emoji: '🐯' },
   { kg: 0.002, dative: 'Gummibärchen', emoji: '🐻' },
   { kg: 0.08, dative: 'Brezn', emoji: '🥨' },
@@ -106,7 +107,7 @@ export const FUN_UNITS: { kg: number; dative: string; emoji: string }[] = [
   { kg: 2.5, dative: 'Schwarzwälder Kirschtorten', emoji: '🎂' },
   { kg: 160, dative: 'Gorillas', emoji: '🦍' },
   { kg: 1500, dative: 'Nilpferden', emoji: '🦛' },
-  { kg: 150000, dative: 'Blauwalen', emoji: '🐋' },
+  { kg: 150000, dative: 'Blauwalen', emoji: '🐋', share: 'eines Blauwals' },
   { kg: 7, dative: 'Bowlingkugeln', emoji: '🎳' },
   { kg: 150, dative: 'Sumo-Ringern', emoji: '🤼' },
   { kg: 100, dative: 'Elefantenbabys', emoji: '🐘' },
@@ -115,12 +116,20 @@ export const FUN_UNITS: { kg: number; dative: string; emoji: string }[] = [
   { kg: 6000, dative: 'ausgewachsenen Elefanten', emoji: '🐘' },
 ];
 
-/** "Das bewegte Gewicht entspricht 46 Tigern." – a random unit that gives a count of at least 2. */
+/**
+ * "Das bewegte Gewicht entspricht 46 Tigern." – a random unit that gives a count of at least 2,
+ * or a unit with a share text below 1: "Das bewegte Gewicht entspricht 5,3 % eines Blauwals."
+ */
 export function funComparison(volume: number, random = Math.random): string {
   if (!(volume > 0)) return 'Heute wurde nur Luft bewegt. Auch Luft hat Gefühle. 🌬️';
-  const fitting = FUN_UNITS.filter((unit) => volume / unit.kg >= 2);
+  const fitting = FUN_UNITS.filter((unit) => volume / unit.kg >= 2 || (unit.share && volume / unit.kg < 1));
   const unit = fitting[Math.floor(random() * fitting.length)] ?? FUN_UNITS[1];
   const count = volume / unit.kg;
+  if (unit.share && count < 1) {
+    const percent = count * 100;
+    const shown = percent >= 10 ? String(Math.round(percent)) : formatNumber(Math.max(0.1, Math.round(percent * 10) / 10));
+    return `Das bewegte Gewicht entspricht ${shown} % ${unit.share}. ${unit.emoji}`;
+  }
   const text = count >= 10
     ? Math.round(count).toLocaleString('de-DE')
     : formatNumber(Math.round(count * 10) / 10);

@@ -65,10 +65,11 @@ describe('funComparison', () => {
     expect(funComparison(1452.5, () => 0)).toBe('Das bewegte Gewicht entspricht 6,6 Tigern. 🐯');
     expect(funComparison(10110, () => 0)).toBe('Das bewegte Gewicht entspricht 46 Tigern. 🐯');
   });
-  it('never picks a unit that gives less than 2', () => {
+  it('never picks a unit that gives less than 2 (the blue whale only as a share)', () => {
     for (let i = 0; i < 100; i++) {
       const text = funComparison(300, Math.random);
-      expect(text).not.toMatch(/Blauwal|Nilpferd|Kleinwagen|ausgewachsenen/);
+      expect(text).not.toMatch(/Nilpferd|Kleinwagen|ausgewachsenen|Blauwalen/);
+      if (text.includes('Blauwal')) expect(text).toMatch(/% eines Blauwals/);
     }
   });
   it('big numbers with thousands separator', () => {
@@ -79,6 +80,16 @@ describe('funComparison', () => {
   });
   it('nothing moved', () => {
     expect(funComparison(0)).toContain('Luft');
+  });
+  it('the blue whale shows up as a share', () => {
+    const whale = FUN_UNITS.findIndex((u) => u.share);
+    const at = (volume: number) => () => {
+      const fitting = FUN_UNITS.filter((u) => volume / u.kg >= 2 || (u.share && volume / u.kg < 1));
+      return (fitting.indexOf(FUN_UNITS[whale]) + 0.5) / fitting.length;
+    };
+    expect(funComparison(8000, at(8000))).toBe('Das bewegte Gewicht entspricht 5,3 % eines Blauwals. 🐋');
+    expect(funComparison(30000, at(30000))).toBe('Das bewegte Gewicht entspricht 20 % eines Blauwals. 🐋');
+    expect(funComparison(50, at(50))).toBe('Das bewegte Gewicht entspricht 0,1 % eines Blauwals. 🐋');
   });
 });
 
