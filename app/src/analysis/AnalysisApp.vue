@@ -72,6 +72,14 @@ const loading = ref(false);
 const error = ref('');
 const themeId = ref(loadThemeId());
 const mode = ref<Mode>(loadMode());
+// colour choice folds away behind one button; a click outside or Esc closes it
+const themesOpen = ref(false);
+const themeBox = ref<HTMLElement | null>(null);
+const closeThemes = (event: Event) => {
+  if (themesOpen.value && !themeBox.value?.contains(event.target as Node)) themesOpen.value = false;
+};
+onMounted(() => document.addEventListener('pointerdown', closeThemes));
+onUnmounted(() => document.removeEventListener('pointerdown', closeThemes));
 function chooseMode(next: Mode) {
   mode.value = next;
   saveMode(next);
@@ -93,6 +101,18 @@ function placeNavPill() {
   navPill.value = active ? { top: active.offsetTop, height: active.offsetHeight } : null;
 }
 watch(page, () => nextTick(placeNavPill));
+
+// hover: a second, lighter highlight follows the mouse from entry to entry, like in the ⋯ menus
+const navHover = ref<{ top: number; height: number; visible: boolean; snap: boolean } | null>(null);
+function hoverNav(event: Event) {
+  const link = (event.target as HTMLElement).closest<HTMLElement>('.a-nav-link');
+  if (!link) return;
+  const first = !navHover.value?.visible;
+  navHover.value = { top: link.offsetTop, height: link.offsetHeight, visible: true, snap: first && !navHover.value };
+}
+function leaveNav() {
+  if (navHover.value) navHover.value = { ...navHover.value, visible: false, snap: false };
+}
 onMounted(() => {
   nextTick(placeNavPill);
   document.fonts?.ready.then(placeNavPill);   // the web fonts change the button heights
@@ -172,7 +192,9 @@ onMounted(load);
     <nav class="a-nav" aria-label="Bereiche">
       <div class="a-brand">Trainings-Auswertung</div>
       <template v-if="configured">
-        <div ref="navLinks" class="a-nav-links">
+        <div ref="navLinks" class="a-nav-links" @mouseover="hoverNav" @mouseleave="leaveNav">
+          <span v-if="navHover" class="a-nav-hover" :class="{ visible: navHover.visible, snap: navHover.snap }" aria-hidden="true"
+            :style="{ transform: `translateY(${navHover.top}px)`, height: `${navHover.height}px` }"></span>
           <span v-if="navPill" class="a-nav-pill" aria-hidden="true" :style="{ transform: `translateY(${navPill.top}px)`, height: `${navPill.height}px` }"></span>
           <button
             v-for="p in PAGES"
@@ -189,27 +211,38 @@ onMounted(load);
         </div>
         <button type="button" class="a-small-button" :disabled="loading" @click="load">Neu laden</button>
       </template>
-      <div class="a-themes">
-        <div id="theme-label" class="a-label">Farbschema</div>
-        <div v-glide class="a-segments a-mode" role="group" aria-label="Hell oder dunkel">
-          <button type="button" :aria-pressed="mode === 'light'" @click="chooseMode('light')">Hell</button>
-          <button type="button" :aria-pressed="mode === 'dark'" @click="chooseMode('dark')">Dunkel</button>
-        </div>
-        <div role="group" aria-labelledby="theme-label" style="display: flex; flex-direction: column; gap: 4px">
-          <button
-            v-for="t in THEMES"
-            :key="t.id"
-            type="button"
-            class="a-theme"
-            :aria-pressed="t.id === themeId"
-            @click="chooseTheme(t.id)"
-          >
-            <span style="display: flex">
-              <span class="a-dot" :style="{ background: t.accent }"></span>
-              <span class="a-dot" :style="{ background: t.record, marginLeft: '-4px' }"></span>
-            </span>
-            {{ t.name }}
-          </button>
+      <div ref="themeBox" class="a-themes" @keydown.esc="themesOpen = false">
+        <button type="button" class="a-theme-toggle" :aria-expanded="themesOpen" aria-controls="theme-panel" @click="themesOpen = !themesOpen">
+          <span style="display: flex">
+            <span class="a-dot" :style="{ background: themeStyle(theme, mode)['--a-accent'] }"></span>
+            <span class="a-dot" :style="{ background: themeStyle(theme, mode)['--a-record'], marginLeft: '-4px' }"></span>
+          </span>
+          <span class="a-theme-toggle-text">Farbschema<small>{{ theme.name }} · {{ mode === 'dark' ? 'Dunkel' : 'Hell' }}</small></span>
+          <span class="a-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div id="theme-panel" class="a-theme-panel" :class="{ open: themesOpen }" :inert="!themesOpen">
+          <div class="a-theme-panel-inner">
+            <div v-glide class="a-segments a-mode" role="group" aria-label="Hell oder dunkel">
+              <button type="button" :aria-pressed="mode === 'light'" @click="chooseMode('light')">Hell</button>
+              <button type="button" :aria-pressed="mode === 'dark'" @click="chooseMode('dark')">Dunkel</button>
+            </div>
+            <div role="group" aria-label="Farbschema" style="display: flex; flex-direction: column; gap: 4px">
+              <button
+                v-for="t in THEMES"
+                :key="t.id"
+                type="button"
+                class="a-theme"
+                :aria-pressed="t.id === themeId"
+                @click="chooseTheme(t.id)"
+              >
+                <span style="display: flex">
+                  <span class="a-dot" :style="{ background: t.accent }"></span>
+                  <span class="a-dot" :style="{ background: t.record, marginLeft: '-4px' }"></span>
+                </span>
+                {{ t.name }}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </nav>

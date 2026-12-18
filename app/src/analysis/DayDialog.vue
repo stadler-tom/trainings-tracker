@@ -54,10 +54,26 @@ const candidates = computed(() => {
     .filter((e) => e.active && !rows.value.some((r) => r.id === e.id))
     .filter((e) => !text || e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text));
 });
+// index: position among the exercises (keyboard); order: position among all rows incl. headings (stagger)
 const groups = computed(() => {
   let index = 0;
-  return byMuscleGroup(candidates.value).map(([group, list]) => ({ group, items: list.map((e) => ({ e, index: index++ })) }));
+  let order = 0;
+  return byMuscleGroup(candidates.value).map(([group, list]) => ({
+    group, order: order++, items: list.map((e) => ({ e, index: index++, order: order++ })),
+  }));
 });
+// right after opening, headings and exercises come in one after another (50 ms apart) once the list is there;
+// later changes (typing, adding) show at once
+const STAGGER_MAX = 20;
+const fresh = ref(false);
+let freshTimer = 0;
+watch(pickerOpen, (open) => {
+  window.clearTimeout(freshTimer);
+  fresh.value = open;
+  if (open) freshTimer = window.setTimeout(() => { fresh.value = false; }, 720 + STAGGER_MAX * 50 + 400);
+});
+watch(search, () => { fresh.value = false; });   // typing shows the filtered list at once
+const stagger = (order: number) => ({ '--i': Math.min(order, STAGGER_MAX) });
 const flat = computed(() => groups.value.flatMap((g) => g.items.map((i) => i.e)));
 
 async function highlight(index: number, scroll = false) {
@@ -197,12 +213,12 @@ function requestClose() {
           <span v-if="!pickerOpen" class="a-muted day-search-hint">Übung hinzufügen</span>
         </div>
         <Transition name="a-grow">
-          <div v-if="pickerOpen" ref="pickerList" class="day-picker" role="listbox" aria-label="Übungen zum Hinzufügen" @mousedown.prevent>
+          <div v-if="pickerOpen" ref="pickerList" class="day-picker" :class="{ fresh }" role="listbox" aria-label="Übungen zum Hinzufügen" @mousedown.prevent>
             <span v-if="pill && flat.length" class="day-picker-pill" aria-hidden="true" :style="{ transform: `translateY(${pill.top}px)`, height: `${pill.height}px` }" />
             <!-- one block per group, so its sticky heading is pushed out by the next one instead of piling up -->
             <div v-for="g in groups" :key="g.group" class="day-picker-section">
-              <div class="day-picker-group" role="presentation">{{ g.group }}</div>
-              <button v-for="item in g.items" :key="item.e.id" type="button" role="option" :data-index="item.index"
+              <div class="day-picker-group" role="presentation" :style="stagger(g.order)">{{ g.group }}</div>
+              <button v-for="item in g.items" :key="item.e.id" type="button" role="option" :data-index="item.index" :style="stagger(item.order)"
                 :aria-selected="item.index === active" tabindex="-1" @mousemove="item.index !== active && highlight(item.index)" @click="add(item.e.id)">
                 {{ item.e.name }}
               </button>
@@ -259,6 +275,11 @@ function requestClose() {
 .day-picker-pill { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 8px; background: var(--a-line); pointer-events: none;
   transition: transform 340ms var(--a-spring-bouncy) 40ms, height 340ms var(--a-spring) 40ms; }
 .day-picker-empty { padding: 8px 10px; }
+/* stagger right after opening: starts when the list itself has appeared (720 ms) */
+.day-picker.fresh .day-picker-group, .day-picker.fresh button { animation: day-picker-in 280ms ease-out both; animation-delay: calc(720ms + var(--i) * 50ms); }
+.day-picker.fresh .day-picker-pill { animation: day-picker-in 280ms ease-out 720ms both; }
+@keyframes day-picker-in { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .day-picker.fresh .day-picker-group, .day-picker.fresh button, .day-picker.fresh .day-picker-pill { animation: none; } }
 /* the list opens once the search field has rolled out (640 ms) and a short pause */
 .day-picker.a-grow-enter-active { transition-delay: 720ms; }
 @media (prefers-reduced-motion: reduce) { .day-picker.a-grow-enter-active { transition-delay: 0s; } }
