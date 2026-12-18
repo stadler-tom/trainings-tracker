@@ -27,9 +27,27 @@ const list = computed(() => {
   const text = search.value.trim().toLowerCase();
   return props.data.exercises
     .filter((e) => (filter.value === 'all' ? true : filter.value === 'active' ? e.active : !e.active))
-    .filter((e) => !text || e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    .filter((e) => !text || e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text));
 });
+// grouped by muscle group like the exercise list in the app: groups A–Z, inside a group the sheet order
+const STAGGER_MAX = 20;   // rows after this one appear together, so a long list does not take seconds
+const rows = computed(() => {
+  const groups = new Map<string, typeof list.value>();
+  for (const e of list.value) {
+    const group = e.muscleGroup || 'Sonstige';
+    groups.set(group, [...(groups.get(group) ?? []), e]);
+  }
+  const result: ({ kind: 'group'; key: string; name: string; count: number } | { kind: 'exercise' | 'edit'; key: string; exercise: typeof list.value[number] })[] = [];
+  for (const [name, exercises] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'de'))) {
+    result.push({ kind: 'group', key: `g:${name}`, name, count: exercises.length });
+    for (const e of exercises) {
+      result.push({ kind: 'exercise', key: e.id, exercise: e });
+      if (editing.value === e.id) result.push({ kind: 'edit', key: `edit:${e.id}`, exercise: e });
+    }
+  }
+  return result;
+});
+const delay = (index: number) => ({ '--i': Math.min(index, STAGGER_MAX) });
 
 function open(id: string) {
   if (editing.value && formDirty.value) {
@@ -73,29 +91,32 @@ const show = (n: number) => String(n).replace('.', ',');
     <div class="a-scroll">
       <table class="a-table ex-table">
         <thead>
-          <tr><th>Übung</th><th>Muskelgruppe</th><th>Typ</th><th class="num">Wdh</th><th class="num">Sprung</th><th>Im Plan</th><th></th></tr>
+          <tr><th>Übung</th><th>Typ</th><th class="num">Wdh</th><th class="num">Sprung</th><th>Im Plan</th><th></th></tr>
         </thead>
-        <tbody>
-          <template v-for="e in list" :key="e.id">
-            <tr :class="{ off: !e.active }">
-              <td><strong>{{ e.name }}</strong><span v-if="!e.active" class="a-muted"> · inaktiv</span></td>
-              <td>{{ e.muscleGroup }}</td>
-              <td><span :class="{ 'plan-tag': e.type === 'Grundübung', 'plan-tag muted': e.type === 'Aufwärmen' }">{{ typeShort(e.type) }}</span></td>
-              <td class="num">{{ e.type === 'Aufwärmen' ? '–' : `${e.repsMin}–${e.repsMax}` }}</td>
-              <td class="num">{{ show(e.increment) }}</td>
-              <td class="a-muted">{{ planned.get(e.id)?.join(', ') ?? '–' }}</td>
+        <!-- rows fade in one after the other, 50 ms apart -->
+        <TransitionGroup tag="tbody" name="a-stagger" appear>
+          <template v-for="(row, index) in rows" :key="row.key">
+            <tr v-if="row.kind === 'group'" class="group" :style="delay(index)">
+              <th colspan="6">{{ row.name }} <span class="a-muted ex-count">{{ row.count }}</span></th>
+            </tr>
+            <tr v-else-if="row.kind === 'exercise'" :class="{ off: !row.exercise.active }" :style="delay(index)">
+              <td><strong>{{ row.exercise.name }}</strong><span v-if="!row.exercise.active" class="a-muted"> · inaktiv</span></td>
+              <td><span :class="{ 'plan-tag': row.exercise.type === 'Grundübung', 'plan-tag muted': row.exercise.type === 'Aufwärmen' }">{{ typeShort(row.exercise.type) }}</span></td>
+              <td class="num">{{ row.exercise.type === 'Aufwärmen' ? '–' : `${row.exercise.repsMin}–${row.exercise.repsMax}` }}</td>
+              <td class="num">{{ show(row.exercise.increment) }}</td>
+              <td class="a-muted">{{ planned.get(row.exercise.id)?.join(', ') ?? '–' }}</td>
               <td class="num">
-                <button type="button" class="a-icon-button" :aria-label="`${e.name} bearbeiten`" :title="`${e.name} bearbeiten`" @click="open(e.id)">
+                <button type="button" class="a-icon-button" :aria-label="`${row.exercise.name} bearbeiten`" :title="`${row.exercise.name} bearbeiten`" @click="open(row.exercise.id)">
                   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
                 </button>
               </td>
             </tr>
-            <tr v-if="editing === e.id" class="ex-edit-row">
-              <td colspan="7"><ExerciseForm :data="data" :exercise="e" @close="closeForm" @dirty="formDirty = $event" /></td>
+            <tr v-else class="ex-edit-row" :style="delay(0)">
+              <td colspan="6"><ExerciseForm :data="data" :exercise="row.exercise" @close="closeForm" @dirty="formDirty = $event" /></td>
             </tr>
           </template>
-          <tr v-if="!list.length"><td colspan="7" class="a-muted">Keine Übung gefunden.</td></tr>
-        </tbody>
+          <tr v-if="!rows.length" key="empty"><td colspan="6" class="a-muted">Keine Übung gefunden.</td></tr>
+        </TransitionGroup>
       </table>
     </div>
     <p class="a-note">Löschen gibt es nicht: Eine Übung, die du nicht mehr machst, auf „Aktiv“ aus. So bleibt ihr Verlauf im Log erhalten.</p>
@@ -107,6 +128,7 @@ const show = (n: number) => String(n).replace('.', ',');
 .ex-search { flex: 1 1 220px; }
 .ex-table tr.off td { color: var(--a-muted); }
 .ex-edit-row td { border-top: 0; padding: 0 0 12px; }
+.ex-count { font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 6px; }
 .plan-tag { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--a-accent); background: color-mix(in srgb, var(--a-accent) 14%, var(--a-surface)); }
 .plan-tag.muted { color: var(--a-muted); background: var(--a-line); }
 </style>
