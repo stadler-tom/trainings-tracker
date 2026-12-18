@@ -304,10 +304,27 @@ export function rangeLabel(range: ChartRange): string {
   return CHART_RANGES.find((r) => r.id === range)!.label;
 }
 
-/** Trend of the e1RM: mean of each session and the sessions before it (3 by default), so one day's form counts less. */
-export function sessionTrend(sessions: { date: string; e1rm: number }[], count = 3): { date: string; value: number }[] {
-  return sessions.map((session, index) => {
-    const window = sessions.slice(Math.max(0, index - count + 1), index + 1);
-    return { date: session.date, value: window.reduce((sum, x) => sum + x.e1rm, 0) / window.length };
+/**
+ * Trend curve by LOESS (Cleveland 1979): for every point a straight line is fitted through its nearest
+ * neighbours (by days), weighted with the tricube function so near points count more. Two-sided, so it does
+ * not lag behind a steady rise; at the newest point the local line carries the slope on.
+ */
+export function loess(points: { date: string; value: number }[], neighbours: number): { date: string; value: number }[] {
+  const xs = points.map((p) => Date.parse(p.date) / 86_400_000);
+  return points.map((point, i) => {
+    const distances = xs.map((x) => Math.abs(x - xs[i]));
+    const reach = [...distances].sort((a, b) => a - b)[Math.min(neighbours, points.length) - 1] * 1.1 || 1;
+    let sw = 0, swx = 0, swy = 0, swxx = 0, swxy = 0;
+    points.forEach((p, k) => {
+      const u = distances[k] / reach;
+      if (u >= 1) return;
+      const w = (1 - u ** 3) ** 3;
+      const x = xs[k] - xs[i];   // centred on the point: the fitted value there is the intercept
+      sw += w; swx += w * x; swy += w * p.value; swxx += w * x * x; swxy += w * x * p.value;
+    });
+    const denominator = sw * swxx - swx * swx;
+    if (Math.abs(denominator) < 1e-9) return { date: point.date, value: swy / sw };
+    const slope = (sw * swxy - swx * swy) / denominator;
+    return { date: point.date, value: (swy - slope * swx) / sw };
   });
 }

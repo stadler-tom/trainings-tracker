@@ -158,11 +158,26 @@ describe('drop sets (API 1.10.0)', () => {
   });
 });
 
-describe('sessionTrend', () => {
-  it('averages each session with up to two before it', async () => {
-    const { sessionTrend } = await import('./analysis');
-    const trend = sessionTrend([{ date: 'a', e1rm: 80 }, { date: 'b', e1rm: 84 }, { date: 'c', e1rm: 82 }, { date: 'd', e1rm: 88 }]);
-    expect(trend.map((p) => p.value)).toEqual([80, 82, 82, (84 + 82 + 88) / 3]);
-    expect(trend.map((p) => p.date)).toEqual(['a', 'b', 'c', 'd']);
+describe('loess', () => {
+  const days = (values: number[]) => values.map((value, i) => ({ date: `2026-10-${String(i * 3 + 1).padStart(2, '0')}`, value }));
+
+  it('lies in the middle of a steady rise, not below all points', async () => {
+    const { loess } = await import('./analysis');
+    const data = days([65, 68.5, 75, 75.2, 82.5, 84, 84.6]);
+    const trend = loess(data, 7);
+    expect(trend.some((p, i) => p.value > data[i].value)).toBe(true);
+    expect(trend.some((p, i) => p.value < data[i].value)).toBe(true);
+    expect(Math.abs(trend[6].value - 84.6)).toBeLessThan(3);   // no lag at the newest point
+  });
+
+  it('reproduces a straight line and a constant exactly', async () => {
+    const { loess } = await import('./analysis');
+    loess(days([80, 82, 84, 86, 88, 90]), 5).forEach((p, i) => expect(p.value).toBeCloseTo(80 + 2 * i, 6));
+    loess(days([90, 90, 90]), 7).forEach((p) => expect(p.value).toBeCloseTo(90, 6));
+  });
+
+  it('handles one point', async () => {
+    const { loess } = await import('./analysis');
+    expect(loess(days([77]), 7)).toEqual([{ date: '2026-10-01', value: 77 }]);
   });
 });

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Body weight (7-day average, weekly comparison with two weeks earlier), waist and relative strength.
 import { computed, ref } from 'vue';
-import { movingAverage, signedKg, waistTrend, weekAverages, weekStart, weightCheck } from '../body';
+import { signedKg, waistTrend, weekAverages, weekStart, weightCheck } from '../body';
 import { addDays, formatIsoDate, todayIso } from '../format';
-import { bodyWeightOn, e1rmAt, oneDecimal, rangeLabel, rangeStart, trainingCount, weeksBetween, type AnalysisData, type ChartRange, type ExerciseStats } from './analysis';
+import { bodyWeightOn, e1rmAt, loess, oneDecimal, rangeLabel, rangeStart, trainingCount, weeksBetween, type AnalysisData, type ChartRange, type ExerciseStats } from './analysis';
 import RangeButtons from './RangeButtons.vue';
 import LineChart from './LineChart.vue';
 
@@ -57,8 +57,10 @@ const tiles = computed(() => {
   };
 });
 
-const averageLine = computed(() => movingAverage(body.value).filter((p) => p.date >= from.value)
-  .map((p) => ({ ...p, info: [`7-Tage-Schnitt ${oneDecimal(p.value)} kg`] })));
+// trend over all weighings (14 nearest), then cut to the range
+const averageLine = computed(() => loess(body.value.filter((b) => b.weight !== null).map((b) => ({ date: b.date, value: b.weight as number })), 14)
+  .filter((p) => p.date >= from.value)
+  .map((p) => ({ ...p, info: [`Trend ${oneDecimal(p.value)} kg`] })));
 // like the exercise charts: the chart spans only the days with data in the range
 const chartSpan = computed(() => {
   const dates = [...shown.value.map((b) => b.date), ...averageLine.value.map((p) => p.date)].sort();
@@ -110,16 +112,16 @@ const weeks = computed(() => {
     </div>
     <div class="a-legend">
       <span><span class="a-dot" style="width: 8px; height: 8px; background: var(--a-neutral)"></span>Tageswert</span>
-      <span><span style="width: 18px; height: 3px; background: var(--a-chart); display: inline-block"></span>7-Tage-Schnitt</span>
+      <span><span style="width: 18px; height: 3px; background: var(--a-chart); display: inline-block"></span>Trend (geglättet aus je 14 benachbarten Wiegungen)</span>
     </div>
     <LineChart
-      :lines="[{ points: averageLine, color: 'var(--a-chart)', width: 3.5, name: '7-Tage-Schnitt' }]"
+      :lines="[{ points: averageLine, color: 'var(--a-chart)', width: 3.5, name: 'Trend' }]"
       mark-toggle="Tageswerte"
       :marks="shown.map((b) => ({ date: b.date, value: b.weight as number, shape: 'circle', color: 'var(--a-neutral)', size: 3, info: [`Tageswert ${oneDecimal(b.weight as number)} kg`] }))"
       :from="chartSpan.from"
       :to="chartSpan.to"
       :digits="1"
-      label="Körpergewicht mit 7-Tage-Schnitt"
+      label="Körpergewicht mit Trend"
     />
   </section>
 
