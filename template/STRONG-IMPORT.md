@@ -27,12 +27,13 @@ Die Workout-Namen aus Strong (z. B. „Abend-Workout“) brauchst du nicht. Dein
 
 ## 1. Tracker einrichten
 
-Folge der normalen [Anleitung](ANLEITUNG.md) bis einschließlich **Schritt 4** (Web-App bereitstellen):
+Folge der normalen [Anleitung](ANLEITUNG.md) bis einschließlich **Schritt 3** (Web-App bereitstellen):
 
 1. [Vorlage kopieren](ANLEITUNG.md#1-vorlage-kopieren)
-2. **Schritt 2 (Trainingstage) erst mal überspringen.** Den machst du in Schritt 4 dieser Anleitung, wenn deine Übungen im Sheet stehen.
-3. [Einrichtung ausführen](ANLEITUNG.md#3-einrichtung-ausführen) (Menü **Trainings-Tracker → 1. Einrichten**)
-4. [Web-App bereitstellen](ANLEITUNG.md#4-web-app-bereitstellen)
+2. [Einrichtung ausführen](ANLEITUNG.md#2-einrichtung-ausführen) (Menü **Trainings-Tracker → 1. Einrichten**)
+3. [Web-App bereitstellen](ANLEITUNG.md#3-web-app-bereitstellen)
+
+Deine Trainingstage legst du erst in Schritt 4 dieser Anleitung an, wenn deine Übungen im Sheet stehen.
 
 ---
 
@@ -70,7 +71,7 @@ In der Spalte **Tag** steht bei allen importierten Trainings „Strong-Import“
 
 ## 4. Trainingstage anlegen
 
-Jetzt wie in [Schritt 2 der Anleitung](ANLEITUNG.md#2-trainingstage-anlegen):
+Jetzt wie in [Deinen Plan anlegen](ANLEITUNG.md#deinen-plan-anlegen), hier direkt im Sheet (oder später bequemer in der PC-Auswertung):
 
 1. Den Reiter **Training A** in deinen ersten Trainingstag umbenennen, z. B. `Beine`.
 2. In **B2** den Wochentag wählen, in **B3** bei Bedarf einen zweiten.
@@ -95,8 +96,8 @@ Im Blatt **Übungen**:
 ## 6. App verbinden
 
 Weiter geht's mit der normalen Anleitung:
-- [App aufs Handy installieren](ANLEITUNG.md#5-app-aufs-handy-installieren)
-- [Handy verbinden](ANLEITUNG.md#6-handy-verbinden)
+- [App aufs Handy installieren](ANLEITUNG.md#4-app-aufs-handy-installieren)
+- [Handy verbinden](ANLEITUNG.md#5-handy-verbinden)
 - [PC-Auswertung einrichten](ANLEITUNG.md#auswertung)
 
 Wenn du zum ersten Mal einen Trainingstag öffnest, stehen bei jeder Übung schon dein letztes Training und das Ziel für heute.
