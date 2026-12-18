@@ -91,7 +91,7 @@ describe('weeklySets', () => {
 describe('rangeStart', () => {
   it('counts back from today, "Gesamt" starts at the first data', async () => {
     const { rangeStart } = await import('./analysis');
-    expect(rangeStart('1w', '2026-11-18', '2025-01-01')).toBe('2026-11-12');
+    expect(rangeStart('3m', '2026-11-18', '2025-01-01')).toBe('2026-08-20');
     expect(rangeStart('1m', '2026-11-18', '2025-01-01')).toBe('2026-10-20');
     expect(rangeStart('all', '2026-11-18', '2025-01-01')).toBe('2025-01-01');
     expect(rangeStart('all', '2026-11-18', undefined)).toBe('2026-11-18');

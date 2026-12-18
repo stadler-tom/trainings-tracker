@@ -282,8 +282,8 @@ export function oneDecimal(value: number): string {
 
 /** Time ranges of the charts (buttons above each chart). */
 export const CHART_RANGES = [
-  { id: '1w', label: '1 Woche', days: 7 },
   { id: '1m', label: '1 Monat', days: 30 },
+  { id: '3m', label: '3 Monate', days: 91 },
   { id: '6m', label: '6 Monate', days: 182 },
   { id: 'all', label: 'Gesamt', days: null },
 ] as const;
