@@ -116,7 +116,7 @@ svg text { font-family: inherit; }
 .a-dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px;
   background: rgb(15 23 42 / 45%); overflow-y: auto; }
 .a-dialog { width: 100%; max-width: 680px; max-height: 88vh; display: flex; flex-direction: column; border-radius: 16px; background: var(--a-surface);
-  color: var(--a-text); box-shadow: 0 24px 60px rgb(0 0 0 / 25%); animation: a-dialog-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+  color: var(--a-text); box-shadow: 0 24px 60px rgb(0 0 0 / 25%); transform-origin: 50% 0; }
 .a-dialog.wide { max-width: 980px; }
 .a-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px 10px; }
 .a-dialog-head h2 { margin: 0; font-size: 20px; }
@@ -132,16 +132,37 @@ svg text { font-family: inherit; }
 .a-icon-button.small { width: 32px; height: 32px; font-size: 16px; cursor: pointer; }
 .a-icon-button:disabled { opacity: 0.4; cursor: default; }
 .plan-message { padding: 10px 12px; border-radius: 10px; background: var(--a-bg); }
-@keyframes a-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 
 /* hold to confirm */
 .a-hold { position: relative; overflow: hidden; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #b91c1c; background: var(--a-surface);
   color: #b91c1c; font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
 .a-hold-fill { position: absolute; inset: 0; background: color-mix(in srgb, #b91c1c 22%, var(--a-surface)); transform-origin: left; pointer-events: none; }
 .a-hold-label { position: relative; }
-@media (prefers-reduced-motion: reduce) { .a-dialog { animation: none; } }
 
 /* staggered list entries: each row 50 ms after the one before (index in --i) */
 .a-stagger-enter-active { transition: opacity 240ms ease-out, transform 240ms ease-out; transition-delay: calc(var(--i, 0) * 50ms); }
 .a-stagger-enter-from { opacity: 0; transform: translateY(6px); }
 @media (prefers-reduced-motion: reduce) { .a-stagger-enter-active { transition: none; } }
+
+/* windows grow out of the button that opened them (origin set by PlanDialog) and shrink back into it */
+.a-pop-enter-active, .a-pop-leave-active { transition: opacity 220ms ease; }
+.a-pop-enter-from, .a-pop-leave-to { opacity: 0; }
+.a-pop-enter-active .a-dialog { transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.05), opacity 180ms ease-out; }
+.a-pop-leave-active .a-dialog { transition: transform 200ms cubic-bezier(0.4, 0, 0.8, 0.4), opacity 200ms ease-in; }
+.a-pop-enter-from .a-dialog, .a-pop-leave-to .a-dialog { transform: scale(0.08); opacity: 0; }
+
+/* inline edit form grows out of its pencil (right edge of the row) and shrinks back */
+.ex-edit-row.a-stagger-enter-active, .ex-edit-row.a-stagger-leave-active { transition: opacity 200ms; transition-delay: 0ms; }
+.ex-edit-row.a-stagger-enter-from { opacity: 1; transform: none; }
+.ex-edit-row.a-stagger-leave-to { opacity: 0.99; }
+.ex-edit-row .ex-form { transform-origin: calc(100% - 24px) 0; }
+.ex-edit-row.a-stagger-enter-active .ex-form, .ex-edit-row.a-stagger-leave-active .ex-form { transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 180ms; }
+.ex-edit-row.a-stagger-enter-from .ex-form, .ex-edit-row.a-stagger-leave-to .ex-form { transform: scale(0.1); opacity: 0; }
+/* new exercise form grows out of "+ Neue Übung" (top right) */
+.ex-new { transform-origin: calc(100% - 70px) -40px; }
+.a-grow-enter-active, .a-grow-leave-active { transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 180ms; }
+.a-grow-enter-from, .a-grow-leave-to { transform: scale(0.1); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .a-pop-enter-active, .a-pop-leave-active, .a-pop-enter-active .a-dialog, .a-pop-leave-active .a-dialog,
+  .ex-edit-row.a-stagger-enter-active .ex-form, .ex-edit-row.a-stagger-leave-active .ex-form, .a-grow-enter-active, .a-grow-leave-active { transition: none; }
+}

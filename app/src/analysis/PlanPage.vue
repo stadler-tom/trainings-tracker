@@ -14,6 +14,12 @@ const emit = defineEmits<{ open: [id: string] }>();
 const editing = ref(false);
 const dayDialog = ref<{ day?: string } | null>(null);   // open with day: edit that day, without: new day
 const exercisesOpen = ref(false);
+// the windows grow out of the button that opened them and shrink back into it
+const origin = ref<{ x: number; y: number } | undefined>();
+function from(event: MouseEvent) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  origin.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const MINUTES_PER_SET = 2.5;   // set plus rest, rough
@@ -71,8 +77,8 @@ const matrix = computed(() => {
     <h1>Plan</h1>
     <div class="plan-actions">
       <template v-if="editing">
-        <button type="button" class="a-small-button" @click="dayDialog = {}">+ Neuer Trainingstag</button>
-        <button type="button" class="a-small-button" @click="exercisesOpen = true">Übungen verwalten</button>
+        <button type="button" class="a-small-button" @click="from($event); dayDialog = {}">+ Neuer Trainingstag</button>
+        <button type="button" class="a-small-button" @click="from($event); exercisesOpen = true">Übungen verwalten</button>
         <button type="button" class="a-small-button primary" @click="editing = false">Bearbeiten beenden</button>
       </template>
       <button v-else type="button" class="a-icon-button" aria-label="Plan bearbeiten" title="Plan bearbeiten" @click="editing = true">
@@ -92,7 +98,7 @@ const matrix = computed(() => {
             <template v-if="day.weekdays">{{ day.weekdays }} · </template>{{ day.rows.length }} Übungen · {{ day.workingSets }} Sätze · ca. {{ day.minutes }} min
           </span>
         </div>
-        <button type="button" class="a-icon-button" :aria-label="`${day.name} bearbeiten`" :title="`${day.name} bearbeiten`" @click="dayDialog = { day: day.name }">
+        <button type="button" class="a-icon-button" :aria-label="`${day.name} bearbeiten`" :title="`${day.name} bearbeiten`" @click="from($event); dayDialog = { day: day.name }">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
         </button>
       </div>
@@ -139,8 +145,12 @@ const matrix = computed(() => {
     </div>
     <p class="a-note">Grün: im Bereich aus dem Blatt Muskelgruppen. Gelb: darunter. Rot: darüber. Aufwärmen zählt nicht. Jeder Tag zählt einmal pro Woche.</p>
   </section>
-  <DayDialog v-if="dayDialog" :data="data" :day="dayDialog.day" @close="dayDialog = null" />
-  <ExercisesDialog v-if="exercisesOpen" :data="data" @close="exercisesOpen = false" />
+  <Transition name="a-pop">
+    <DayDialog v-if="dayDialog" :data="data" :day="dayDialog.day" :origin="origin" @close="dayDialog = null" />
+  </Transition>
+  <Transition name="a-pop">
+    <ExercisesDialog v-if="exercisesOpen" :data="data" :origin="origin" @close="exercisesOpen = false" />
+  </Transition>
 </template>
 
 <style scoped>

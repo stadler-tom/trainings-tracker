@@ -70,6 +70,17 @@ const groups = computed(() => {
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'de'))
     .map(([name, rows]) => ({ name, rows: rows.sort((a, b) => a.name.localeCompare(b.name, 'de')) }));
 });
+
+// running stagger index over group headers and rows; rows after the 20th appear together
+const STAGGER_MAX = 20;
+const staggered = computed(() => {
+  let index = 0;
+  return groups.value.map((g) => ({
+    ...g,
+    index: Math.min(index++, STAGGER_MAX),
+    rows: g.rows.map((r) => ({ ...r, index: Math.min(index++, STAGGER_MAX) })),
+  }));
+});
 </script>
 
 <template>
@@ -98,9 +109,11 @@ const groups = computed(() => {
           <th class="num">6 Wochen</th><th>Verlauf</th><th>Status</th><th>Nächstes Training</th>
         </tr>
       </thead>
-      <tbody v-for="g in groups" :key="g.name">
-        <tr class="group"><th colspan="9" scope="colgroup">{{ g.name }}</th></tr>
-        <tr v-for="r in g.rows" :key="r.id">
+      <!-- rows fade in one after the other, 50 ms apart (stagger index in --i) -->
+      <TransitionGroup tag="tbody" name="a-stagger" appear>
+        <template v-for="g in staggered" :key="g.name">
+        <tr class="group" :style="{ '--i': g.index }"><th colspan="9" scope="colgroup">{{ g.name }}</th></tr>
+        <tr v-for="r in g.rows" :key="r.id" :style="{ '--i': r.index }">
           <td><button type="button" class="a-link" @click="emit('open', r.id)">{{ r.name }}</button></td>
           <td>{{ r.days }}</td>
           <td>{{ r.lastDate }}</td>
@@ -115,7 +128,8 @@ const groups = computed(() => {
           <td><span class="a-status" :class="r.status">{{ STATUS_TEXT[r.status] }}</span></td>
           <td>{{ r.next }}</td>
         </tr>
-      </tbody>
+        </template>
+      </TransitionGroup>
     </table>
     <p v-if="!groups.length" class="a-note" style="padding: 12px 8px">Keine Übung passt zu diesem Filter.</p>
   </section>

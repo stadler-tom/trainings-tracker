@@ -3,7 +3,8 @@
 // Esc closes only through the close request of the window (which may want a confirmation first).
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-defineProps<{ title: string; wide?: boolean }>();
+// origin: centre of the button that opened the window, in viewport pixels; the window grows out of it
+const props = defineProps<{ title: string; wide?: boolean; origin?: { x: number; y: number } }>();
 const emit = defineEmits<{ close: [] }>();
 
 const box = ref<HTMLElement | null>(null);
@@ -13,6 +14,12 @@ function key(event: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener('keydown', key);
   document.body.style.overflow = 'hidden';
+  // offsets are not changed by the running scale, so the origin lands exactly on the button
+  const el = box.value;
+  if (el && props.origin) {
+    const backdrop = el.parentElement!;
+    el.style.transformOrigin = `${props.origin.x - el.offsetLeft}px ${props.origin.y - el.offsetTop + backdrop.scrollTop}px`;
+  }
   box.value?.querySelector<HTMLElement>('input, select, button')?.focus();
 });
 onBeforeUnmount(() => {

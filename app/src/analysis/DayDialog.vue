@@ -9,7 +9,7 @@ import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
 
-const props = defineProps<{ data: AnalysisData; day?: string }>();
+const props = defineProps<{ data: AnalysisData; day?: string; origin?: { x: number; y: number } }>();
 const emit = defineEmits<{ close: [] }>();
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -93,7 +93,7 @@ function requestClose() {
 </script>
 
 <template>
-  <PlanDialog :title="existing ? `${existing.name} bearbeiten` : 'Neuer Trainingstag'" @close="requestClose">
+  <PlanDialog :origin="origin" :title="existing ? `${existing.name} bearbeiten` : 'Neuer Trainingstag'" @close="requestClose">
     <label class="a-field">
       <span class="a-label">Name (wird der Reiter im Sheet)</span>
       <input v-model="name" class="a-input" maxlength="50" placeholder="z. B. Arme" @blur="nameTouched = true" />

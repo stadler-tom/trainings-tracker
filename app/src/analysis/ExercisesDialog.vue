@@ -6,7 +6,7 @@ import type { AnalysisData } from './analysis';
 import ExerciseForm from './ExerciseForm.vue';
 import PlanDialog from './PlanDialog.vue';
 
-const props = defineProps<{ data: AnalysisData }>();
+const props = defineProps<{ data: AnalysisData; origin?: { x: number; y: number } }>();
 const emit = defineEmits<{ close: [] }>();
 
 type Filter = 'active' | 'inactive' | 'all';
@@ -50,6 +50,12 @@ const rows = computed(() => {
 const delay = (index: number) => ({ '--i': Math.min(index, STAGGER_MAX) });
 
 function open(id: string) {
+  // the pencil of the open exercise closes it again (with changes only via holding "Abbrechen")
+  if (editing.value === id) {
+    if (formDirty.value) message.value = 'Die Übung hat ungespeicherte Änderungen. Zum Verwerfen „Abbrechen“ gedrückt halten.';
+    else closeForm();
+    return;
+  }
   if (editing.value && formDirty.value) {
     message.value = 'Erst die offene Übung speichern oder „Abbrechen“ gedrückt halten.';
     return;
@@ -72,7 +78,7 @@ const show = (n: number) => String(n).replace('.', ',');
 </script>
 
 <template>
-  <PlanDialog title="Übungen verwalten" wide @close="requestClose">
+  <PlanDialog title="Übungen verwalten" wide :origin="origin" @close="requestClose">
     <template #head>
       <button type="button" class="a-small-button" @click="requestClose">Schließen</button>
     </template>
@@ -86,7 +92,9 @@ const show = (n: number) => String(n).replace('.', ',');
     </div>
     <p v-if="message" class="a-note plan-message" role="status">{{ message }}</p>
 
-    <ExerciseForm v-if="editing === 'new'" :data="data" @close="closeForm" @dirty="formDirty = $event" />
+    <Transition name="a-grow">
+      <ExerciseForm v-if="editing === 'new'" class="ex-new" :data="data" @close="closeForm" @dirty="formDirty = $event" />
+    </Transition>
 
     <div class="a-scroll">
       <table class="a-table ex-table">
@@ -106,7 +114,7 @@ const show = (n: number) => String(n).replace('.', ',');
               <td class="num">{{ show(row.exercise.increment) }}</td>
               <td class="a-muted">{{ planned.get(row.exercise.id)?.join(', ') ?? '–' }}</td>
               <td class="num">
-                <button type="button" class="a-icon-button" :aria-label="`${row.exercise.name} bearbeiten`" :title="`${row.exercise.name} bearbeiten`" @click="open(row.exercise.id)">
+                <button type="button" class="a-icon-button" :aria-expanded="editing === row.exercise.id" :aria-label="`${row.exercise.name} bearbeiten`" :title="`${row.exercise.name} bearbeiten`" @click="open(row.exercise.id)">
                   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
                 </button>
               </td>
