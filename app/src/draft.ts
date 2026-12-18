@@ -264,7 +264,7 @@ export function buildPayload(draft: Draft): BuildResult {
 // ----- supersets -----
 
 /** Exercises in blocks: a superset joins an exercise with the next ones as long as they are linked. */
-export function supersetBlocks(items: DraftItem[]): { start: number; indexes: number[] }[] {
+export function supersetBlocks(items: { superset?: boolean }[]): { start: number; indexes: number[] }[] {
   const result: { start: number; indexes: number[] }[] = [];
   items.forEach((item, index) => {
     const previous = index > 0 ? items[index - 1] : null;
@@ -279,7 +279,7 @@ export function supersetBlocks(items: DraftItem[]): { start: number; indexes: nu
  * and the superset stays. At the edge of a superset (or as a single exercise) its whole block moves past
  * the neighbouring block, so a superset never links itself to another exercise by moving.
  */
-export function moveItem(items: DraftItem[], index: number, direction: -1 | 1): boolean {
+export function moveItem(items: { superset?: boolean }[], index: number, direction: -1 | 1): boolean {
   const other = index + direction;
   if (other < 0 || other >= items.length) return false;
   const list = supersetBlocks(items);

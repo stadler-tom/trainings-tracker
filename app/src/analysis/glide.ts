@@ -5,7 +5,8 @@ import type { Directive } from 'vue';
 const FRONT = '180ms cubic-bezier(0.3, 0, 0.2, 1)';
 const BACK = '320ms cubic-bezier(0.3, 0, 0.2, 1) 50ms';
 
-interface GlideState { pill: HTMLElement; observer: MutationObserver; resize: ResizeObserver; left: number | null }
+interface GlideState { pill: HTMLElement; observer: MutationObserver; resize: ResizeObserver; left: number | null; glidingUntil: number }
+const GLIDE_MS = 400;
 const states = new WeakMap<HTMLElement, GlideState>();
 
 // mode 'keep': only follow a size change (e.g. the bold pressed button gets wider), keep a running glide
@@ -17,12 +18,14 @@ function place(el: HTMLElement, state: GlideState, animate: boolean | 'keep') {
   const right = el.clientWidth - left - button.offsetWidth;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (animate === 'keep') {
-    // leave the transition as it is
+    // a size change during a glide keeps it running, any other one just snaps
+    if (performance.now() > state.glidingUntil) pill.style.transition = 'none';
   } else if (!animate || still || state.left === null || left === state.left) {
     pill.style.transition = 'none';
   } else {
     // moving right: the right edge is the front; moving left: the left edge is
     pill.style.transition = left > state.left ? `right ${FRONT}, left ${BACK}` : `left ${FRONT}, right ${BACK}`;
+    state.glidingUntil = performance.now() + GLIDE_MS;
   }
   pill.style.opacity = '1';
   pill.style.left = `${left}px`;
@@ -42,6 +45,7 @@ export const vGlide: Directive<HTMLElement> = {
     const state: GlideState = {
       pill,
       left: null,
+      glidingUntil: 0,
       observer: new MutationObserver(() => place(el, state, true)),
       resize: new ResizeObserver(() => place(el, state, 'keep')),
     };

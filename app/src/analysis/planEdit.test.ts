@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { dayNameError, exerciseErrors, formOf } from './planEdit';
+import type { Exercise } from '../api';
+
+const bench: Exercise = { id: 'E1', name: 'Bankdrücken', muscleGroup: 'Brust', type: 'Grundübung', repsMin: 6, repsMax: 10,
+  increment: 2.5, weightType: 'Gesamt', active: true, note: '', barWeight: 20 };
+
+describe('dayNameError', () => {
+  it('accepts a new name and keeps the own name', () => {
+    expect(dayNameError('Arme', ['Push', 'Pull'])).toBe('');
+    expect(dayNameError('Push', ['Push', 'Pull'], 'Push')).toBe('');
+  });
+  it('rejects empty, taken, system and invalid names', () => {
+    expect(dayNameError('  ', [])).toMatch('Namen');
+    expect(dayNameError('push', ['Push'])).toMatch('gibt es schon');
+    expect(dayNameError('Log', [])).toMatch('festes Blatt');
+    expect(dayNameError('Tag 1/2', [])).toMatch('Zeichen');
+  });
+});
+
+describe('exerciseErrors', () => {
+  it('accepts a valid form and the exercise itself', () => {
+    expect(exerciseErrors(formOf(bench), [bench], 'E1')).toEqual({});
+  });
+  it('finds duplicate names, wrong ranges and weights', () => {
+    const form = { ...formOf(bench), repsMin: '12', repsMax: '8', increment: '0', barWeight: 'x' };
+    const errors = exerciseErrors(form, [bench]);
+    expect(Object.keys(errors).sort()).toEqual(['barWeight', 'increment', 'name', 'repsMax']);
+  });
+  it('needs no rep range for warm-up and takes a decimal comma', () => {
+    const form = { ...formOf(undefined, 'Brust'), name: 'Außenrotation', type: 'Aufwärmen', repsMin: '', repsMax: '', increment: '1,25' };
+    expect(exerciseErrors(form, [bench])).toEqual({});
+  });
+});

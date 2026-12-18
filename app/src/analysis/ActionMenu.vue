@@ -18,7 +18,8 @@ function outside(event: Event) {
   if (!root.value?.contains(event.target as Node)) close(false);
 }
 function key(event: KeyboardEvent) {
-  if (event.key === 'Escape') close(true);
+  // Esc closes only the menu, not a window around it (capture phase runs before the window's listener)
+  if (event.key === 'Escape') { event.stopPropagation(); close(true); }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     const entries = [...(menu.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
@@ -32,10 +33,15 @@ async function toggle() {
   if (open.value) { close(true); return; }
   // room below? otherwise open upwards, the origin follows
   const rect = button.value!.getBoundingClientRect();
-  up.value = window.innerHeight - rect.bottom < 44 * props.items.length + 24 && rect.top > window.innerHeight - rect.bottom;
+  let bottom = window.innerHeight, top = 0;
+  for (let el = root.value?.parentElement; el; el = el.parentElement) {
+    const overflow = getComputedStyle(el).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') { const box = el.getBoundingClientRect(); bottom = Math.min(bottom, box.bottom); top = Math.max(top, box.top); break; }
+  }
+  up.value = bottom - rect.bottom < 44 * props.items.length + 24 && rect.top - top > bottom - rect.bottom;
   open.value = true;
   document.addEventListener('click', outside, true);
-  document.addEventListener('keydown', key);
+  document.addEventListener('keydown', key, true);
   await nextTick();
   menu.value?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
 }
@@ -44,7 +50,7 @@ function close(focusButton: boolean) {
   if (!open.value) return;
   open.value = false;
   document.removeEventListener('click', outside, true);
-  document.removeEventListener('keydown', key);
+  document.removeEventListener('keydown', key, true);
   if (focusButton) button.value?.focus();
 }
 
