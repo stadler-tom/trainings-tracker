@@ -1,12 +1,19 @@
 <script setup lang="ts">
 // The training plan as set in the day sheets: one card per day, and the planned weekly sets per muscle group.
 // Read only, the plan is changed in the sheet.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
 import { plannedSets } from './recap';
 
 const props = defineProps<{ data: AnalysisData }>();
 const emit = defineEmits<{ open: [id: string] }>();
+
+// edit mode: only the controls so far, saving needs script 1.12.0 (in progress)
+const editing = ref(false);
+const notice = ref('');
+function notYet() {
+  notice.value = 'Bearbeiten ist in Arbeit und kommt mit Script 1.12.0. Bis dahin änderst du den Plan im Sheet.';
+}
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const MINUTES_PER_SET = 2.5;   // set plus rest, rough
@@ -60,17 +67,35 @@ const matrix = computed(() => {
 </script>
 
 <template>
-  <h1>Plan</h1>
+  <div class="plan-title">
+    <h1>Plan</h1>
+    <div class="plan-actions">
+      <template v-if="editing">
+        <button type="button" class="a-small-button" @click="notYet">+ Neuer Trainingstag</button>
+        <button type="button" class="a-small-button" @click="notYet">+ Neue Übung</button>
+        <button type="button" class="a-small-button primary" @click="editing = false; notice = ''">Bearbeiten beenden</button>
+      </template>
+      <button v-else type="button" class="a-icon-button" aria-label="Plan bearbeiten" title="Plan bearbeiten" @click="editing = true">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
+      </button>
+    </div>
+  </div>
+  <p v-if="notice" class="a-note plan-notice" role="status">{{ notice }}</p>
   <p class="a-note">So steht dein Plan in den Tag-Blättern. Ändern kannst du ihn im Sheet oder beim Training mit „Dauerhaft übernehmen“.</p>
   <p v-if="!hasSets" class="a-note">Satzzahlen gibt es erst mit Script 1.8.0 oder neuer.</p>
 
   <div class="plan-days">
     <section v-for="day in days" :key="day.name" class="a-card">
       <div class="plan-head">
-        <h2>{{ day.name }}</h2>
-        <span class="a-muted plan-meta">
-          <template v-if="day.weekdays">{{ day.weekdays }} · </template>{{ day.rows.length }} Übungen · {{ day.workingSets }} Sätze · ca. {{ day.minutes }} min
-        </span>
+        <div>
+          <h2>{{ day.name }}</h2>
+          <span class="a-muted plan-meta">
+            <template v-if="day.weekdays">{{ day.weekdays }} · </template>{{ day.rows.length }} Übungen · {{ day.workingSets }} Sätze · ca. {{ day.minutes }} min
+          </span>
+        </div>
+        <button type="button" class="a-icon-button" :aria-label="`${day.name} bearbeiten`" :title="`${day.name} bearbeiten`" @click="notYet">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
+        </button>
       </div>
       <p v-if="!day.rows.length" class="a-note">Noch keine Übungen eingetragen.</p>
       <table v-else class="a-table plan-table">
@@ -121,8 +146,15 @@ const matrix = computed(() => {
 h1, h2 { margin: 0; }
 h2 { font-size: 18px; }
 .plan-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
-.plan-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.plan-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.plan-actions .a-small-button { margin: 0; padding: 0 14px; }
+.plan-actions .primary { background: var(--a-text); color: var(--a-surface); border-color: var(--a-text); }
+.plan-notice { padding: 10px 12px; border-radius: 10px; background: var(--a-surface); }
+.plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.plan-head h2 { margin-bottom: 2px; }
 .plan-meta { font-size: 13px; }
+.a-icon-button { flex-shrink: 0; cursor: pointer; color: var(--a-text); }
 .plan-table { table-layout: fixed; }
 .plan-index { width: 22px; }
 .plan-reps { width: 64px; }
