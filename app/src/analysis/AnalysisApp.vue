@@ -16,16 +16,37 @@ import SkeletonPage from './SkeletonPage.vue';
 import PlanPage from './PlanPage.vue';
 import RecapPage from './RecapPage.vue';
 import SetupPage from './SetupPage.vue';
+// icons: local SVG files in one line style, coloured with the text colour (currentColor)
+import iconOverview from './icons/overview.svg?raw';
+import iconPlan from './icons/plan.svg?raw';
+import iconRecap from './icons/recap.svg?raw';
+import iconExercise from './icons/exercise.svg?raw';
+import iconVolume from './icons/volume.svg?raw';
+import iconBody from './icons/body.svg?raw';
+import iconRefresh from './icons/refresh.svg?raw';
+import iconCollapse from './icons/collapse.svg?raw';
 
 type Page = 'overview' | 'plan' | 'recap' | 'exercise' | 'volume' | 'body';
-const PAGES: { id: Page; label: string }[] = [
-  { id: 'overview', label: 'Übersicht' },
-  { id: 'plan', label: 'Plan' },
-  { id: 'recap', label: 'Recap' },
-  { id: 'exercise', label: 'Übung' },
-  { id: 'volume', label: 'Volumen' },
-  { id: 'body', label: 'Körper' },
+const PAGES: { id: Page; label: string; icon: string }[] = [
+  { id: 'overview', label: 'Übersicht', icon: iconOverview },
+  { id: 'plan', label: 'Plan', icon: iconPlan },
+  { id: 'recap', label: 'Recap', icon: iconRecap },
+  { id: 'exercise', label: 'Übung', icon: iconExercise },
+  { id: 'volume', label: 'Volumen', icon: iconVolume },
+  { id: 'body', label: 'Körper', icon: iconBody },
 ];
+
+// the navigation folds to a narrow bar with icons only; the choice is kept in the browser.
+// On narrow windows the navigation sits on top of the page, there it always shows the text.
+const NAV_KEY = 'tt.analysis.navCollapsed';
+const navCollapsed = ref((() => { try { return localStorage.getItem(NAV_KEY) === '1'; } catch { return false; } })());
+const wide = ref(window.matchMedia('(min-width: 761px)').matches);
+window.matchMedia('(min-width: 761px)').addEventListener('change', (e) => { wide.value = e.matches; });
+const collapsed = computed(() => navCollapsed.value && wide.value);
+function toggleNav() {
+  navCollapsed.value = !navCollapsed.value;
+  try { localStorage.setItem(NAV_KEY, navCollapsed.value ? '1' : '0'); } catch { /* lasts for this visit */ }
+}
 
 const settings = ref<Settings>(takeSetupLink());
 const page = ref<Page>('overview');
@@ -101,6 +122,7 @@ function placeNavPill() {
   navPill.value = active ? { top: active.offsetTop, height: active.offsetHeight } : null;
 }
 watch(page, () => nextTick(placeNavPill));
+watch(collapsed, () => { nextTick(placeNavPill); setTimeout(placeNavPill, 450); });   // entries change height while folding
 
 // hover: a second, lighter highlight follows the mouse from entry to entry, like in the ⋯ menus
 const navHover = ref<{ top: number; height: number; visible: boolean; snap: boolean } | null>(null);
@@ -189,8 +211,12 @@ onMounted(load);
 
 <template>
   <div class="a-root" :class="{ dark: mode === 'dark' }" :style="themeStyle(theme, mode)">
-    <nav class="a-nav" aria-label="Bereiche">
-      <div class="a-brand">Trainings-Auswertung</div>
+    <nav class="a-nav" :class="{ collapsed }" aria-label="Bereiche">
+      <div class="a-brand">
+        <span class="a-brand-text">Trainings-Auswertung</span>
+        <button v-if="wide" type="button" class="a-nav-collapse" :aria-label="collapsed ? 'Leiste aufklappen' : 'Leiste einklappen'"
+          :aria-expanded="!collapsed" :data-tip="collapsed ? 'Leiste aufklappen' : undefined" @click="toggleNav" v-html="iconCollapse"></button>
+      </div>
       <template v-if="configured">
         <div ref="navLinks" class="a-nav-links" @mouseover="hoverNav" @mouseleave="leaveNav">
           <span v-if="navHover" class="a-nav-hover" :class="{ visible: navHover.visible, snap: navHover.snap }" aria-hidden="true"
@@ -202,17 +228,20 @@ onMounted(load);
             type="button"
             class="a-nav-link"
             :aria-current="page === p.id ? 'page' : undefined"
+            :data-tip="collapsed ? p.label : undefined"
             @click="goTo(p.id)"
-          >{{ p.label }}</button>
+          ><span class="a-nav-icon" v-html="p.icon"></span><span class="a-nav-text">{{ p.label }}</span></button>
         </div>
         <div class="a-meta">
           <template v-if="loading">Lädt …</template>
           <template v-else-if="data">Stand {{ loadedAt }}<br />{{ trainingTotal }} Trainings im Log</template>
         </div>
-        <button type="button" class="a-small-button" :disabled="loading" @click="load">Neu laden</button>
+        <button type="button" class="a-small-button a-reload" :disabled="loading" :data-tip="collapsed ? (data ? `Neu laden · Stand ${loadedAt}` : 'Neu laden') : undefined"
+          @click="load"><span class="a-nav-icon" v-html="iconRefresh"></span><span class="a-nav-text">Neu laden</span></button>
       </template>
       <div ref="themeBox" class="a-themes" @keydown.esc="themesOpen = false">
-        <button type="button" class="a-theme-toggle" :aria-expanded="themesOpen" aria-controls="theme-panel" @click="themesOpen = !themesOpen">
+        <button type="button" class="a-theme-toggle" :aria-expanded="themesOpen" aria-controls="theme-panel" aria-label="Farbschema"
+          :data-tip="collapsed && !themesOpen ? 'Farbschema' : undefined" @click="themesOpen = !themesOpen">
           <span style="display: flex">
             <span class="a-dot" :style="{ background: themeStyle(theme, mode)['--a-accent'] }"></span>
             <span class="a-dot" :style="{ background: themeStyle(theme, mode)['--a-record'], marginLeft: '-4px' }"></span>

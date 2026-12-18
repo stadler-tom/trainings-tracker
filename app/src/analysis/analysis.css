@@ -12,9 +12,10 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--a-accent); outline-offset: 2px; }
 
 .a-root { min-height: 100vh; background: var(--a-bg); color: var(--a-text); display: flex; flex-wrap: wrap; align-items: flex-start; }
-.a-nav { flex: 1 1 220px; max-width: 260px; padding: 28px 16px; display: flex; flex-direction: column; gap: 4px; }
-.a-brand { font-size: 18px; font-weight: 700; padding: 0 12px 20px; }
-.a-nav-link { padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; text-align: left; font-size: 16px; }
+.a-nav { flex: 1 1 220px; max-width: 260px; padding: 28px 16px; display: flex; flex-direction: column; gap: 4px;
+  transition: max-width 420ms var(--a-spring), flex-basis 420ms var(--a-spring), padding 420ms var(--a-spring); }
+.a-brand { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 18px; font-weight: 700; padding: 0 0 20px 12px; }
+.a-nav-link { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; text-align: left; font-size: 16px; }
 .a-nav-links { position: relative; display: flex; flex-direction: column; gap: 4px; }
 .a-nav-link { position: relative; z-index: 1; }
 .a-nav-link[aria-current='page'] { color: var(--a-accent); font-weight: 600; }
@@ -264,3 +265,33 @@ button.a-search-icon { width: 100%; height: 100%; left: 0; top: 0; transform: no
 .a-hold:not(.primary):not(.done):hover { background: color-mix(in srgb, var(--a-bad) 7%, var(--a-surface)); }
 .a-hold.primary:not(.busy):not(.done):hover { background: color-mix(in srgb, var(--a-text) 85%, var(--a-surface)); }
 .a-chart-toggle:hover { color: var(--a-text); }
+/* navigation with icons; folded it keeps only the icons (tooltips on hover) */
+.a-nav-icon { display: inline-flex; flex-shrink: 0; width: 22px; height: 22px; }
+.a-nav-icon svg { width: 100%; height: 100%; }
+.a-nav-text { white-space: nowrap; transition: opacity 200ms ease; }
+.a-reload { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.a-reload .a-nav-icon { width: 18px; height: 18px; }
+.a-nav-collapse { flex-shrink: 0; width: 34px; height: 34px; padding: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--a-muted); cursor: pointer;
+  transition: background-color 160ms, color 160ms, transform 420ms var(--a-spring); }
+.a-nav-collapse:hover { background: color-mix(in srgb, var(--a-text) 7%, transparent); color: var(--a-text); }
+.a-nav-collapse svg { width: 100%; height: 100%; }
+.a-brand-text { transition: opacity 200ms ease; }
+.a-themes { position: relative; }
+.a-nav.collapsed { flex: 0 0 84px; max-width: 84px; padding: 28px 12px; }
+.a-nav.collapsed .a-brand { padding-left: 0; justify-content: center; }
+.a-nav.collapsed .a-brand-text, .a-nav.collapsed .a-nav-text, .a-nav.collapsed .a-meta, .a-nav.collapsed .a-theme-toggle-text,
+.a-nav.collapsed .a-chevron { opacity: 0; position: absolute; pointer-events: none; width: 1px; overflow: hidden; }
+.a-nav.collapsed .a-nav-collapse { transform: scaleX(-1); }
+.a-nav.collapsed .a-nav-link { justify-content: center; padding: 10px 0; }
+.a-nav.collapsed .a-small-button { margin: 12px 0 0; }
+.a-nav.collapsed .a-themes { padding: 0; }
+.a-nav.collapsed .a-theme-toggle { justify-content: center; padding: 0; }
+/* folded: the colour choice opens as a small panel next to the bar */
+.a-nav.collapsed .a-theme-panel { position: absolute; z-index: 30; left: calc(100% + 22px); bottom: 0; width: 230px; }
+.a-nav.collapsed .a-theme-panel.open .a-theme-panel-inner { padding: 10px; border-radius: 12px; background: var(--a-surface); box-shadow: 0 12px 32px rgb(0 0 0 / 18%); }
+/* tooltips for the folded bar */
+.a-nav.collapsed [data-tip] { position: relative; }
+.a-nav.collapsed [data-tip]:hover::after { content: attr(data-tip); content: attr(data-tip) / ""; position: absolute; z-index: 40; left: calc(100% + 12px); top: 50%; translate: 0 -50%;
+  padding: 5px 9px; border-radius: 6px; background: var(--a-text); color: var(--a-surface); font-size: 13px; font-weight: 500; white-space: nowrap;
+  pointer-events: none; animation: a-fade-in 150ms ease-out 250ms both; }
+@media (prefers-reduced-motion: reduce) { .a-nav, .a-nav-collapse { transition: none; } }
