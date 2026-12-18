@@ -300,7 +300,7 @@ const TREND_TEXT = {
 .r-light.red { background: #dc2626; }
 .r-verdict { font-size: 18px; line-height: 1.35; }
 .r-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; }
-.r-fact { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.r-fact { font-family: var(--a-display); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .r-advice { margin: 0; font-size: 14px; line-height: 1.5; }
 .r-hint { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; background: #dbeafe; color: #1e40af; }
 .r-ok { margin: 0; font-weight: 600; color: #15803d; }

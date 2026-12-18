@@ -159,7 +159,7 @@ h2 { font-size: 18px; }
 .plan-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .plan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.plan-head h2 { margin-bottom: 2px; }
+.plan-head h2 { margin-bottom: 2px; font-family: var(--a-display); font-size: 26px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.01em; }
 .plan-meta { font-size: 13px; }
 .a-icon-button { flex-shrink: 0; cursor: pointer; color: var(--a-text); }
 .plan-table { table-layout: fixed; }
