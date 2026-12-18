@@ -4,11 +4,14 @@
 import { nextTick, ref } from 'vue';
 
 const text = defineModel<string>({ required: true });
-defineProps<{ label: string; placeholder?: string }>();
-const emit = defineEmits<{ enter: [] }>();
+// resetOnBlur: leaving the field always clears and rolls it back (used where the search drives a dropdown)
+const props = defineProps<{ label: string; placeholder?: string; resetOnBlur?: boolean }>();
+const emit = defineEmits<{ enter: []; navigate: [delta: number] }>();
 
-const open = ref(text.value !== '');
+const open = defineModel<boolean>('open', { default: false });
+if (text.value !== '') open.value = true;
 const input = ref<HTMLInputElement | null>(null);
+defineExpose({ focus: () => input.value?.focus() });
 
 async function expand() {
   open.value = true;
@@ -16,10 +19,13 @@ async function expand() {
   input.value?.focus();
 }
 function blur() {
+  // the model value updates only after the parent re-renders, so decide on what we set, not on text.value
+  if (props.resetOnBlur) { text.value = ''; open.value = false; return; }
   if (!text.value.trim()) open.value = false;
 }
 function key(event: KeyboardEvent) {
   if (event.key === 'Enter') { event.preventDefault(); emit('enter'); }
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); emit('navigate', event.key === 'ArrowDown' ? 1 : -1); }
   if (event.key === 'Escape' && (text.value || open.value)) {
     event.stopPropagation();   // only the search, not the window around it
     text.value = '';

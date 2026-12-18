@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Window "Neuer Trainingstag", also used to edit a day (pencil on the day card).
 // Saving needs script 1.12.0; until then it shows a notice and changes nothing.
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import type { AnalysisData } from './analysis';
 import { moveItem } from '../draft';
-import { dayNameError, NEW_SLOT_SETS, SETS_MAX, SETS_MIN } from './planEdit';
+import { byMuscleGroup, dayNameError, NEW_SLOT_SETS, SETS_MAX, SETS_MIN } from './planEdit';
 import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
@@ -37,15 +37,32 @@ const dirty = computed(() => name.value !== start.name || JSON.stringify([...wee
 const workingSets = computed(() => rows.value.filter((r) => exercises.value.get(r.id)?.type !== 'Aufwärmen').reduce((s, r) => s + r.sets, 0));
 const minutes = computed(() => Math.round(rows.value.reduce((s, r) => s + r.sets, 0) * MINUTES_PER_SET + MINUTES_EXTRA));
 
-// search: active exercises not yet in the day, by name or muscle group
-const matches = computed(() => {
+// exercise picker: the unrolled search shows a dropdown with all active exercises that are not in the day yet,
+// grouped by muscle group; typing filters by name or muscle group
+const pickerOpen = ref(false);
+const active = ref(0);
+const pickerList = ref<HTMLElement | null>(null);
+const pill = ref<{ top: number; height: number } | null>(null);
+const candidates = computed(() => {
   const text = search.value.trim().toLowerCase();
-  if (!text) return [];
   return props.data.exercises
     .filter((e) => e.active && !rows.value.some((r) => r.id === e.id))
-    .filter((e) => e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text))
-    .slice(0, 8);
+    .filter((e) => !text || e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text));
 });
+const groups = computed(() => {
+  let index = 0;
+  return byMuscleGroup(candidates.value).map(([group, list]) => ({ group, items: list.map((e) => ({ e, index: index++ })) }));
+});
+const flat = computed(() => groups.value.flatMap((g) => g.items.map((i) => i.e)));
+
+async function highlight(index: number, scroll = false) {
+  active.value = Math.max(0, Math.min(index, flat.value.length - 1));
+  await nextTick();
+  const item = pickerList.value?.querySelector<HTMLElement>(`[data-index="${active.value}"]`);
+  pill.value = item ? { top: item.offsetTop, height: item.offsetHeight } : null;
+  if (scroll) item?.scrollIntoView({ block: 'nearest' });
+}
+watch([search, pickerOpen, () => rows.value.length], () => highlight(0, true));
 
 function toggleWeekday(n: number) {
   weekdays.value = weekdays.value.includes(n) ? weekdays.value.filter((w) => w !== n) : [...weekdays.value, n];
@@ -54,8 +71,9 @@ function add(id: string) {
   rows.value.push({ id, sets: NEW_SLOT_SETS, superset: false });
   search.value = '';
 }
-function addFirst() {
-  if (matches.value.length) add(matches.value[0].id);
+function addActive() {
+  const exercise = flat.value[active.value];
+  if (exercise) add(exercise.id);
 }
 function sets(index: number, delta: number) {
   const row = rows.value[index];
@@ -110,7 +128,7 @@ function requestClose() {
 
     <div class="a-field">
       <span class="a-label">Übungen</span>
-      <p v-if="!rows.length" class="a-note">Noch keine Übung. Unten suchen und hinzufügen.</p>
+      <p v-if="!rows.length" class="a-note">Noch keine Übung. Unten über die Lupe auswählen.</p>
       <div v-for="(row, index) in rows" :key="row.id" class="day-row" :class="{ superset: inSuperset(index) }">
         <span class="a-muted">{{ index + 1 }}</span>
         <div>
@@ -126,13 +144,25 @@ function requestClose() {
       </div>
       <div class="day-search">
         <div class="day-search-row">
-          <SearchExpand v-model="search" label="Übung suchen" placeholder="Übung suchen und hinzufügen …" @enter="addFirst" />
-          <span v-if="!search" class="a-muted day-search-hint">Übung hinzufügen</span>
+          <SearchExpand v-model="search" v-model:open="pickerOpen" reset-on-blur label="Übung suchen"
+            placeholder="Übung wählen oder suchen …" @enter="addActive" @navigate="highlight(active + $event, true)" />
+          <span v-if="!pickerOpen" class="a-muted day-search-hint">Übung hinzufügen</span>
         </div>
-        <ul v-if="matches.length" class="day-matches" role="listbox">
-          <li v-for="e in matches" :key="e.id"><button type="button" @click="add(e.id)">{{ e.name }} <span class="a-muted">· {{ e.muscleGroup }}</span></button></li>
-        </ul>
-        <p v-else-if="search.trim()" class="a-note">Keine passende aktive Übung. Über „Übungen verwalten“ neu anlegen.</p>
+        <Transition name="a-grow">
+          <div v-if="pickerOpen" ref="pickerList" class="day-picker" role="listbox" aria-label="Übungen zum Hinzufügen" @mousedown.prevent>
+            <span v-if="pill && flat.length" class="day-picker-pill" aria-hidden="true" :style="{ transform: `translateY(${pill.top}px)`, height: `${pill.height}px` }" />
+            <template v-for="g in groups" :key="g.group">
+              <div class="day-picker-group">{{ g.group }}</div>
+              <button v-for="item in g.items" :key="item.e.id" type="button" role="option" :data-index="item.index"
+                :aria-selected="item.index === active" tabindex="-1" @mousemove="item.index !== active && highlight(item.index)" @click="add(item.e.id)">
+                {{ item.e.name }}
+              </button>
+            </template>
+            <p v-if="!flat.length" class="a-note day-picker-empty">
+              {{ search.trim() ? 'Keine passende aktive Übung. Über „Übungen verwalten“ neu anlegen.' : 'Alle aktiven Übungen sind schon im Tag.' }}
+            </p>
+          </div>
+        </Transition>
       </div>
     </div>
 
@@ -161,7 +191,13 @@ function requestClose() {
 .day-search { position: relative; margin-top: 8px; }
 .day-search-row { display: flex; align-items: center; gap: 10px; }
 .day-search-hint { font-size: 14px; pointer-events: none; }
-.day-matches { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--a-line2); border-radius: 10px; background: var(--a-surface); }
-.day-matches button { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
-.day-matches button:hover, .day-matches button:focus-visible { background: var(--a-line); outline: none; }
+.day-picker { position: relative; margin-top: 6px; max-height: 300px; overflow-y: auto; padding: 4px 6px 6px; border: 1px solid var(--a-line2); border-radius: 10px;
+  background: var(--a-surface); box-shadow: 0 10px 28px rgb(0 0 0 / 12%); transform-origin: 22px 0; }
+.day-picker-group { position: relative; z-index: 1; padding: 10px 10px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--a-muted); }
+.day-picker button { position: relative; z-index: 1; display: block; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none;
+  text-align: left; font-size: 14px; color: var(--a-text); cursor: pointer; }
+.day-picker-pill { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 8px; background: var(--a-line); pointer-events: none;
+  transition: transform 340ms var(--a-spring-bouncy) 40ms, height 340ms var(--a-spring) 40ms; }
+.day-picker-empty { padding: 8px 10px; }
+@media (prefers-reduced-motion: reduce) { .day-picker-pill { transition: none; } }
 </style>

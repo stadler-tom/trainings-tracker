@@ -2,11 +2,11 @@
 // The front edge leaves first and the back edge catches up, so the pill stretches briefly.
 import type { Directive } from 'vue';
 
-const FRONT = '180ms cubic-bezier(0.3, 0, 0.2, 1)';
-const BACK = '320ms cubic-bezier(0.3, 0, 0.2, 1) 50ms';
+const FRONT = '300ms var(--a-spring)';
+const BACK = '440ms var(--a-spring) 50ms';
 
 interface GlideState { pill: HTMLElement; observer: MutationObserver; resize: ResizeObserver; left: number | null; glidingUntil: number }
-const GLIDE_MS = 400;
+const GLIDE_MS = 600;
 const states = new WeakMap<HTMLElement, GlideState>();
 
 // mode 'keep': only follow a size change (e.g. the bold pressed button gets wider), keep a running glide

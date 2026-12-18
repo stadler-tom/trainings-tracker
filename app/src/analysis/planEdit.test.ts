@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayNameError, exerciseErrors, formOf } from './planEdit';
+import { byMuscleGroup } from './planEdit';
 import type { Exercise } from '../api';
 
 const bench: Exercise = { id: 'E1', name: 'Bankdrücken', muscleGroup: 'Brust', type: 'Grundübung', repsMin: 6, repsMax: 10,
@@ -30,5 +31,12 @@ describe('exerciseErrors', () => {
   it('needs no rep range for warm-up and takes a decimal comma', () => {
     const form = { ...formOf(undefined, 'Brust'), name: 'Außenrotation', type: 'Aufwärmen', repsMin: '', repsMax: '', increment: '1,25' };
     expect(exerciseErrors(form, [bench])).toEqual({});
+  });
+});
+
+describe('byMuscleGroup', () => {
+  it('sorts groups A–Z, keeps sheet order inside, empty group is Sonstige', () => {
+    const list = [{ id: 'a', muscleGroup: 'Rücken' }, { id: 'b', muscleGroup: '' }, { id: 'c', muscleGroup: 'Brust' }, { id: 'd', muscleGroup: 'Rücken' }];
+    expect(byMuscleGroup(list).map(([g, e]) => [g, e.map((x) => x.id).join('')])).toEqual([['Brust', 'c'], ['Rücken', 'ad'], ['Sonstige', 'b']]);
   });
 });

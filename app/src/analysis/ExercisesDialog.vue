@@ -3,6 +3,7 @@
 // an exercise is switched off with "Aktiv", so the log keeps its history.
 import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
+import { byMuscleGroup } from './planEdit';
 import ExerciseForm from './ExerciseForm.vue';
 import SearchExpand from './SearchExpand.vue';
 import PlanDialog from './PlanDialog.vue';
@@ -33,13 +34,8 @@ const list = computed(() => {
 // grouped by muscle group like the exercise list in the app: groups A–Z, inside a group the sheet order
 const STAGGER_MAX = 20;   // rows after this one appear together, so a long list does not take seconds
 const rows = computed(() => {
-  const groups = new Map<string, typeof list.value>();
-  for (const e of list.value) {
-    const group = e.muscleGroup || 'Sonstige';
-    groups.set(group, [...(groups.get(group) ?? []), e]);
-  }
   const result: ({ kind: 'group'; key: string; name: string; count: number } | { kind: 'exercise' | 'edit'; key: string; exercise: typeof list.value[number] })[] = [];
-  for (const [name, exercises] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'de'))) {
+  for (const [name, exercises] of byMuscleGroup(list.value)) {
     result.push({ kind: 'group', key: `g:${name}`, name, count: exercises.length });
     for (const e of exercises) {
       result.push({ kind: 'exercise', key: e.id, exercise: e });
