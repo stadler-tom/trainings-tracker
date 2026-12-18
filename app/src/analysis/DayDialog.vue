@@ -8,6 +8,7 @@ import { dayNameError, NEW_SLOT_SETS, SETS_MAX, SETS_MIN } from './planEdit';
 import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
+import SearchExpand from './SearchExpand.vue';
 
 const props = defineProps<{ data: AnalysisData; day?: string; origin?: { x: number; y: number } }>();
 const emit = defineEmits<{ close: [] }>();
@@ -124,7 +125,10 @@ function requestClose() {
         <ActionMenu :label="`${exercises.get(row.id)?.name}: mehr`" :items="rowMenu(index)" @select="rowAction(index, $event)" />
       </div>
       <div class="day-search">
-        <input v-model="search" class="a-input" placeholder="Übung suchen und hinzufügen …" aria-label="Übung suchen" @keydown.enter.prevent="addFirst" />
+        <div class="day-search-row">
+          <SearchExpand v-model="search" label="Übung suchen" placeholder="Übung suchen und hinzufügen …" @enter="addFirst" />
+          <span v-if="!search" class="a-muted day-search-hint">Übung hinzufügen</span>
+        </div>
         <ul v-if="matches.length" class="day-matches" role="listbox">
           <li v-for="e in matches" :key="e.id"><button type="button" @click="add(e.id)">{{ e.name }} <span class="a-muted">· {{ e.muscleGroup }}</span></button></li>
         </ul>
@@ -155,6 +159,8 @@ function requestClose() {
 .day-sets { display: flex; align-items: center; gap: 6px; }
 .day-sets strong { min-width: 28px; text-align: center; }
 .day-search { position: relative; margin-top: 8px; }
+.day-search-row { display: flex; align-items: center; gap: 10px; }
+.day-search-hint { font-size: 14px; pointer-events: none; }
 .day-matches { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--a-line2); border-radius: 10px; background: var(--a-surface); }
 .day-matches button { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; cursor: pointer; }
 .day-matches button:hover, .day-matches button:focus-visible { background: var(--a-line); outline: none; }

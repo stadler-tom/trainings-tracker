@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
 import ExerciseForm from './ExerciseForm.vue';
+import SearchExpand from './SearchExpand.vue';
 import PlanDialog from './PlanDialog.vue';
 
 const props = defineProps<{ data: AnalysisData; origin?: { x: number; y: number } }>();
@@ -84,7 +85,7 @@ const show = (n: number) => String(n).replace('.', ',');
     </template>
 
     <div class="ex-bar">
-      <input v-model="search" class="a-input ex-search" placeholder="Suchen nach Name oder Muskelgruppe …" aria-label="Übungen suchen" />
+      <SearchExpand v-model="search" label="Übungen suchen" placeholder="Name oder Muskelgruppe …" />
       <div v-glide class="a-segments" role="group" aria-label="Filter">
         <button v-for="f in FILTERS" :key="f.id" type="button" :aria-pressed="filter === f.id" @click="filter = f.id">{{ f.label }}</button>
       </div>
@@ -133,7 +134,6 @@ const show = (n: number) => String(n).replace('.', ',');
 
 <style scoped>
 .ex-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.ex-search { flex: 1 1 220px; }
 .ex-table tr.off td { color: var(--a-muted); }
 .ex-edit-row td { border-top: 0; padding: 0 0 12px; }
 .ex-count { font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 6px; }

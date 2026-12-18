@@ -166,3 +166,23 @@ svg text { font-family: inherit; }
   .a-pop-enter-active, .a-pop-leave-active, .a-pop-enter-active .a-dialog, .a-pop-leave-active .a-dialog,
   .ex-edit-row.a-stagger-enter-active .ex-form, .ex-edit-row.a-stagger-leave-active .ex-form, .a-grow-enter-active, .a-grow-leave-active { transition: none; }
 }
+
+/* search: an icon that unrolls into a field taking the rest of the row */
+.a-search { position: relative; flex: 0 1 44px; min-width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--a-line2);
+  background: var(--a-surface); overflow: hidden; cursor: pointer;
+  transition: flex-grow 320ms cubic-bezier(0.2, 0.9, 0.3, 1), border-radius 320ms ease, box-shadow 200ms; }
+.a-search.open { flex-grow: 1; border-radius: 10px; cursor: text; }
+.a-search:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-accent) 25%, transparent); }
+.a-search-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--a-text);
+  transition: left 320ms cubic-bezier(0.2, 0.9, 0.3, 1), transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+button.a-search-icon { width: 100%; height: 100%; left: 0; top: 0; transform: none; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.a-search.open .a-search-icon.static { left: 12px; transform: translate(0, -50%); color: var(--a-muted); animation: a-search-slide 320ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes a-search-slide { from { left: 22px; transform: translate(-50%, -50%) rotate(-90deg); } }
+.a-search-input { width: 100%; height: 100%; padding: 0 36px 0 40px; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--a-text);
+  outline: none; opacity: 0; transition: opacity 200ms 80ms; }
+.a-search.open .a-search-input { opacity: 1; }
+.a-search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 50%;
+  background: none; color: var(--a-muted); cursor: pointer; }
+.a-search-clear:hover { background: var(--a-line); }
+@media (prefers-reduced-motion: reduce) { .a-search, .a-search-icon, .a-search-input { transition: none; animation: none; } }
+.a-search.open + .day-search-hint { display: none; }
