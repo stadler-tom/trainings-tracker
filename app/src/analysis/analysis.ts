@@ -303,3 +303,11 @@ export function rangeStart(range: ChartRange, today: string, firstDate: string |
 export function rangeLabel(range: ChartRange): string {
   return CHART_RANGES.find((r) => r.id === range)!.label;
 }
+
+/** Trend of the e1RM: mean of each session and the sessions before it (3 by default), so one day's form counts less. */
+export function sessionTrend(sessions: { date: string; e1rm: number }[], count = 3): { date: string; value: number }[] {
+  return sessions.map((session, index) => {
+    const window = sessions.slice(Math.max(0, index - count + 1), index + 1);
+    return { date: session.date, value: window.reduce((sum, x) => sum + x.e1rm, 0) / window.length };
+  });
+}

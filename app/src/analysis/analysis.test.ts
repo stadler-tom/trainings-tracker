@@ -157,3 +157,12 @@ describe('drop sets (API 1.10.0)', () => {
     expect(weeklySets(data, ['2026-11-02', '2026-11-09']).get('Brust')!.map((w) => w.sets)).toEqual([3, 3]);
   });
 });
+
+describe('sessionTrend', () => {
+  it('averages each session with up to two before it', async () => {
+    const { sessionTrend } = await import('./analysis');
+    const trend = sessionTrend([{ date: 'a', e1rm: 80 }, { date: 'b', e1rm: 84 }, { date: 'c', e1rm: 82 }, { date: 'd', e1rm: 88 }]);
+    expect(trend.map((p) => p.value)).toEqual([80, 82, 82, (84 + 82 + 88) / 3]);
+    expect(trend.map((p) => p.date)).toEqual(['a', 'b', 'c', 'd']);
+  });
+});

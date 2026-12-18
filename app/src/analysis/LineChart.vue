@@ -2,6 +2,8 @@
 // Line chart over time with optional marks (records, tests, single weighings). Plain SVG, no library.
 // The drawing uses the real width of its box, so it fills wide screens without growing taller.
 // Hovering shows the day nearest to the mouse with a guide line and an info box (info lines of its points).
+// Lines are drawn as monotone curves: smooth, but never above or below the real values between two points.
+// Lines with a name (and the marks with markToggle) get a button to show or hide them.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { formatIsoDate } from '../format';
 
@@ -9,8 +11,9 @@ export interface ChartPoint { date: string; value: number; info?: string[] }   /
 export interface ChartMark extends ChartPoint { shape: 'circle' | 'square' | 'ring'; color: string; size?: number }
 
 const props = defineProps<{
-  lines: { points: ChartPoint[]; color: string; dots?: boolean }[];
+  lines: { points: ChartPoint[]; color: string; dots?: boolean; width?: number; opacity?: number; name?: string }[];
   marks?: ChartMark[];
+  markToggle?: string;             // name of the button that shows or hides the marks
   label: string;                   // accessible description
   from: string;                    // x axis from this day …
   to: string;                      // … to this day
@@ -30,6 +33,47 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const day = (iso: string) => Date.parse(iso) / 86_400_000;
+
+// shown or hidden by the buttons; the y axis keeps its range so the picture does not jump
+const hidden = ref(new Set<string>());
+function toggle(name: string) {
+  const next = new Set(hidden.value);
+  if (next.has(name)) next.delete(name); else next.add(name);
+  hidden.value = next;
+}
+const toggles = computed(() => [
+  ...props.lines.filter((l) => l.name).map((l) => ({ name: l.name!, color: l.color, mark: false, opacity: l.opacity ?? 1, height: Math.max(2, Math.round((l.width ?? 2.5) * 1.2)) })),
+  ...(props.markToggle && props.marks?.length ? [{ name: props.markToggle, color: props.marks[0].color, mark: true, opacity: 1, height: 9 }] : []),
+]);
+const isShown = (name?: string) => !name || !hidden.value.has(name);
+
+/** Monotone cubic curve (Fritsch–Carlson) through the points, as SVG path. */
+function curve(xy: [number, number][]): string {
+  if (!xy.length) return '';
+  const f = (n: number) => n.toFixed(1);
+  if (xy.length < 3) return 'M' + xy.map(([px, py]) => `${f(px)},${f(py)}`).join(' L');
+  const n = xy.length;
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dx = xy[i + 1][0] - xy[i][0];
+    slope.push(dx === 0 ? 0 : (xy[i + 1][1] - xy[i][1]) / dx);
+  }
+  const tangent = xy.map((_, i) => (i === 0 ? slope[0] : i === n - 1 ? slope[n - 2]
+    : slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) { tangent[i] = 0; tangent[i + 1] = 0; continue; }
+    const a = tangent[i] / slope[i], b = tangent[i + 1] / slope[i], sum = a * a + b * b;
+    if (sum > 9) { const t = 3 / Math.sqrt(sum); tangent[i] = t * a * slope[i]; tangent[i + 1] = t * b * slope[i]; }
+  }
+  let d = `M${f(xy[0][0])},${f(xy[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (xy[i + 1][0] - xy[i][0]) / 3;
+    d += ` C${f(xy[i][0] + h)},${f(xy[i][1] + tangent[i] * h)} ${f(xy[i + 1][0] - h)},${f(xy[i + 1][1] - tangent[i + 1] * h)} ${f(xy[i + 1][0])},${f(xy[i + 1][1])}`;
+  }
+  return d;
+}
+
+const shownMarks = computed(() => (isShown(props.markToggle) ? props.marks ?? [] : []));
 
 const chart = computed(() => {
   const X1 = width.value - 16;
@@ -54,14 +98,17 @@ const chart = computed(() => {
   return {
     X1,
     ticks,
-    lines: props.lines.map((l) => ({
+    lines: props.lines.filter((l) => isShown(l.name)).map((l) => ({
       color: l.color,
-      points: l.points.map((p) => `${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join(' '),
+      width: l.width ?? 2.5,
+      opacity: l.opacity ?? 1,
+      path: curve(l.points.map((p): [number, number] => [x(p.date), y(p.value)])),
       dots: l.dots ? l.points.map((p) => ({ cx: x(p.date), cy: y(p.value) })) : [],
     })),
-    marks: (props.marks ?? []).map((m) => ({ ...m, cx: x(m.date), cy: y(m.value), r: m.size ?? 5 })),
-    // hover targets: one per day, with every point and mark of that day
-    days: hoverDays(props.lines.flatMap((l) => l.points.map((p) => ({ ...p, color: l.color }))).concat((props.marks ?? []).map((m) => ({ ...m }))), x, y, digits),
+    marks: shownMarks.value.map((m) => ({ ...m, cx: x(m.date), cy: y(m.value), r: m.size ?? 5 })),
+    // hover targets: one per day, with every shown point and mark of that day
+    days: hoverDays(props.lines.filter((l) => isShown(l.name)).flatMap((l) => l.points.map((p) => ({ ...p, color: l.color })))
+      .concat(shownMarks.value.map((m) => ({ ...m }))), x, y, digits),
     xLabels: single ? ['', fmt((start + end) / 2), ''] : [fmt(start), fmt((start + end) / 2), fmt(end)],
   };
 });
@@ -98,6 +145,12 @@ const boxStyle = computed(() => {
 
 <template>
   <div ref="box" style="width: 100%; position: relative">
+    <div v-if="toggles.length" class="a-chart-toggles">
+      <button v-for="t in toggles" :key="t.name" type="button" class="a-chart-toggle" :class="{ off: !isShown(t.name) }"
+        :aria-pressed="isShown(t.name)" @click="toggle(t.name)">
+        <span class="swatch" :class="{ round: t.mark }" :style="{ background: t.color, opacity: t.opacity, height: `${t.height}px` }"></span>{{ t.name }}
+      </button>
+    </div>
     <svg v-if="chart" :width="width" :height="H" :viewBox="`0 0 ${width} ${H}`" role="img" :aria-label="label" style="display: block; max-width: 100%"
       @mousemove="onMove" @mouseleave="hovered = null">
       <g v-for="(tick, i) in chart.ticks" :key="i">
@@ -105,7 +158,7 @@ const boxStyle = computed(() => {
         <text :x="X0 - 8" :y="tick.y + 4" text-anchor="end" font-size="12" fill="var(--a-muted)">{{ tick.label }}</text>
       </g>
       <g v-for="(l, i) in chart.lines" :key="i">
-        <polyline :points="l.points" fill="none" :stroke="l.color" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        <path :d="l.path" fill="none" :stroke="l.color" :stroke-width="l.width" :stroke-opacity="l.opacity" stroke-linejoin="round" stroke-linecap="round" />
         <circle v-for="(d, k) in l.dots" :key="k" :cx="d.cx" :cy="d.cy" r="3" :fill="l.color" />
       </g>
       <template v-for="m in chart.marks" :key="`${m.date}-${m.cx}-${m.cy}-${m.shape}`">

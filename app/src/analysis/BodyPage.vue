@@ -113,7 +113,8 @@ const weeks = computed(() => {
       <span><span style="width: 18px; height: 3px; background: var(--a-chart); display: inline-block"></span>7-Tage-Schnitt</span>
     </div>
     <LineChart
-      :lines="[{ points: averageLine, color: 'var(--a-chart)' }]"
+      :lines="[{ points: averageLine, color: 'var(--a-chart)', width: 3.5, name: '7-Tage-Schnitt' }]"
+      mark-toggle="Tageswerte"
       :marks="shown.map((b) => ({ date: b.date, value: b.weight as number, shape: 'circle', color: 'var(--a-neutral)', size: 3, info: [`Tageswert ${oneDecimal(b.weight as number)} kg`] }))"
       :from="chartSpan.from"
       :to="chartSpan.to"

@@ -31,6 +31,13 @@ button { cursor: pointer; }
 .a-value.mid { font-size: 22px; line-height: 1.35; }
 .a-muted { color: var(--a-muted); }
 .a-note { margin: 0; font-size: 13px; color: var(--a-muted); }
+.a-chart-toggles { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.a-chart-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--a-line); background: var(--a-surface); color: var(--a-text); }
+.a-chart-toggle .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.a-chart-toggle .swatch.round { width: 9px; height: 9px; border-radius: 50%; }
+.a-chart-toggle.off { color: var(--a-muted); text-decoration: line-through; }
+.a-chart-toggle.off .swatch { opacity: 0.3; }
 .a-chart-info { position: absolute; z-index: 2; pointer-events: none; padding: 8px 12px; font-size: 13px; line-height: 1.5; white-space: nowrap; border-radius: 12px;
   /* glass: see-through tint of the card colour, blurred background, light rim */
   background: color-mix(in srgb, var(--a-surface) 55%, transparent);

@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue';
 import { formatIsoDate, todayIso } from '../format';
 import { formatNumber } from '../training';
-import { nextTraining, oneDecimal, perSetCount, rangeLabel, sessionText, rangeStart, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats, type Session, withoutProgress } from './analysis';
+import { nextTraining, oneDecimal, perSetCount, rangeLabel, sessionText, sessionTrend, rangeStart, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats, type Session, withoutProgress } from './analysis';
 import RangeButtons from './RangeButtons.vue';
 import LineChart, { type ChartMark } from './LineChart.vue';
 import { dropOff, relativeStrength, repRecords } from './insights';
@@ -83,6 +83,9 @@ const chartSpan = computed(() => {
 const sessionInfo = (x: Session) => [`errechnetes e1RM ${oneDecimal(x.e1rm)} kg`, sessionText(x)];
 
 const e1rmLine = computed(() => shown.value.map((x) => ({ date: x.date, value: x.e1rm, info: sessionInfo(x) })));
+// trend over all sessions, then cut to the range: the first points in the range already average their predecessors
+const trendLine = computed(() => sessionTrend(current.value?.regular ?? []).filter((p) => p.date >= from.value)
+  .map((p) => ({ ...p, info: [`Trend (Schnitt 3 Einheiten) ${oneDecimal(p.value)} kg`] })));
 
 const chartMarks = computed<ChartMark[]>(() => [
   ...shown.value.filter((x) => x.isRecord).map((x) => ({
@@ -220,13 +223,17 @@ const rows = computed(() => {
         <h2>Verlauf errechnetes e1RM</h2>
       </div>
       <div class="a-legend">
-        <span><span style="width: 18px; height: 3px; background: var(--a-chart); display: inline-block"></span>e1RM je Einheit</span>
+        <span><span style="width: 18px; height: 2px; background: var(--a-chart); opacity: 0.45; display: inline-block"></span>e1RM je Einheit</span>
+        <span><span style="width: 18px; height: 4px; background: var(--a-chart); display: inline-block"></span>Trend (Schnitt 3 Einheiten)</span>
         <span><span class="a-dot" style="width: 10px; height: 10px; background: var(--a-record)"></span>neuer Rekord</span>
         <span><span style="width: 10px; height: 10px; background: var(--a-text); display: inline-block"></span>1RM-Test (gehoben)</span>
         <span><span class="a-dot" style="width: 10px; height: 10px; border: 2px solid var(--a-muted); background: var(--a-surface)"></span>eingeschränkt (nicht in der Linie)</span>
       </div>
       <LineChart
-        :lines="[{ points: e1rmLine, color: 'var(--a-chart)', dots: true }]"
+        :lines="[
+          { points: e1rmLine, color: 'var(--a-chart)', dots: true, width: 1.5, opacity: 0.45, name: 'Einheiten' },
+          { points: trendLine, color: 'var(--a-chart)', width: 3.5, name: 'Trend' },
+        ]"
         :marks="chartMarks"
         :from="chartSpan.from"
         :to="chartSpan.to"
