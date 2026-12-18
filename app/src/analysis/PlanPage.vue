@@ -136,13 +136,13 @@ const matrix = computed(() => {
           <tr v-for="g in matrix" :key="g.name">
             <td>{{ g.name }}</td>
             <td v-for="(sets, i) in g.perDay" :key="i" class="num" :class="{ 'a-muted': !sets }">{{ sets || '·' }}</td>
-            <td class="num plan-total" :class="g.state">{{ g.total }}</td>
+            <td class="num plan-total">{{ g.total }}</td>
             <td class="num a-muted">{{ g.min !== null && g.max !== null ? `${g.min}–${g.max}` : '–' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="a-note">Grün: im Bereich aus dem Blatt Muskelgruppen. Gelb: darunter. Rot: darüber. Aufwärmen zählt nicht. Jeder Tag zählt einmal pro Woche.</p>
+    <p class="a-note">Ziel aus dem Blatt Muskelgruppen. Aufwärmen zählt nicht. Jeder Tag zählt einmal pro Woche.</p>
   </section>
   <Transition name="a-pop">
     <DayDialog v-if="dayDialog" :data="data" :day="dayDialog.day" :origin="origin" @close="dayDialog = null" />
@@ -172,7 +172,4 @@ h2 { font-size: 18px; }
 tr.superset td { background: color-mix(in srgb, var(--a-record) 10%, var(--a-surface)); }
 tr.superset td:first-child { box-shadow: inset 3px 0 0 var(--a-record); }
 .plan-total { font-weight: 700; }
-.plan-total.ok { color: #15803d; }
-.plan-total.low { color: #b45309; }
-.plan-total.high { color: #b91c1c; }
 </style>

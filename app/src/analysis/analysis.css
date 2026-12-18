@@ -64,7 +64,7 @@ button { cursor: pointer; }
 .a-status.new { background: var(--a-line); color: var(--a-text); }
 .a-good { color: #15803d; }
 .a-bad { color: #b91c1c; }
-.a-scroll { overflow-x: auto; }
+.a-scroll { overflow-x: auto; overflow-y: hidden; }   /* a few px of vertical overflow would otherwise swallow the mouse wheel */
 .a-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .a-table th { text-align: left; padding: 8px; font-weight: 600; color: var(--a-muted); }
 .a-table td { padding: 8px; border-top: 1px solid var(--a-line); }
@@ -131,7 +131,10 @@ svg text { font-family: inherit; }
 .a-dialog.wide { max-width: 980px; }
 .a-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px 10px; }
 .a-dialog-head h2 { margin: 0; font-family: var(--a-display); font-size: 26px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.01em; }
-.a-dialog-body { display: flex; flex-direction: column; gap: 14px; padding: 6px 22px 18px; overflow-y: auto; }
+.a-dialog-body { display: flex; flex-direction: column; gap: 14px; padding: 6px 22px 18px; overflow-y: auto; scrollbar-width: none; }
+.a-dialog-body > * { flex-shrink: 0; }   /* the body scrolls as a whole, not a squeezed table inside it */
+.a-dialog-body::-webkit-scrollbar, .a-dialog-body .a-scroll::-webkit-scrollbar { display: none; }
+.a-dialog-body .a-scroll { scrollbar-width: none; }
 .a-dialog-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--a-line); }
 .a-dialog-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .a-dialog-buttons.end { justify-content: flex-end; }

@@ -151,13 +151,14 @@ function requestClose() {
         <Transition name="a-grow">
           <div v-if="pickerOpen" ref="pickerList" class="day-picker" role="listbox" aria-label="Übungen zum Hinzufügen" @mousedown.prevent>
             <span v-if="pill && flat.length" class="day-picker-pill" aria-hidden="true" :style="{ transform: `translateY(${pill.top}px)`, height: `${pill.height}px` }" />
-            <template v-for="g in groups" :key="g.group">
-              <div class="day-picker-group">{{ g.group }}</div>
+            <!-- one block per group, so its sticky heading is pushed out by the next one instead of piling up -->
+            <div v-for="g in groups" :key="g.group" class="day-picker-section">
+              <div class="day-picker-group" role="presentation">{{ g.group }}</div>
               <button v-for="item in g.items" :key="item.e.id" type="button" role="option" :data-index="item.index"
                 :aria-selected="item.index === active" tabindex="-1" @mousemove="item.index !== active && highlight(item.index)" @click="add(item.e.id)">
                 {{ item.e.name }}
               </button>
-            </template>
+            </div>
             <p v-if="!flat.length" class="a-note day-picker-empty">
               {{ search.trim() ? 'Keine passende aktive Übung. Über „Übungen verwalten“ neu anlegen.' : 'Alle aktiven Übungen sind schon im Tag.' }}
             </p>
@@ -193,7 +194,9 @@ function requestClose() {
 .day-search-hint { font-size: 14px; pointer-events: none; }
 .day-picker { position: relative; margin-top: 6px; max-height: 300px; overflow-y: auto; padding: 4px 6px 6px; border: 1px solid var(--a-line2); border-radius: 10px;
   background: var(--a-surface); box-shadow: 0 10px 28px rgb(0 0 0 / 12%); transform-origin: 22px 0; }
-.day-picker-group { position: relative; z-index: 1; padding: 10px 10px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--a-muted); }
+.day-picker-group { position: sticky; top: -4px; z-index: 2; margin: 6px -6px 2px; padding: 6px 16px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--a-muted); background: var(--a-bg); border-top: 1px solid var(--a-line); border-bottom: 1px solid var(--a-line); cursor: default; }
+.day-picker-section:first-of-type .day-picker-group { margin-top: -4px; border-top: 0; border-radius: 9px 9px 0 0; }
 .day-picker button { position: relative; z-index: 1; display: block; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none;
   text-align: left; font-size: 14px; color: var(--a-text); cursor: pointer; }
 .day-picker-pill { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 8px; background: var(--a-line); pointer-events: none;

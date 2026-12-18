@@ -3,7 +3,7 @@
 // For actions that throw away unsaved work. Works with mouse, touch and Space/Enter.
 import { onBeforeUnmount, ref } from 'vue';
 
-const props = withDefaults(defineProps<{ label: string; hint: string; holdMs?: number }>(), { holdMs: 1000 });
+const props = withDefaults(defineProps<{ label: string; hint: string; holdMs?: number }>(), { holdMs: 600 });
 const emit = defineEmits<{ confirm: [] }>();
 
 const DRAIN_MS = 350;
