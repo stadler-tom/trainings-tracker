@@ -13,6 +13,17 @@ const up = ref(false);
 const root = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
 const menu = ref<HTMLElement | null>(null);
+// highlight that glides from the previous entry to the one under the mouse / with focus
+const pill = ref<{ top: number; height: number; danger: boolean } | null>(null);
+const pillSnap = ref(true);
+
+function mark(event: Event) {
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!target || target.disabled) return;
+  if (event.type === 'mouseover' && document.activeElement !== target) { target.focus(); return; }
+  pillSnap.value = !pill.value;
+  pill.value = { top: target.offsetTop, height: target.offsetHeight, danger: target.classList.contains('danger') };
+}
 
 function outside(event: Event) {
   if (!root.value?.contains(event.target as Node)) close(false);
@@ -39,6 +50,7 @@ async function toggle() {
     if (overflow === 'auto' || overflow === 'scroll') { const box = el.getBoundingClientRect(); bottom = Math.min(bottom, box.bottom); top = Math.max(top, box.top); break; }
   }
   up.value = bottom - rect.bottom < 44 * props.items.length + 24 && rect.top - top > bottom - rect.bottom;
+  pill.value = null;
   open.value = true;
   document.addEventListener('click', outside, true);
   document.addEventListener('keydown', key, true);
@@ -66,7 +78,9 @@ onBeforeUnmount(() => close(false));
   <div ref="root" class="a-menu-root">
     <button ref="button" type="button" class="a-icon-button a-menu-button" :aria-label="label" :title="label" aria-haspopup="menu" :aria-expanded="open" @click="toggle">⋯</button>
     <Transition name="a-menu">
-      <div v-if="open" ref="menu" class="a-menu" :class="{ up }" role="menu">
+      <div v-if="open" ref="menu" class="a-menu" :class="{ up }" role="menu" @mouseover="mark" @focusin="mark">
+        <span v-if="pill" class="a-menu-pill" :class="{ danger: pill.danger, snap: pillSnap }" aria-hidden="true"
+          :style="{ transform: `translateY(${pill.top}px)`, height: `${pill.height}px` }" />
         <button v-for="(item, index) in items" :key="item.label" type="button" role="menuitem" :class="{ danger: item.danger }"
           :disabled="item.disabled" @click="choose(index)">{{ item.label }}</button>
       </div>
