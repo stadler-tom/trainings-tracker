@@ -144,12 +144,17 @@ function dropText(x: Session): string {
 // rep records: heaviest weight per rep count (information only, no records in the sense of the app)
 const reps = computed(() => (current.value ? repRecords(current.value) : []));
 
-// relative strength: e1RM per kg body weight, in the chosen range
-const relative = computed(() => (current.value ? relativeStrength(current.value, props.data.body) : []).filter((p) => p.date >= from.value));
-const relativeLine = computed(() => relative.value.map((p) => ({
-  date: p.date, value: p.ratio,
-  info: [`${p.ratio.toFixed(2).replace('.', ',')} kg e1RM je kg Körpergewicht`, `Körpergewicht ${formatNumber(p.bodyWeight)} kg`],
-})));
+// relative strength: e1RM as a multiple of the body weight ("0,60-faches Körpergewicht"), in the chosen range;
+// the body weight itself is on the body page
+const allRelative = computed(() => (current.value ? relativeStrength(current.value, props.data.body) : []));
+const relative = computed(() => allRelative.value.filter((p) => p.date >= from.value));
+const multiple = (ratio: number) => `${ratio.toFixed(2).replace('.', ',')}-faches Körpergewicht`;
+const relativeLine = computed(() => relative.value.map((p) => ({ date: p.date, value: p.ratio, info: [multiple(p.ratio)] })));
+// tile at the top: the latest value, e.g. "1,26 ×" with "Körpergewicht · 15.12."
+const relativeNow = computed(() => {
+  const last = allRelative.value[allRelative.value.length - 1];
+  return last ? { value: `${last.ratio.toFixed(2).replace('.', ',')} ×`, date: formatIsoDate(last.date) } : null;
+});
 const relativeChange = computed(() => {
   const list = relative.value;
   if (list.length < 2) return null;
@@ -201,6 +206,11 @@ const rows = computed(() => {
         <div class="a-value" v-count="view.e1rm"></div>
         <div v-if="view.belowRecord" class="a-label">{{ view.record }}</div>
         <div v-if="view.test" class="a-label" style="color: var(--a-text); font-weight: 600">{{ view.test }}</div>
+      </div>
+      <div class="a-tile">
+        <div class="a-label">Relative Kraft</div>
+        <div class="a-value" v-count="relativeNow ? relativeNow.value : '–'"></div>
+        <div class="a-label">{{ relativeNow ? `Körpergewicht · Stand ${relativeNow.date}` : 'braucht eine Wiegung höchstens 14 Tage vor oder nach einer Einheit' }}</div>
       </div>
       <div class="a-tile">
         <div class="a-label">{{ view.changeLabel }}</div>
@@ -292,7 +302,7 @@ const rows = computed(() => {
     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
       <section class="a-card" style="flex: 1 1 420px; min-width: 0">
         <div class="a-bar" style="gap: 8px">
-          <h2>Relative Kraft (e1RM je kg Körpergewicht)</h2>
+          <h2>Relative Kraft</h2>
           <strong v-if="relativeChange" :class="relativeChange.cls">{{ relativeChange.text }}</strong>
         </div>
         <LineChart

@@ -61,7 +61,7 @@ button { cursor: pointer; }
 .a-main h2 { margin: 0; font-size: 17px; }
 .a-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .a-card { background: var(--a-surface); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
-.a-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.a-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
 .a-tile { background: var(--a-surface); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
 .a-tile.framed { border: 2px solid var(--a-accent); }
 .a-label { font-size: 13px; color: var(--a-muted); }
