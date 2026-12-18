@@ -10,12 +10,14 @@ import OverviewPage from './OverviewPage.vue';
 import ExercisePage from './ExercisePage.vue';
 import VolumePage from './VolumePage.vue';
 import BodyPage from './BodyPage.vue';
+import PlanPage from './PlanPage.vue';
 import RecapPage from './RecapPage.vue';
 import SetupPage from './SetupPage.vue';
 
-type Page = 'overview' | 'recap' | 'exercise' | 'volume' | 'body';
+type Page = 'overview' | 'plan' | 'recap' | 'exercise' | 'volume' | 'body';
 const PAGES: { id: Page; label: string }[] = [
   { id: 'overview', label: 'Übersicht' },
+  { id: 'plan', label: 'Plan' },
   { id: 'recap', label: 'Recap' },
   { id: 'exercise', label: 'Übung' },
   { id: 'volume', label: 'Volumen' },
@@ -28,7 +30,7 @@ const selectedExercise = ref<string | null>(null);
 
 // The page (and the chosen exercise) is in the address, e.g. #recap or #uebung/E06, so reloading the
 // browser, a bookmark and the back button keep the place. Read after takeSetupLink removed a setup link.
-const SLUGS: Record<Page, string> = { overview: 'uebersicht', recap: 'recap', exercise: 'uebung', volume: 'volumen', body: 'koerper' };
+const SLUGS: Record<Page, string> = { overview: 'uebersicht', plan: 'plan', recap: 'recap', exercise: 'uebung', volume: 'volumen', body: 'koerper' };
 
 function readAddress() {
   const [slug, id] = window.location.hash.slice(1).split('/');
@@ -170,6 +172,7 @@ onMounted(load);
         <p v-if="loading && !data" class="a-muted">Daten werden aus dem Sheet geladen …</p>
         <template v-if="data">
           <OverviewPage v-if="page === 'overview'" :data="data" :stats="stats" @open="openExercise" />
+          <PlanPage v-else-if="page === 'plan'" :data="data" @open="openExercise" />
           <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
           <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />
           <VolumePage v-else-if="page === 'volume'" :data="data" />
