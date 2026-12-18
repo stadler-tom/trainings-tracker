@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
 import { plannedSets } from './recap';
+import ActionMenu from './ActionMenu.vue';
 
 const props = defineProps<{ data: AnalysisData }>();
 const emit = defineEmits<{ open: [id: string] }>();
@@ -13,6 +14,17 @@ const editing = ref(false);
 const notice = ref('');
 function notYet() {
   notice.value = 'Bearbeiten ist in Arbeit und kommt mit Script 1.12.0. Bis dahin änderst du den Plan im Sheet.';
+}
+
+// ⋯ menu of an exercise in edit mode (the actions follow with script 1.12.0)
+function rowMenu(index: number, count: number) {
+  return [
+    { label: 'Übung bearbeiten' },
+    { label: '↑ Nach oben', disabled: index === 0 },
+    { label: '↓ Nach unten', disabled: index === count - 1 },
+    { label: '🔗 Mit nächster als Supersatz', disabled: index === count - 1 },
+    { label: '✕ Aus dem Tag entfernen', danger: true },
+  ];
 }
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -110,6 +122,9 @@ const matrix = computed(() => {
             </td>
             <td class="num a-muted plan-reps">{{ row.reps }}</td>
             <td class="num plan-sets">{{ row.sets ? `${row.sets}×` : '' }}</td>
+            <td v-if="editing" class="plan-menu">
+              <ActionMenu :label="`${row.name}: mehr`" :items="rowMenu(index, day.rows.length)" @select="notYet" />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -159,6 +174,7 @@ h2 { font-size: 18px; }
 .plan-index { width: 22px; }
 .plan-reps { width: 64px; }
 .plan-sets { width: 40px; font-weight: 700; }
+.plan-menu { width: 52px; text-align: right; padding: 4px 0 4px 8px; }
 .plan-tag { margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
   color: var(--a-accent); background: color-mix(in srgb, var(--a-accent) 14%, var(--a-surface)); }
 .plan-tag.muted { color: var(--a-muted); background: var(--a-line); }

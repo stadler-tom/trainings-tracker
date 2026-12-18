@@ -7,7 +7,7 @@ defineProps<{ label: string }>();
 </script>
 
 <template>
-  <div class="a-segments" role="group" :aria-label="label">
+  <div v-glide class="a-segments" role="group" :aria-label="label">
     <button v-for="r in CHART_RANGES" :key="r.id" type="button" :aria-pressed="range === r.id" @click="range = r.id">{{ r.label }}</button>
   </div>
 </template>

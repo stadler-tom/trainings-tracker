@@ -76,7 +76,7 @@ const groups = computed(() => {
   <div class="a-bar">
     <h1>Alle Übungen</h1>
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
-      <div class="a-segments" role="group" aria-label="Trainingstag">
+      <div v-glide class="a-segments" role="group" aria-label="Trainingstag">
         <button v-for="d in ['Alle', ...data.days.map((x) => x.name)]" :key="d" type="button" :aria-pressed="day === d" @click="day = d">{{ d }}</button>
       </div>
       <label class="a-check"><input v-model="onlyStalled" type="checkbox" /> Nur Stagnation</label>

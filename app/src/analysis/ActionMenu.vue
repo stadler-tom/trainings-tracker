@@ -1,0 +1,69 @@
+<script setup lang="ts">
+// ⋯ button with a small menu that grows out of the button (origin aware) and shrinks back into it.
+// Opens downwards, or upwards when there is no room below. Esc or a click outside closes it.
+import { nextTick, onBeforeUnmount, ref } from 'vue';
+
+export interface MenuItem { label: string; danger?: boolean; disabled?: boolean }
+
+const props = defineProps<{ items: MenuItem[]; label: string }>();
+const emit = defineEmits<{ select: [index: number] }>();
+
+const open = ref(false);
+const up = ref(false);
+const root = ref<HTMLElement | null>(null);
+const button = ref<HTMLButtonElement | null>(null);
+const menu = ref<HTMLElement | null>(null);
+
+function outside(event: Event) {
+  if (!root.value?.contains(event.target as Node)) close(false);
+}
+function key(event: KeyboardEvent) {
+  if (event.key === 'Escape') close(true);
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const entries = [...(menu.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+    const at = entries.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'ArrowDown' ? (at + 1) % entries.length : (at - 1 + entries.length) % entries.length;
+    entries[next]?.focus();
+  }
+}
+
+async function toggle() {
+  if (open.value) { close(true); return; }
+  // room below? otherwise open upwards, the origin follows
+  const rect = button.value!.getBoundingClientRect();
+  up.value = window.innerHeight - rect.bottom < 44 * props.items.length + 24 && rect.top > window.innerHeight - rect.bottom;
+  open.value = true;
+  document.addEventListener('click', outside, true);
+  document.addEventListener('keydown', key);
+  await nextTick();
+  menu.value?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+}
+
+function close(focusButton: boolean) {
+  if (!open.value) return;
+  open.value = false;
+  document.removeEventListener('click', outside, true);
+  document.removeEventListener('keydown', key);
+  if (focusButton) button.value?.focus();
+}
+
+function choose(index: number) {
+  close(true);
+  emit('select', index);
+}
+
+onBeforeUnmount(() => close(false));
+</script>
+
+<template>
+  <div ref="root" class="a-menu-root">
+    <button ref="button" type="button" class="a-icon-button a-menu-button" :aria-label="label" :title="label" aria-haspopup="menu" :aria-expanded="open" @click="toggle">⋯</button>
+    <Transition name="a-menu">
+      <div v-if="open" ref="menu" class="a-menu" :class="{ up }" role="menu">
+        <button v-for="(item, index) in items" :key="item.label" type="button" role="menuitem" :class="{ danger: item.danger }"
+          :disabled="item.disabled" @click="choose(index)">{{ item.label }}</button>
+      </div>
+    </Transition>
+  </div>
+</template>

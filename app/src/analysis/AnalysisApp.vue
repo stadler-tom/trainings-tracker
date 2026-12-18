@@ -10,6 +10,7 @@ import OverviewPage from './OverviewPage.vue';
 import ExercisePage from './ExercisePage.vue';
 import VolumePage from './VolumePage.vue';
 import BodyPage from './BodyPage.vue';
+import SkeletonPage from './SkeletonPage.vue';
 import PlanPage from './PlanPage.vue';
 import RecapPage from './RecapPage.vue';
 import SetupPage from './SetupPage.vue';
@@ -169,15 +170,18 @@ onMounted(load);
       <SetupPage v-if="!configured" @connected="connected" />
       <template v-else>
         <p v-if="error" class="a-error" role="alert">{{ error }}</p>
-        <p v-if="loading && !data" class="a-muted">Daten werden aus dem Sheet geladen …</p>
-        <template v-if="data">
-          <OverviewPage v-if="page === 'overview'" :data="data" :stats="stats" @open="openExercise" />
-          <PlanPage v-else-if="page === 'plan'" :data="data" @open="openExercise" />
-          <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
-          <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />
-          <VolumePage v-else-if="page === 'volume'" :data="data" />
-          <BodyPage v-else :data="data" :stats="stats" />
-        </template>
+        <!-- skeleton while the first load runs, then a soft handoff to the page -->
+        <Transition name="a-handoff" mode="out-in">
+          <SkeletonPage v-if="loading && !data" :page="page" />
+          <div v-else-if="data" class="a-page">
+            <OverviewPage v-if="page === 'overview'" :data="data" :stats="stats" @open="openExercise" />
+            <PlanPage v-else-if="page === 'plan'" :data="data" @open="openExercise" />
+            <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
+            <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />
+            <VolumePage v-else-if="page === 'volume'" :data="data" />
+            <BodyPage v-else :data="data" :stats="stats" />
+          </div>
+        </Transition>
       </template>
     </main>
   </div>
