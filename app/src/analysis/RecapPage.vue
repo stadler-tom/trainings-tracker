@@ -71,12 +71,12 @@ const TREND_TEXT = {
       <div class="r-facts">
         <div>
           <div class="a-label">Gewichtstrend ({{ TREND_DAYS / 7 }} Wochen)</div>
-          <div class="r-fact">{{ recomp.slope === null ? '–' : `${signedKg(recomp.slope)}/Woche` }}</div>
+          <div class="r-fact" v-count="recomp.slope === null ? '–' : `${signedKg(recomp.slope)}/Woche`"></div>
           <div class="a-label">Ziel {{ signedKg(recomp.target) }}/Woche</div>
         </div>
         <div>
           <div class="a-label">Kraftindex</div>
-          <div class="r-fact">{{ recomp.strength ? `${signed(recomp.strength.median)} %` : '–' }}</div>
+          <div class="r-fact" v-count="recomp.strength ? `${signed(recomp.strength.median)} %` : '–'"></div>
           <div class="a-label">{{ recomp.strength ? `Median aus ${recomp.strength.count} Übungen` : 'zu wenig Übungen' }}</div>
         </div>
       </div>
@@ -98,17 +98,17 @@ const TREND_TEXT = {
         <div class="r-facts">
           <div>
             <div class="a-label">Woche ab {{ short(body.weight.week.start) }}</div>
-            <div class="r-fact">{{ formatNumber(Math.round(body.weight.week.average * 10) / 10) }} kg</div>
+            <div class="r-fact" v-count="`${formatNumber(Math.round(body.weight.week.average * 10) / 10)} kg`"></div>
             <div class="a-label">{{ body.weight.week.count }} Wiegungen</div>
           </div>
           <div>
             <div class="a-label">2 Wochen davor (ab {{ short(body.weight.compare.start) }})</div>
-            <div class="r-fact">{{ formatNumber(Math.round(body.weight.compare.average * 10) / 10) }} kg</div>
+            <div class="r-fact" v-count="`${formatNumber(Math.round(body.weight.compare.average * 10) / 10)} kg`"></div>
             <div class="a-label">{{ body.weight.compare.count }} Wiegungen</div>
           </div>
           <div>
             <div class="a-label">Veränderung</div>
-            <div class="r-fact" :class="body.weight.status === 'onTrack' ? 'a-good' : 'a-bad'">{{ signedKg(body.weight.change) }}</div>
+            <div class="r-fact" :class="body.weight.status === 'onTrack' ? 'a-good' : 'a-bad'" v-count="signedKg(body.weight.change)"></div>
             <div class="a-label">geplant {{ signedKg(body.weight.expected) }}</div>
           </div>
         </div>
@@ -120,13 +120,12 @@ const TREND_TEXT = {
       <div v-if="body.waist" class="r-facts">
         <div>
           <div class="a-label">Bauchumfang ({{ short(body.waist.date) }})</div>
-          <div class="r-fact">{{ formatNumber(body.waist.latest) }} cm</div>
+          <div class="r-fact" v-count="`${formatNumber(body.waist.latest)} cm`"></div>
         </div>
         <div>
           <div class="a-label">Veränderung (3+ Wochen)</div>
-          <div class="r-fact" :class="body.waist.change === null ? '' : body.waist.change < 0 ? 'a-good' : body.waist.change > 0 ? 'a-bad' : ''">
-            {{ body.waist.change === null ? '–' : signedKg(body.waist.change, 'cm') }}
-          </div>
+          <div class="r-fact" :class="body.waist.change === null ? '' : body.waist.change < 0 ? 'a-good' : body.waist.change > 0 ? 'a-bad' : ''"
+            v-count="body.waist.change === null ? '–' : signedKg(body.waist.change, 'cm')"></div>
         </div>
       </div>
       <p v-else class="a-muted">Noch kein Bauchumfang eingetragen.</p>
@@ -215,12 +214,12 @@ const TREND_TEXT = {
         <div class="r-facts">
           <div>
             <div class="a-label">Abfall je Einheit, letzte 3 Wochen</div>
-            <div class="r-fact">−{{ Math.round(tired.median) }} %</div>
+            <div class="r-fact" v-count="`−${Math.round(tired.median)} %`"></div>
             <div class="a-label">Median über die Übungen</div>
           </div>
           <div v-if="tired.medianEarlier !== null">
             <div class="a-label">3 Wochen davor</div>
-            <div class="r-fact">−{{ Math.round(tired.medianEarlier) }} %</div>
+            <div class="r-fact" v-count="`−${Math.round(tired.medianEarlier)} %`"></div>
             <div class="a-label" :class="tired.median - tired.medianEarlier >= 5 ? 'a-bad' : tired.medianEarlier - tired.median >= 5 ? 'a-good' : ''">
               {{ tired.median - tired.medianEarlier >= 5 ? 'Abfall steigt' : tired.medianEarlier - tired.median >= 5 ? 'Abfall sinkt' : 'etwa gleich' }}
             </div>
@@ -289,8 +288,8 @@ const TREND_TEXT = {
 .r-lines > li { display: flex; align-items: flex-start; gap: 10px; }
 .r-marker { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 800; color: #fff; background: var(--a-muted); }
-.r-lines > li.good .r-marker { background: #16a34a; }
-.r-lines > li.bad .r-marker { background: #dc2626; }
+.r-lines > li.good .r-marker { background: var(--a-good); }
+.r-lines > li.bad .r-marker { background: var(--a-bad); }
 .r-sublist { margin: 2px 0 0; padding-left: 18px; }
 .r-focus { margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 15px; background: color-mix(in srgb, var(--a-accent) 10%, transparent); }
 .r-light-row { display: flex; align-items: center; gap: 14px; }
@@ -302,8 +301,8 @@ const TREND_TEXT = {
 .r-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; }
 .r-fact { font-family: var(--a-display); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .r-advice { margin: 0; font-size: 14px; line-height: 1.5; }
-.r-hint { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; background: #dbeafe; color: #1e40af; }
-.r-ok { margin: 0; font-weight: 600; color: #15803d; }
+.r-hint { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; background: var(--a-info-bg); color: var(--a-info-text); }
+.r-ok { margin: 0; font-weight: 600; color: var(--a-good); }
 .r-divider { border-top: 1px solid var(--a-line); }
 .r-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .r-list li { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }

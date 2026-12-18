@@ -8,6 +8,7 @@ import type { Settings } from '../storage';
 import type { AnalysisData } from './analysis';
 import { EXERCISE_TYPES, exerciseErrors, exerciseInput, formOf, sameForm, scriptTooOld, WEIGHT_TYPES } from './planEdit';
 import HoldButton from './HoldButton.vue';
+import { showToast } from './toast';
 
 const props = defineProps<{ data: AnalysisData; settings: Settings; exercise?: Exercise }>();
 const emit = defineEmits<{ close: []; dirty: [value: boolean]; saved: [data: AnalysisData] }>();
@@ -17,6 +18,8 @@ const form = ref({ ...start });
 const tried = ref(false);
 const message = ref('');
 const busy = ref(false);
+const saveState = ref<'idle' | 'busy' | 'done'>('idle');
+const DONE_MS = 550;
 const confirmRemove = ref<string[] | null>(null);   // days to take it out of, shown before switching off
 
 const plannedOn = computed(() => (props.exercise ? props.data.days.filter((d) => d.exerciseIds.includes(props.exercise!.id)).map((d) => d.name) : []));
@@ -26,16 +29,24 @@ const errors = computed(() => exerciseErrors(form.value, props.data.exercises, p
 const dirty = computed(() => !sameForm(form.value, start));
 const show = (field: keyof typeof errors.value) => (tried.value ? errors.value[field] : '');
 
-async function run(action: () => Promise<AnalysisData>) {
+async function run(action: () => Promise<AnalysisData>, done: string, tick: boolean) {
   const old = scriptTooOld(props.data.apiVersion);
   if (old) { message.value = old; return; }
   busy.value = true;
+  if (tick) saveState.value = 'busy';
   message.value = '';
   try {
-    emit('saved', await action());
+    const data = await action();
+    if (tick) {
+      saveState.value = 'done';
+      await new Promise((resolve) => setTimeout(resolve, DONE_MS));
+    }
+    emit('saved', data);
+    showToast(done);
     emit('close');
   } catch (error) {
     message.value = errorMessage(error);
+    saveState.value = 'idle';
   } finally {
     busy.value = false;
   }
@@ -48,10 +59,11 @@ function save(removeFromDays = false) {
     return;
   }
   confirmRemove.value = null;
-  run(() => saveExercise(props.settings, { ...exerciseInput(form.value, props.exercise?.id), removeFromDays }));
+  run(() => saveExercise(props.settings, { ...exerciseInput(form.value, props.exercise?.id), removeFromDays }),
+    props.exercise ? 'Übung gespeichert' : 'Übung angelegt', true);
 }
 function remove() {
-  if (props.exercise && !busy.value) run(() => deleteExercise(props.settings, props.exercise!.id));
+  if (props.exercise && !busy.value) run(() => deleteExercise(props.settings, props.exercise!.id), 'Übung gelöscht', false);
 }
 </script>
 
@@ -98,7 +110,7 @@ function remove() {
       <span class="a-dialog-buttons">
         <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
         <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
-        <button type="button" class="a-small-button primary" :disabled="busy" @click="save()">{{ busy ? 'Speichert …' : 'Speichern' }}</button>
+        <HoldButton primary :state="saveState" label="Speichern" hint="Gedrückt halten zum Speichern" @confirm="save()" />
       </span>
     </div>
   </div>

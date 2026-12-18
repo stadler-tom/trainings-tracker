@@ -4,6 +4,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import type { AnalysisData } from './analysis';
 import { deleteDay, errorMessage, saveDay } from '../api';
+import { showToast } from './toast';
+import { useRowDrag } from './rowDrag';
 import type { Settings } from '../storage';
 import { moveItem } from '../draft';
 import { byMuscleGroup, dayNameError, NEW_SLOT_SETS, scriptTooOld, SETS_MAX, SETS_MIN, SLOTS_MAX, WEEKDAYS_MAX } from './planEdit';
@@ -32,6 +34,8 @@ const search = ref('');
 const message = ref('');
 const nameTouched = ref(false);
 const busy = ref(false);
+const saveState = ref<'idle' | 'busy' | 'done'>('idle');
+const DONE_MS = 550;   // the green tick stays this long before the window closes
 
 const exercises = computed(() => new Map(props.data.exercises.map((e) => [e.id, e])));
 const nameError = computed(() => dayNameError(name.value, props.data.days.map((d) => d.name), existing?.name));
@@ -102,18 +106,32 @@ function rowAction(index: number, action: number) {
   }
   if (rows.value.length) rows.value[rows.value.length - 1].superset = false;
 }
+// drag and drop: the whole row except its buttons; the ⋯ menu keeps "Nach oben" / "Nach unten" for the keyboard
+const rowList = ref<HTMLElement | null>(null);
+const drag = useRowDrag(rowList, () => rows.value.map((r) => r.id), (index, direction) => {
+  moveItem(rows.value, index, direction);
+  if (rows.value.length) rows.value[rows.value.length - 1].superset = false;
+});
 const inSuperset = (index: number) => rows.value[index].superset || (index > 0 && rows.value[index - 1].superset);
 
-async function run(action: () => Promise<AnalysisData>) {
+async function run(action: () => Promise<AnalysisData>, done: string, tick: boolean) {
   const old = scriptTooOld(props.data.apiVersion);
   if (old) { message.value = old; return; }
   busy.value = true;
+  if (tick) saveState.value = 'busy';
   message.value = '';
   try {
-    emit('saved', await action());
+    const data = await action();
+    if (tick) {
+      saveState.value = 'done';
+      await new Promise((resolve) => setTimeout(resolve, DONE_MS));
+    }
+    emit('saved', data);
+    showToast(done);
     emit('close');
   } catch (error) {
     message.value = errorMessage(error);
+    saveState.value = 'idle';
   } finally {
     busy.value = false;
   }
@@ -126,10 +144,10 @@ function save() {
     name: name.value.trim(),
     weekdays: [...weekdays.value].sort(),
     slots: rows.value.map((r, i) => ({ id: r.id, sets: r.sets, superset: r.superset && i < rows.value.length - 1 })),
-  }));
+  }), existing ? 'Tag gespeichert' : 'Tag angelegt', true);
 }
 function remove() {
-  if (existing && !busy.value) run(() => deleteDay(props.settings, existing.name));
+  if (existing && !busy.value) run(() => deleteDay(props.settings, existing.name), 'Tag gelöscht', false);
 }
 function requestClose() {
   if (dirty.value) message.value = 'Du hast ungespeicherte Änderungen. Zum Verwerfen „Abbrechen“ gedrückt halten.';
@@ -157,7 +175,9 @@ function requestClose() {
     <div class="a-field">
       <span class="a-label">Übungen</span>
       <p v-if="!rows.length" class="a-note">Noch keine Übung. Unten über die Lupe auswählen.</p>
-      <div v-for="(row, index) in rows" :key="row.id" class="day-row" :class="{ superset: inSuperset(index) }">
+      <div ref="rowList" class="day-rows">
+      <div v-for="(row, index) in rows" :key="row.id" class="day-row" :class="{ superset: inSuperset(index) }" :data-row="row.id"
+        @pointerdown="drag.onPointerDown($event, row.id)">
         <span class="a-muted">{{ index + 1 }}</span>
         <div>
           <div class="day-name">{{ exercises.get(row.id)?.name ?? row.id }}</div>
@@ -169,6 +189,7 @@ function requestClose() {
           <button type="button" class="a-icon-button small" :aria-label="`Mehr Sätze: ${exercises.get(row.id)?.name}`" :disabled="row.sets >= SETS_MAX" @click="sets(index, 1)">+</button>
         </div>
         <ActionMenu :label="`${exercises.get(row.id)?.name}: mehr`" :items="rowMenu(index)" @select="rowAction(index, $event)" />
+      </div>
       </div>
       <p v-if="rows.length >= SLOTS_MAX" class="a-note">{{ SLOTS_MAX }} Übungen, mehr passen nicht in ein Tag-Blatt.</p>
       <div v-else class="day-search">
@@ -206,7 +227,7 @@ function requestClose() {
       <span class="a-dialog-buttons">
         <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
         <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
-        <button type="button" class="a-small-button primary" :disabled="busy" @click="save">{{ busy ? 'Speichert …' : existing ? 'Tag speichern' : 'Tag anlegen' }}</button>
+        <HoldButton primary :state="saveState" :label="existing ? 'Tag speichern' : 'Tag anlegen'" hint="Gedrückt halten zum Speichern" @confirm="save" />
       </span>
     </template>
   </PlanDialog>
@@ -216,12 +237,15 @@ function requestClose() {
 .day-weekdays { display: flex; gap: 6px; flex-wrap: wrap; }
 .day-weekdays button { min-width: 44px; min-height: 36px; border-radius: 999px; border: 1px solid var(--a-line2); background: var(--a-surface); font-size: 14px; cursor: pointer; }
 .day-weekdays button[aria-pressed='true'] { background: var(--a-accent); border-color: var(--a-accent); color: var(--a-surface); font-weight: 700; }
-.day-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--a-line); border-radius: 6px; }
+.day-row { cursor: grab; transition: transform 380ms var(--a-spring-bouncy), box-shadow 200ms; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 8px; border-top: 1px solid var(--a-line); border-radius: 6px; }
 .day-row.superset { background: color-mix(in srgb, var(--a-record) 10%, var(--a-surface)); box-shadow: inset 3px 0 0 var(--a-record); }
 .day-name { font-weight: 600; }
 .day-sets { display: flex; align-items: center; gap: 6px; }
 .day-sets strong { min-width: 28px; text-align: center; }
 .day-search { position: relative; margin-top: 8px; }
+.day-row.dragging { position: relative; z-index: 5; cursor: grabbing; transition: box-shadow 200ms; background: var(--a-surface); box-shadow: 0 10px 26px rgb(0 0 0 / 20%); }
+.day-row button { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .day-row { transition: none; } }
 .day-foot-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .day-weekdays button:disabled { opacity: 0.4; cursor: default; }
 .day-search-row { display: flex; align-items: center; gap: 10px; }

@@ -91,16 +91,16 @@ const weeks = computed(() => {
   <h1>Körper</h1>
 
   <div class="a-tiles">
-    <div class="a-tile"><div class="a-label">Wochenschnitt aktuell</div><div class="a-value">{{ tiles.weekAvg }}</div><div class="a-label">{{ tiles.weekCount }}</div></div>
-    <div class="a-tile"><div class="a-label">Trend über 2 Wochen</div><div class="a-value" :class="tiles.trendClass">{{ tiles.trend }}</div><div class="a-label">{{ tiles.trendText }}</div></div>
-    <div class="a-tile"><div class="a-label">Bauchumfang</div><div class="a-value">{{ tiles.waist }}</div><div class="a-label">{{ tiles.waistText }}</div></div>
+    <div class="a-tile"><div class="a-label">Wochenschnitt aktuell</div><div class="a-value" v-count="tiles.weekAvg"></div><div class="a-label">{{ tiles.weekCount }}</div></div>
+    <div class="a-tile"><div class="a-label">Trend über 2 Wochen</div><div class="a-value" :class="tiles.trendClass" v-count="tiles.trend"></div><div class="a-label">{{ tiles.trendText }}</div></div>
+    <div class="a-tile"><div class="a-label">Bauchumfang</div><div class="a-value" v-count="tiles.waist"></div><div class="a-label">{{ tiles.waistText }}</div></div>
     <div class="a-tile">
       <label class="a-label" for="strength">Kraft relativ zum Körpergewicht</label>
       <select id="strength" :value="strength?.exercise.id" style="min-height: 36px; border: 1px solid var(--a-line2); border-radius: 8px; background: var(--a-surface); padding: 0 6px"
         @change="strengthId = ($event.target as HTMLSelectElement).value">
         <option v-for="e in strengthOptions" :key="e.id" :value="e.id">{{ e.name }}</option>
       </select>
-      <div class="a-value">{{ tiles.relNow }}</div>
+      <div class="a-value" v-count="tiles.relNow"></div>
       <div class="a-label">{{ tiles.relStart }}</div>
     </div>
   </div>

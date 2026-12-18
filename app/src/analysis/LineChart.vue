@@ -4,7 +4,8 @@
 // Hovering shows the day nearest to the mouse with a guide line and an info box (info lines of its points).
 // Lines are drawn as monotone curves: smooth, but never above or below the real values between two points.
 // Lines with a name (and the marks with markToggle) get a button to show or hide them.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+// New data draws the lines from left to right; the guide line and the info box glide to the hovered day.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatIsoDate } from '../format';
 
 export interface ChartPoint { date: string; value: number; info?: string[] }   // info: lines of the hover box
@@ -127,19 +128,30 @@ function hoverDays(points: (ChartPoint & { color: string })[], x: (iso: string) 
   return [...byDate.values()].sort((a, b) => a.cx - b.cx);
 }
 
-// the day nearest to the mouse, or null while the mouse is outside the chart
+// a new set of points (other exercise, other range) draws the lines again; resizing or hiding a line does not
+const drawKey = ref(0);
+watch(() => props.lines.map((l) => `${l.points.length}:${l.points[0]?.date}:${l.points[l.points.length - 1]?.date}`).join('|'), () => { drawKey.value++; });
+
+// the day nearest to the mouse, or null while the mouse is outside the chart; the last one stays for the glide
 const hovered = ref<HoverDay | null>(null);
+const shown = ref<HoverDay | null>(null);
 function onMove(event: MouseEvent) {
   const days = chart.value?.days ?? [];
   if (!days.length) return;
   const mx = event.clientX - (event.currentTarget as SVGElement).getBoundingClientRect().left;
+  const first = !hovered.value;
   hovered.value = days.reduce((a, b) => (Math.abs(b.cx - mx) < Math.abs(a.cx - mx) ? b : a));
+  snap.value = first;            // entering the chart: appear in place, then glide from day to day
+  shown.value = hovered.value;
 }
+const snap = ref(true);
+const info = ref<HTMLElement | null>(null);
 // the box sits right of the guide line, or left of it near the right edge
-const boxStyle = computed(() => {
-  const h = hovered.value;
-  if (!h) return {};
-  return h.cx > width.value - 240 ? { right: `${width.value - h.cx + 12}px`, top: '8px' } : { left: `${h.cx + 12}px`, top: '8px' };
+const boxX = computed(() => {
+  const h = shown.value;
+  if (!h) return 0;
+  const w = info.value?.offsetWidth ?? 200;
+  return h.cx > width.value - 240 ? h.cx - w - 12 : h.cx + 12;
 });
 </script>
 
@@ -158,26 +170,31 @@ const boxStyle = computed(() => {
         <text :x="X0 - 8" :y="tick.y + 4" text-anchor="end" font-size="12" fill="var(--a-muted)">{{ tick.label }}</text>
       </g>
       <g v-for="(l, i) in chart.lines" :key="i">
-        <path :d="l.path" fill="none" :stroke="l.color" :stroke-width="l.width" :stroke-opacity="l.opacity" stroke-linejoin="round" stroke-linecap="round" />
-        <circle v-for="(d, k) in l.dots" :key="k" :cx="d.cx" :cy="d.cy" r="3" :fill="l.color" />
+        <path :key="`${drawKey}-${i}`" class="a-draw" pathLength="1" :d="l.path" fill="none" :stroke="l.color" :stroke-width="l.width" :stroke-opacity="l.opacity" stroke-linejoin="round" stroke-linecap="round" />
+        <g :key="`d${drawKey}`" class="a-draw-after">
+          <circle v-for="(d, k) in l.dots" :key="k" :cx="d.cx" :cy="d.cy" r="3" :fill="l.color" />
+        </g>
       </g>
-      <template v-for="m in chart.marks" :key="`${m.date}-${m.cx}-${m.cy}-${m.shape}`">
-        <circle v-if="m.shape === 'circle'" :cx="m.cx" :cy="m.cy" :r="m.r" :fill="m.color" />
-        <circle v-else-if="m.shape === 'ring'" :cx="m.cx" :cy="m.cy" :r="m.r" fill="var(--a-surface)" :stroke="m.color" stroke-width="2" />
-        <rect v-else :x="m.cx - m.r" :y="m.cy - m.r" :width="2 * m.r" :height="2 * m.r" :fill="m.color" />
-      </template>
-      <g v-if="hovered" pointer-events="none">
-        <line :x1="hovered.cx" :x2="hovered.cx" :y1="Y0" :y2="Y1" stroke="var(--a-muted)" stroke-width="1" stroke-dasharray="3 3" />
-        <circle v-for="(d, k) in hovered.dots" :key="k" :cx="hovered.cx" :cy="d.cy" r="6" fill="none" :stroke="d.color" stroke-width="2" />
+      <g :key="`m${drawKey}`" class="a-draw-after">
+        <template v-for="m in chart.marks" :key="`${m.date}-${m.cx}-${m.cy}-${m.shape}`">
+          <circle v-if="m.shape === 'circle'" :cx="m.cx" :cy="m.cy" :r="m.r" :fill="m.color" />
+          <circle v-else-if="m.shape === 'ring'" :cx="m.cx" :cy="m.cy" :r="m.r" fill="var(--a-surface)" :stroke="m.color" stroke-width="2" />
+          <rect v-else :x="m.cx - m.r" :y="m.cy - m.r" :width="2 * m.r" :height="2 * m.r" :fill="m.color" />
+        </template>
+      </g>
+      <g v-if="shown" class="a-cross" :class="{ snap, off: !hovered }" pointer-events="none" :style="{ transform: `translateX(${shown.cx}px)` }">
+        <line x1="0" x2="0" :y1="Y0" :y2="Y1" stroke="var(--a-muted)" stroke-width="1" stroke-dasharray="3 3" />
+        <circle v-for="(d, k) in shown.dots" :key="k" class="a-cross-dot" cx="0" cy="0" r="6" fill="none" :stroke="d.color" stroke-width="2"
+          :style="{ transform: `translateY(${d.cy}px)` }" />
       </g>
       <text :x="X0" y="272" font-size="12" fill="var(--a-muted)">{{ chart.xLabels[0] }}</text>
       <text :x="(X0 + chart.X1) / 2" y="272" text-anchor="middle" font-size="12" fill="var(--a-muted)">{{ chart.xLabels[1] }}</text>
       <text :x="chart.X1" y="272" text-anchor="end" font-size="12" fill="var(--a-muted)">{{ chart.xLabels[2] }}</text>
     </svg>
-    <div v-if="chart && hovered" class="a-chart-info" :style="boxStyle" role="status">
-      <strong>{{ formatIsoDate(hovered.date) }}</strong>
-      <div v-for="line in hovered.lines" :key="line">{{ line }}</div>
+    <div v-if="chart && shown" ref="info" class="a-chart-info" :class="{ snap, off: !hovered }" :style="{ transform: `translateX(${boxX}px)` }" role="status">
+      <strong>{{ formatIsoDate(shown.date) }}</strong>
+      <div v-for="line in shown.lines" :key="line">{{ line }}</div>
     </div>
-    <p v-else-if="!chart" class="a-note" style="min-height: 60px">Keine Daten in diesem Zeitraum.</p>
+    <p v-if="!chart" class="a-note" style="min-height: 60px">Keine Daten in diesem Zeitraum.</p>
   </div>
 </template>

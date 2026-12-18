@@ -178,7 +178,7 @@ const rows = computed(() => {
   <div class="a-bar" style="align-items: flex-end; justify-content: flex-start; gap: 16px">
     <label class="a-field">
       <span class="a-label">Übung</span>
-      <select class="a-select" :value="current?.exercise.id" @change="selected = ($event.target as HTMLSelectElement).value">
+      <select class="a-select a-exercise-title" :value="current?.exercise.id" @change="selected = ($event.target as HTMLSelectElement).value">
         <optgroup v-for="g in groups" :key="g.name" :label="g.name">
           <option v-for="e in g.items" :key="e.id" :value="e.id">{{ e.name }}</option>
         </optgroup>
@@ -198,23 +198,23 @@ const rows = computed(() => {
     <div class="a-tiles">
       <div class="a-tile">
         <div class="a-label">Errechnetes e1RM</div>
-        <div class="a-value">{{ view.e1rm }}</div>
+        <div class="a-value" v-count="view.e1rm"></div>
         <div v-if="view.belowRecord" class="a-label">{{ view.record }}</div>
         <div v-if="view.test" class="a-label" style="color: var(--a-text); font-weight: 600">{{ view.test }}</div>
       </div>
       <div class="a-tile">
         <div class="a-label">{{ view.changeLabel }}</div>
-        <div class="a-value" :class="view.changeClass">{{ view.change }}</div>
+        <div class="a-value" :class="view.changeClass" v-count="view.change"></div>
         <div class="a-label">{{ view.changePct }}</div>
       </div>
       <div class="a-tile">
         <div class="a-label">Letzte Einheit</div>
-        <div class="a-value mid">{{ view.last }}</div>
+        <div class="a-value mid" v-count="view.last"></div>
         <div class="a-label">{{ view.lastDate }}</div>
       </div>
       <div class="a-tile framed">
         <div class="a-label">Nächstes Training</div>
-        <div class="a-value">{{ view.next.kg }}</div>
+        <div class="a-value" v-count="view.next.kg"></div>
         <div class="a-label">{{ view.next.hint }}</div>
       </div>
     </div>

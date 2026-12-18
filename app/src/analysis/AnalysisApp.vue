@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // PC analysis (requirements spec "PC-Auswertung (Subpage)"): read-only, opened from a bookmark.
 // Five pages and a handful of states: a simple switch is enough, no router needed.
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { errorMessage, getAnalysis } from '../api';
 import { loadSettings, parseSetupLink, saveSettings, type Settings } from '../storage';
 import { exerciseStats, type AnalysisData, type ExerciseStats } from './analysis';
-import { loadThemeId, saveThemeId, themeStyle, THEMES } from './themes';
+import { loadMode, loadThemeId, saveMode, saveThemeId, themeStyle, THEMES, type Mode } from './themes';
+import { toastText } from './toast';
+import { withViewTransition } from './viewTransition';
 import OverviewPage from './OverviewPage.vue';
 import ExercisePage from './ExercisePage.vue';
 import VolumePage from './VolumePage.vue';
@@ -57,7 +59,7 @@ watch([page, selectedExercise], ([newPage], [oldPage]) => {
 // a setup link pasted into the open page arrives as an address change too
 function addressChanged() {
   if (parseSetupLink(window.location.href)) { settings.value = takeSetupLink(); load(); }
-  readAddress();
+  withViewTransition(readAddress);
 }
 window.addEventListener('popstate', addressChanged);
 onUnmounted(() => window.removeEventListener('popstate', addressChanged));
@@ -66,6 +68,32 @@ const loadedAt = ref('');
 const loading = ref(false);
 const error = ref('');
 const themeId = ref(loadThemeId());
+const mode = ref<Mode>(loadMode());
+function chooseMode(next: Mode) {
+  mode.value = next;
+  saveMode(next);
+}
+// the page behind the app (overscroll, short pages) takes the background colour too
+watch([themeId, mode], () => {
+  document.documentElement.style.background = themeStyle(THEMES.find((t) => t.id === themeId.value) ?? THEMES[0], mode.value)['--a-bg'];
+}, { immediate: true });
+
+function goTo(next: Page) {
+  if (next !== page.value) withViewTransition(() => { page.value = next; });
+}
+
+// the highlight in the navigation glides to the chosen page
+const navLinks = ref<HTMLElement | null>(null);
+const navPill = ref<{ top: number; height: number } | null>(null);
+function placeNavPill() {
+  const active = navLinks.value?.querySelector<HTMLElement>('[aria-current="page"]');
+  navPill.value = active ? { top: active.offsetTop, height: active.offsetHeight } : null;
+}
+watch(page, () => nextTick(placeNavPill));
+onMounted(() => {
+  nextTick(placeNavPill);
+  document.fonts?.ready.then(placeNavPill);   // the web fonts change the button heights
+});
 
 /**
  * The bookmark carries #api=…&key=…: store it in this browser and remove it from the address bar,
@@ -112,10 +140,20 @@ function chooseTheme(id: string) {
   saveThemeId(id);
 }
 
+// the exercise name that was clicked (overview, plan, recap); it moves up into the title of the exercise page
+let clickedLink: Element | null = null;
+const rememberLink = (event: Event) => { clickedLink = (event.target as Element | null)?.closest?.('.a-link') ?? null; };
+onMounted(() => document.addEventListener('click', rememberLink, true));
+onUnmounted(() => document.removeEventListener('click', rememberLink, true));
+
 function openExercise(id: string) {
-  selectedExercise.value = id;
-  page.value = 'exercise';
-  window.scrollTo(0, 0);
+  const shared = clickedLink;
+  clickedLink = null;
+  withViewTransition(() => {
+    selectedExercise.value = id;
+    page.value = 'exercise';
+    window.scrollTo(0, 0);
+  }, { element: shared, name: 'exercise-title' });
 }
 
 function connected(next: Settings) {
@@ -127,18 +165,21 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="a-root" :style="themeStyle(theme)">
+  <div class="a-root" :class="{ dark: mode === 'dark' }" :style="themeStyle(theme, mode)">
     <nav class="a-nav" aria-label="Bereiche">
       <div class="a-brand">Trainings-Auswertung</div>
       <template v-if="configured">
-        <button
-          v-for="p in PAGES"
-          :key="p.id"
-          type="button"
-          class="a-nav-link"
-          :aria-current="page === p.id ? 'page' : undefined"
-          @click="page = p.id"
-        >{{ p.label }}</button>
+        <div ref="navLinks" class="a-nav-links">
+          <span v-if="navPill" class="a-nav-pill" aria-hidden="true" :style="{ transform: `translateY(${navPill.top}px)`, height: `${navPill.height}px` }"></span>
+          <button
+            v-for="p in PAGES"
+            :key="p.id"
+            type="button"
+            class="a-nav-link"
+            :aria-current="page === p.id ? 'page' : undefined"
+            @click="goTo(p.id)"
+          >{{ p.label }}</button>
+        </div>
         <div class="a-meta">
           <template v-if="loading">Lädt …</template>
           <template v-else-if="data">Stand {{ loadedAt }}<br />{{ trainingTotal }} Trainings im Log</template>
@@ -147,6 +188,10 @@ onMounted(load);
       </template>
       <div class="a-themes">
         <div id="theme-label" class="a-label">Farbschema</div>
+        <div v-glide class="a-segments a-mode" role="group" aria-label="Hell oder dunkel">
+          <button type="button" :aria-pressed="mode === 'light'" @click="chooseMode('light')">Hell</button>
+          <button type="button" :aria-pressed="mode === 'dark'" @click="chooseMode('dark')">Dunkel</button>
+        </div>
         <div role="group" aria-labelledby="theme-label" style="display: flex; flex-direction: column; gap: 4px">
           <button
             v-for="t in THEMES"
@@ -184,5 +229,8 @@ onMounted(load);
         </Transition>
       </template>
     </main>
+    <Transition name="a-toast">
+      <div v-if="toastText" class="a-toast" role="status">✓ {{ toastText }}</div>
+    </Transition>
   </div>
 </template>

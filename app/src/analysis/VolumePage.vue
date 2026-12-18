@@ -65,9 +65,9 @@ function judge(value: number, name: string): 'under' | 'in' | 'over' | 'none' {
   if (!t || t.setsMin === null || t.setsMax === null) return 'none';
   return value < t.setsMin ? 'under' : value > t.setsMax ? 'over' : 'in';
 }
-const BAR_COLOR = { under: '#b45309', in: '#15803d', over: '#1d4ed8', none: 'var(--a-neutral)' };
+const BAR_COLOR = { under: 'var(--a-warn)', in: 'var(--a-good)', over: 'var(--a-info)', none: 'var(--a-neutral)' };
 const CELL = {
-  under: { bg: '#fde68a', fg: '#1f2937' }, in: { bg: '#bbf7d0', fg: '#1f2937' },
+  under: { bg: 'var(--a-heat-under)', fg: 'var(--a-heat-text)' }, in: { bg: 'var(--a-heat-in)', fg: 'var(--a-heat-text)' },
   over: { bg: '#1d4ed8', fg: '#ffffff' }, none: { bg: 'var(--a-line)', fg: 'var(--a-muted)' },
 };
 
@@ -117,16 +117,16 @@ const heat = computed(() => groupNames.value.map((name) => ({
     <div class="a-bar" style="gap: 8px">
       <h2>Arbeitssätze in der Woche</h2>
       <div class="a-legend">
-        <span><span style="width: 18px; height: 10px; background: #dcfce7; border: 1px solid #86efac; display: inline-block"></span>Zielbereich</span>
-        <span><span style="width: 18px; height: 10px; background: #b45309; display: inline-block"></span>unter Ziel</span>
-        <span><span style="width: 18px; height: 10px; background: #15803d; display: inline-block"></span>im Ziel</span>
-        <span><span style="width: 18px; height: 10px; background: #1d4ed8; display: inline-block"></span>über Ziel</span>
+        <span><span style="width: 18px; height: 10px; background: var(--a-band); border: 1px solid var(--a-band-line); display: inline-block"></span>Zielbereich</span>
+        <span><span style="width: 18px; height: 10px; background: var(--a-warn); display: inline-block"></span>unter Ziel</span>
+        <span><span style="width: 18px; height: 10px; background: var(--a-good); display: inline-block"></span>im Ziel</span>
+        <span><span style="width: 18px; height: 10px; background: var(--a-info); display: inline-block"></span>über Ziel</span>
       </div>
     </div>
     <div v-for="b in bars" :key="b.name" :style="{ display: 'grid', gridTemplateColumns: '190px minmax(0, 1fr) 110px', gap: '14px', alignItems: 'center', color: b.muted ? 'var(--a-muted)' : undefined }">
       <div :style="{ fontWeight: b.muted ? 400 : 600 }">{{ b.name }}</div>
       <div style="position: relative; height: 28px; background: var(--a-bg); border-radius: 6px">
-        <div v-if="b.hasTarget" :style="{ position: 'absolute', top: 0, bottom: 0, left: b.bandLeft, width: b.bandWidth, background: '#dcfce7', borderLeft: '1px solid #86efac', borderRight: '1px solid #86efac' }"></div>
+        <div v-if="b.hasTarget" :style="{ position: 'absolute', top: 0, bottom: 0, left: b.bandLeft, width: b.bandWidth, background: 'var(--a-band)', borderLeft: '1px solid var(--a-band-line)', borderRight: '1px solid var(--a-band-line)' }"></div>
         <div :style="{ position: 'absolute', top: '7px', height: '14px', left: 0, width: b.width, background: b.color, borderRadius: '0 4px 4px 0' }"></div>
       </div>
       <div style="text-align: right; font-variant-numeric: tabular-nums"><strong>{{ b.value }}</strong> <span class="a-muted">/ {{ b.target }}</span></div>
@@ -159,8 +159,8 @@ const heat = computed(() => groupNames.value.map((name) => ({
       </table>
     </div>
     <div class="a-legend">
-      <span><span style="width: 14px; height: 14px; border-radius: 4px; background: #fde68a; display: inline-block"></span>unter Ziel</span>
-      <span><span style="width: 14px; height: 14px; border-radius: 4px; background: #bbf7d0; display: inline-block"></span>im Ziel</span>
+      <span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--a-heat-under); display: inline-block"></span>unter Ziel</span>
+      <span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--a-heat-in); display: inline-block"></span>im Ziel</span>
       <span><span style="width: 14px; height: 14px; border-radius: 4px; background: #1d4ed8; display: inline-block"></span>über Ziel</span>
       <span>grau = kein Zielbereich</span>
       <span>D = Deload-Woche</span>

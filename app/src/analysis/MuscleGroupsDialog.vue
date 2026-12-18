@@ -9,6 +9,7 @@ import { groupErrors, groupTarget, scriptTooOld, type GroupRow } from './planEdi
 import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
+import { showToast } from './toast';
 
 const props = defineProps<{ data: AnalysisData; settings: Settings; origin?: { x: number; y: number } }>();
 const emit = defineEmits<{ close: []; saved: [data: AnalysisData] }>();
@@ -20,6 +21,7 @@ const start = JSON.stringify(startRows().map(({ key, ...rest }) => rest));
 const rows = ref<GroupRow[]>(startRows());
 const tried = ref(false);
 const busy = ref(false);
+const saveState = ref<'idle' | 'busy' | 'done'>('idle');
 const message = ref('');
 const table = ref<HTMLElement | null>(null);
 
@@ -52,14 +54,20 @@ async function save() {
   const old = scriptTooOld(props.data.apiVersion);
   if (old) { message.value = old; return; }
   busy.value = true;
+  saveState.value = 'busy';
   message.value = '';
   try {
-    emit('saved', await saveMuscleGroups(props.settings, rows.value.map((r) => ({
+    const data = await saveMuscleGroups(props.settings, rows.value.map((r) => ({
       original: r.original, name: r.name.trim(), setsMin: groupTarget(r.min), setsMax: groupTarget(r.max),
-    }))));
+    })));
+    saveState.value = 'done';
+    await new Promise((resolve) => setTimeout(resolve, 550));
+    emit('saved', data);
+    showToast('Muskelgruppen gespeichert');
     emit('close');
   } catch (error) {
     message.value = errorMessage(error);
+    saveState.value = 'idle';
   } finally {
     busy.value = false;
   }
@@ -103,7 +111,7 @@ function requestClose() {
       <span class="a-dialog-buttons">
         <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
         <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
-        <button type="button" class="a-small-button primary" :disabled="busy" @click="save">{{ busy ? 'Speichert …' : 'Speichern' }}</button>
+        <HoldButton primary :state="saveState" label="Speichern" hint="Gedrückt halten zum Speichern" @confirm="save" />
       </span>
     </template>
   </PlanDialog>

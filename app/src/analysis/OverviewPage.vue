@@ -95,10 +95,10 @@ const staggered = computed(() => {
   </div>
 
   <div class="a-tiles">
-    <div class="a-tile"><div class="a-label">Übungen mit Fortschritt</div><div class="a-value a-good">{{ tiles.up }}</div><div class="a-label">e1RM über 6 Wochen gestiegen</div></div>
-    <div class="a-tile"><div class="a-label">Stagnation</div><div class="a-value" style="color: #b45309">{{ tiles.stalled }}</div><div class="a-label">3 Einheiten in Folge ohne Fortschritt</div></div>
-    <div class="a-tile"><div class="a-label">Rekorde im letzten Monat</div><div class="a-value" style="color: var(--a-record)">{{ tiles.records }}</div><div class="a-label">neue e1RM-Bestwerte</div></div>
-    <div class="a-tile"><div class="a-label">Gewichtssprung fällig</div><div class="a-value">{{ tiles.jump }}</div><div class="a-label">beim nächsten Training</div></div>
+    <div class="a-tile"><div class="a-label">Übungen mit Fortschritt</div><div class="a-value a-good" v-count="tiles.up"></div><div class="a-label">e1RM über 6 Wochen gestiegen</div></div>
+    <div class="a-tile"><div class="a-label">Stagnation</div><div class="a-value" style="color: var(--a-warn)" v-count="tiles.stalled"></div><div class="a-label">3 Einheiten in Folge ohne Fortschritt</div></div>
+    <div class="a-tile"><div class="a-label">Rekorde im letzten Monat</div><div class="a-value" style="color: var(--a-record)" v-count="tiles.records"></div><div class="a-label">neue e1RM-Bestwerte</div></div>
+    <div class="a-tile"><div class="a-label">Gewichtssprung fällig</div><div class="a-value" v-count="tiles.jump"></div><div class="a-label">beim nächsten Training</div></div>
   </div>
 
   <section class="a-card a-scroll" style="padding: 8px 12px 12px">
