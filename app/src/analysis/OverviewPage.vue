@@ -11,7 +11,13 @@ const emit = defineEmits<{ open: [id: string] }>();
 const today = todayIso();
 const SIX_WEEKS_AGO = addDays(today, -42);
 const MONTH_AGO = addDays(today, -30);
-const day = ref('Alle');
+// the chosen day lives in the app (and the address), so it survives a visit to an exercise; a day that no
+// longer exists (renamed or deleted in the plan) falls back to "Alle"
+const chosenDay = defineModel<string>('day', { default: 'Alle' });
+const day = computed({
+  get: () => (chosenDay.value === 'Alle' || props.data.days.some((d) => d.name === chosenDay.value) ? chosenDay.value : 'Alle'),
+  set: (value: string) => { chosenDay.value = value; },
+});
 const onlyStalled = ref(false);
 
 const daysOf = (id: string) => props.data.days.filter((d) => d.exerciseIds.includes(id)).map((d) => d.name);

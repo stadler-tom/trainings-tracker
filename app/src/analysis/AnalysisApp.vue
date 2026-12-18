@@ -30,8 +30,9 @@ const PAGES: { id: Page; label: string }[] = [
 const settings = ref<Settings>(takeSetupLink());
 const page = ref<Page>('overview');
 const selectedExercise = ref<string | null>(null);
+const selectedDay = ref('Alle');   // training day chosen in the overview; kept while visiting other pages
 
-// The page (and the chosen exercise) is in the address, e.g. #recap or #uebung/E06, so reloading the
+// The page (and the chosen exercise or day) is in the address, e.g. #recap, #uebung/E06 or #uebersicht/Push, so reloading the
 // browser, a bookmark and the back button keep the place. Read after takeSetupLink removed a setup link.
 const SLUGS: Record<Page, string> = { overview: 'uebersicht', plan: 'plan', recap: 'recap', exercise: 'uebung', volume: 'volumen', body: 'koerper' };
 
@@ -40,16 +41,18 @@ function readAddress() {
   const found = (Object.keys(SLUGS) as Page[]).find((p) => SLUGS[p] === slug);
   page.value = found ?? 'overview';
   if (found === 'exercise' && id) selectedExercise.value = decodeURIComponent(id);
+  if (page.value === 'overview') selectedDay.value = id ? decodeURIComponent(id) : 'Alle';
 }
 
 function address(): string {
-  const id = page.value === 'exercise' && selectedExercise.value ? `/${encodeURIComponent(selectedExercise.value)}` : '';
+  const id = page.value === 'exercise' && selectedExercise.value ? `/${encodeURIComponent(selectedExercise.value)}`
+    : page.value === 'overview' && selectedDay.value !== 'Alle' ? `/${encodeURIComponent(selectedDay.value)}` : '';
   return `#${SLUGS[page.value]}${id}`;
 }
 
 readAddress();
-// a new page is a new history entry (back button), another exercise on the same page is not
-watch([page, selectedExercise], ([newPage], [oldPage]) => {
+// a new page is a new history entry (back button), another exercise or day on the same page is not
+watch([page, selectedExercise, selectedDay], ([newPage], [oldPage]) => {
   const next = address();
   if (window.location.hash === next) return;
   const url = window.location.pathname + window.location.search + next;
@@ -219,7 +222,7 @@ onMounted(load);
         <Transition name="a-handoff" mode="out-in">
           <SkeletonPage v-if="loading && !data" :page="page" />
           <div v-else-if="data" class="a-page">
-            <OverviewPage v-if="page === 'overview'" :data="data" :stats="stats" @open="openExercise" />
+            <OverviewPage v-if="page === 'overview'" v-model:day="selectedDay" :data="data" :stats="stats" @open="openExercise" />
             <PlanPage v-else-if="page === 'plan'" :data="data" :settings="settings" @open="openExercise" @updated="data = $event" />
             <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
             <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />
