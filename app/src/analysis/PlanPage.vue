@@ -86,7 +86,6 @@ const matrix = computed(() => {
       </button>
     </div>
   </div>
-  <p class="a-note">So steht dein Plan in den Tag-Blättern. Ändern kannst du ihn im Sheet oder beim Training mit „Dauerhaft übernehmen“.</p>
   <p v-if="!hasSets" class="a-note">Satzzahlen gibt es erst mit Script 1.8.0 oder neuer.</p>
 
   <div class="plan-days">
