@@ -1,15 +1,16 @@
 <script setup lang="ts">
-// Window "Übungen verwalten": every exercise with search and filter, edit inline, add new ones. No deleting:
-// an exercise is switched off with "Aktiv", so the log keeps its history.
+// Window "Übungen verwalten": every exercise with search and filter, edit inline, add new ones.
+// Deleting only for exercises without log entries; others are switched off with "Aktiv" and keep their history.
 import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
+import type { Settings } from '../storage';
 import { byMuscleGroup } from './planEdit';
 import ExerciseForm from './ExerciseForm.vue';
 import SearchExpand from './SearchExpand.vue';
 import PlanDialog from './PlanDialog.vue';
 
-const props = defineProps<{ data: AnalysisData; origin?: { x: number; y: number } }>();
-const emit = defineEmits<{ close: [] }>();
+const props = defineProps<{ data: AnalysisData; settings: Settings; origin?: { x: number; y: number } }>();
+const emit = defineEmits<{ close: []; saved: [data: AnalysisData] }>();
 
 type Filter = 'active' | 'inactive' | 'all';
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'active', label: 'Aktive' }, { id: 'inactive', label: 'Inaktive' }, { id: 'all', label: 'Alle' }];
@@ -90,7 +91,7 @@ const show = (n: number) => String(n).replace('.', ',');
     <p v-if="message" class="a-note plan-message" role="status">{{ message }}</p>
 
     <Transition name="a-grow">
-      <ExerciseForm v-if="editing === 'new'" class="ex-new" :data="data" @close="closeForm" @dirty="formDirty = $event" />
+      <ExerciseForm v-if="editing === 'new'" class="ex-new" :data="data" :settings="settings" @close="closeForm" @dirty="formDirty = $event" @saved="emit('saved', $event)" />
     </Transition>
 
     <div class="a-scroll">
@@ -117,14 +118,14 @@ const show = (n: number) => String(n).replace('.', ',');
               </td>
             </tr>
             <tr v-else class="ex-edit-row" :style="delay(0)">
-              <td colspan="6"><ExerciseForm :data="data" :exercise="row.exercise" @close="closeForm" @dirty="formDirty = $event" /></td>
+              <td colspan="6"><ExerciseForm :data="data" :settings="settings" :exercise="row.exercise" @close="closeForm" @dirty="formDirty = $event" @saved="emit('saved', $event)" /></td>
             </tr>
           </template>
           <tr v-if="!rows.length" key="empty"><td colspan="6" class="a-muted">Keine Übung gefunden.</td></tr>
         </TransitionGroup>
       </table>
     </div>
-    <p class="a-note">Löschen gibt es nicht: Eine Übung, die du nicht mehr machst, auf „Aktiv“ aus. So bleibt ihr Verlauf im Log erhalten.</p>
+    <p class="a-note">Löschen geht nur bei Übungen ohne Einträge im Log. Eine Übung, die du nicht mehr machst, auf „Aktiv“ aus. So bleibt ihr Verlauf erhalten.</p>
   </PlanDialog>
 </template>
 

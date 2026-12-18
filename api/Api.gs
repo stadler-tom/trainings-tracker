@@ -13,7 +13,7 @@
  * Error codes are English; the app shows German messages.
  */
 
-const API_VERSION = '1.11.1';   // 1.11.1: clearer hints for the web app URL; 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
+const API_VERSION = '1.12.0';   // 1.12.0: plan editing from the analysis (days, exercises, muscle groups); 1.11.1: clearer hints for the web app URL; 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
 const APP_URL = 'https://stadler-tom.github.io/trainings-tracker/';
 const ANALYSIS_URL = APP_URL + 'auswertung/';
 const KEY_PROPERTY = 'API_KEY';
@@ -71,6 +71,11 @@ function handle_(action, key, payload) {
       case 'getAnalysis': return { ok: true, data: getAnalysis_() };
       case 'saveBody': return withLock_(function () { return saveBody_(payload); });
       case 'updateSettings': return withLock_(function () { return updateSettings_(payload); });   // since 1.9.0
+      case 'saveDay': return withLock_(function () { return saveDay_(payload); });                   // since 1.12.0
+      case 'deleteDay': return withLock_(function () { return deleteDay_(payload); });
+      case 'saveExercise': return withLock_(function () { return saveExercise_(payload); });
+      case 'deleteExercise': return withLock_(function () { return deleteExercise_(payload); });
+      case 'saveMuscleGroups': return withLock_(function () { return saveMuscleGroups_(payload); });
       default: return { ok: false, error: 'unknown_action' };
     }
   } catch (err) {
@@ -634,6 +639,234 @@ function muscleGroupsChanged_(ss) {
     current[String(r[MG.id])] = String(r[MG.name]);
   });
   return missingId || PropertiesService.getScriptProperties().getProperty(MUSCLE_GROUP_NAMES_PROPERTY) !== JSON.stringify(current);
+}
+
+// ===== Plan editing from the analysis (since 1.12.0) ===========================
+// Every action checks its input again (the analysis checks first) and answers with the fresh
+// analysis data. The log is never written: renaming a day tab moves its log rows to the new name
+// through syncDayNames_, exactly as when the tab is renamed by hand.
+const EXERCISE_TYPES = ['Grundübung', 'Isolation', 'Aufwärmen'];
+const WEIGHT_TYPES = ['Gesamt', 'pro Hand', 'pro Seite', 'Zusatzgewicht'];
+const NAME_LIMITS = { day: 50, exercise: 60, muscleGroup: 40 };
+const GROUP_SETS_MAX = 60;
+
+/** Error code for a day name, or '' if it can be used. ownSheet: the day being edited keeps its name. */
+function dayNameProblem_(ss, name, ownSheet) {
+  if (!name) return 'invalid_day_name';
+  if (name.length > NAME_LIMITS.day || /[:\\\/?*\[\]]/.test(name)) return 'invalid_day_name';
+  const lower = name.toLowerCase();
+  const system = Object.keys(SHEET).map(function (key) { return SHEET[key].toLowerCase(); });
+  if (system.indexOf(lower) >= 0) return 'invalid_day_name';
+  const taken = ss.getSheets().some(function (sheet) {
+    return sheet.getName().toLowerCase() === lower && (!ownSheet || sheet.getSheetId() !== ownSheet.getSheetId());
+  });
+  return taken ? 'day_exists' : '';
+}
+
+/**
+ * Creates or changes a day sheet. Payload { oldName (empty for a new day), name, weekdays: [ISO 1–7, at most 2],
+ * slots: [{ id, sets 1–5, superset }] in order, at most 15 }.
+ */
+function saveDay_(p) {
+  const ss = SpreadsheetApp.getActive();
+  syncDayNames_(ss);
+  const name = String(p.name || '').trim();
+  const oldName = String(p.oldName || '').trim();
+  const sheet = oldName ? findDaySheet_(ss, oldName) : null;
+  if (oldName && !sheet) return { ok: false, error: 'unknown_day', detail: oldName };
+  const problem = dayNameProblem_(ss, name, sheet);
+  if (problem) return { ok: false, error: problem, detail: name };
+
+  const weekdays = Array.isArray(p.weekdays) ? p.weekdays : [];
+  if (weekdays.length > 2 || weekdays.some(function (n, i) { return !(n >= 1 && n <= 7 && Math.floor(n) === n) || weekdays.indexOf(n) !== i; })) {
+    return { ok: false, error: 'invalid_weekdays' };
+  }
+  const ctx = loadContext_(ss);
+  const input = Array.isArray(p.slots) ? p.slots : [];
+  if (input.length > SLOT_COUNT) return { ok: false, error: 'too_many_exercises' };
+  const ids = input.map(function (slot) { return String(slot && slot.id || ''); });
+  if (ids.some(function (id, i) { return !ctx.exercises[id] || ids.indexOf(id) !== i; })) return { ok: false, error: 'unknown_exercise' };
+  if (input.some(function (slot) { return !(slot.sets >= SET_LIMITS.min && slot.sets <= SET_LIMITS.max && Math.floor(slot.sets) === slot.sets); })) {
+    return { ok: false, error: 'invalid_sets' };
+  }
+  const slots = input.map(function (slot, i) {
+    return { id: ids[i], name: ctx.exercises[ids[i]].name, sets: slot.sets, superset: i < input.length - 1 && slot.superset === true };
+  });
+
+  if (!sheet) {
+    const days = daySheets_(ss);
+    const created = days.length ? ss.insertSheet(name, days[days.length - 1].getIndex()) : ss.insertSheet(name);
+    buildDaySheet_(ss, created, slots, weekdays, ctx);
+  } else {
+    if (sheet.getName() !== name) sheet.setName(name);
+    if (!hasSupersetColumn_(sheet)) buildDaySheet_(ss, sheet, slots, weekdays, ctx);   // old layout: bring it up to date
+    else {
+      sheet.getRange(DAY_ROW.weekday, 2, 2, 1).setValues([[weekdays[0] ? WEEKDAYS[weekdays[0] - 1] : ''], [weekdays[1] ? WEEKDAYS[weekdays[1] - 1] : '']]);
+      writeDaySlots_(sheet, slots, ctx);
+    }
+  }
+  syncDayNames_(ss);   // a renamed tab: the log rows of the day follow the new name
+  return { ok: true, data: getAnalysis_() };
+}
+
+/** Removes a day sheet. Payload { name }. The trainings in the log keep the day name. */
+function deleteDay_(p) {
+  const ss = SpreadsheetApp.getActive();
+  syncDayNames_(ss);
+  const sheet = findDaySheet_(ss, String(p.name || ''));
+  if (!sheet) return { ok: false, error: 'unknown_day', detail: String(p.name || '') };
+  ss.deleteSheet(sheet);
+  syncDayNames_(ss);
+  return { ok: true, data: getAnalysis_() };
+}
+
+/** Day sheets that have the exercise in their plan: [{ sheet, slots }]. */
+function daysWithExercise_(ss, id, ctx) {
+  return daySheets_(ss).map(function (sheet) { return { sheet: sheet, slots: readDaySlots_(sheet, ctx) }; })
+    .filter(function (day) { return day.slots.some(function (slot) { return slot.id === id; }); });
+}
+
+/** Takes the exercise out of every day sheet; a superset that ended on it ends one slot earlier. */
+function removeFromDays_(ss, id, ctx) {
+  daysWithExercise_(ss, id, ctx).forEach(function (day) {
+    const index = day.slots.map(function (slot) { return slot.id; }).indexOf(id);
+    if (index > 0 && !day.slots[index].superset) day.slots[index - 1].superset = false;
+    day.slots.splice(index, 1);
+    writeDaySlots_(day.sheet, day.slots, ctx);
+  });
+}
+
+/**
+ * Creates or changes an exercise in sheet "Übungen". Payload { id (empty for a new one), name, muscleGroup, type,
+ * repsMin, repsMax, increment, weightType, active, note, barWeight (null = none), removeFromDays }.
+ * A new exercise gets the next free ID (E + number). Switching off an exercise that is still in a day plan
+ * needs removeFromDays: true, else the answer is in_plan with the day names.
+ */
+function saveExercise_(p) {
+  const ss = SpreadsheetApp.getActive();
+  const columns = ensureExerciseColumns_(ss);
+  const sheet = ss.getSheetByName(SHEET.exercises);
+  const rows = sheet.getDataRange().getValues();
+  const id = String(p.id || '');
+  let rowIndex = -1;
+  if (id) {
+    rowIndex = rows.findIndex(function (r, i) { return i > 0 && String(r[EX.id]) === id; });
+    if (rowIndex < 0) return { ok: false, error: 'unknown_exercise', detail: id };
+  }
+
+  const name = String(p.name || '').trim();
+  if (!name || name.length > NAME_LIMITS.exercise) return { ok: false, error: 'invalid_exercise', detail: 'Name' };
+  if (rows.some(function (r, i) { return i > 0 && i !== rowIndex && String(r[EX.name]).trim().toLowerCase() === name.toLowerCase(); })) {
+    return { ok: false, error: 'exercise_exists', detail: name };
+  }
+  const groups = readMuscleGroups_(ss).map(function (g) { return g.name; });
+  if (groups.indexOf(String(p.muscleGroup)) < 0) return { ok: false, error: 'invalid_exercise', detail: 'Muskelgruppe' };
+  if (EXERCISE_TYPES.indexOf(p.type) < 0) return { ok: false, error: 'invalid_exercise', detail: 'Typ' };
+  if (WEIGHT_TYPES.indexOf(p.weightType) < 0) return { ok: false, error: 'invalid_exercise', detail: 'Gewichtsart' };
+  const warmUp = p.type === VALUE.warmUp;
+  const whole = function (n) { return typeof n === 'number' && Math.floor(n) === n && n >= 1 && n <= 50; };
+  if (!warmUp && (!whole(p.repsMin) || !whole(p.repsMax) || p.repsMax < p.repsMin)) return { ok: false, error: 'invalid_exercise', detail: 'Wiederholungen' };
+  if (!(typeof p.increment === 'number' && p.increment > 0 && p.increment <= 50)) return { ok: false, error: 'invalid_exercise', detail: 'Gewichtssprung' };
+  const bar = p.barWeight === null || p.barWeight === undefined || p.barWeight === '' ? '' : p.barWeight;
+  if (bar !== '' && !(typeof bar === 'number' && bar >= 0 && bar <= 100)) return { ok: false, error: 'invalid_exercise', detail: 'Stangengewicht' };
+  const active = p.active !== false;
+
+  const ctx = loadContext_(ss);
+  if (id && !active) {
+    const planned = daysWithExercise_(ss, id, ctx);
+    if (planned.length && p.removeFromDays !== true) {
+      return { ok: false, error: 'in_plan', detail: planned.map(function (d) { return d.sheet.getName(); }).join(', ') };
+    }
+    if (planned.length) removeFromDays_(ss, id, ctx);
+  }
+
+  let newId = id;
+  if (!id) {
+    let highest = 0;
+    rows.forEach(function (r) { const m = /^E(\d+)$/.exec(String(r[EX.id])); if (m) highest = Math.max(highest, Number(m[1])); });
+    newId = 'E' + String(highest + 1).padStart(2, '0');
+  }
+  const old = rowIndex > 0 ? rows[rowIndex] : null;
+  const values = [newId, name, String(p.muscleGroup), p.type,
+    warmUp ? (old ? old[EX.repsMin] : '') : p.repsMin, warmUp ? (old ? old[EX.repsMax] : '') : p.repsMax,
+    p.increment, p.weightType, active ? VALUE.active : 'nein'];
+  const row = rowIndex > 0 ? rowIndex + 1 : sheet.getLastRow() + 1;
+  sheet.getRange(row, 1, 1, values.length).setValues([values]);
+  sheet.getRange(row, columns.note).setValue(String(p.note || '').trim());
+  sheet.getRange(row, columns.barWeight).setValue(bar);
+
+  refreshExerciseList_(ss);
+  // a renamed exercise: the shown name in the day sheets follows (the ID in the hidden column stays)
+  const fresh = loadContext_(ss);
+  daySheets_(ss).forEach(function (day) { writeDaySlots_(day, readDaySlots_(day, fresh), fresh); });
+  return { ok: true, data: getAnalysis_() };
+}
+
+/**
+ * Deletes an exercise from sheet "Übungen" and from every day plan. Payload { id }.
+ * Only for an exercise without trainings in the log (has_log otherwise): the log is never changed.
+ */
+function deleteExercise_(p) {
+  const ss = SpreadsheetApp.getActive();
+  const id = String(p.id || '');
+  const sheet = ss.getSheetByName(SHEET.exercises);
+  const rows = sheet.getDataRange().getValues();
+  const rowIndex = rows.findIndex(function (r, i) { return i > 0 && String(r[EX.id]) === id; });
+  if (!id || rowIndex < 0) return { ok: false, error: 'unknown_exercise', detail: id };
+  const logged = readLog_(ss).filter(function (r) { return String(r[LOG.exerciseId]) === id; }).length;
+  if (logged) return { ok: false, error: 'has_log', detail: String(logged) };
+  removeFromDays_(ss, id, loadContext_(ss));
+  sheet.deleteRow(rowIndex + 1);
+  refreshExerciseList_(ss);
+  return { ok: true, data: getAnalysis_() };
+}
+
+/**
+ * Writes sheet "Muskelgruppen" as a whole. Payload { groups: [{ original (name before, empty for a new group),
+ * name, setsMin, setsMax (null = no target) }] } in the wanted order. A group that is not in the list is deleted,
+ * but only if no exercise uses it (group_in_use otherwise). A renamed group keeps its hidden ID, so
+ * syncMuscleGroups_ renames it in "Übungen" too; the log keeps the group as it was saved.
+ */
+function saveMuscleGroups_(p) {
+  const ss = SpreadsheetApp.getActive();
+  ensureMuscleGroups_(ss);                          // sheet exists, every row has an ID, known names are current
+  const sheet = ss.getSheetByName(SHEET.muscleGroups);
+  const current = muscleGroupValues_(sheet).filter(function (r) { return String(r[MG.name]).trim() !== ''; });
+  const idByName = {};
+  current.forEach(function (r) { idByName[String(r[MG.name])] = String(r[MG.id]); });
+  const input = Array.isArray(p.groups) ? p.groups : [];
+
+  const names = [];
+  const targets = function (n) { return n === null || n === undefined || n === '' || (typeof n === 'number' && Math.floor(n) === n && n >= 0 && n <= GROUP_SETS_MAX); };
+  for (let i = 0; i < input.length; i++) {
+    const g = input[i] || {};
+    const name = String(g.name || '').trim();
+    if (!name || name.length > NAME_LIMITS.muscleGroup) return { ok: false, error: 'invalid_group', detail: name || '(leer)' };
+    if (names.indexOf(name.toLowerCase()) >= 0) return { ok: false, error: 'group_exists', detail: name };
+    names.push(name.toLowerCase());
+    if (g.original && !(String(g.original) in idByName)) return { ok: false, error: 'invalid_group', detail: String(g.original) };
+    if (!targets(g.setsMin) || !targets(g.setsMax)) return { ok: false, error: 'invalid_group', detail: name };
+    if (typeof g.setsMin === 'number' && typeof g.setsMax === 'number' && g.setsMax < g.setsMin) return { ok: false, error: 'invalid_group', detail: name };
+  }
+  const kept = input.map(function (g) { return String(g.original || ''); });
+  const used = {};
+  ss.getSheetByName(SHEET.exercises).getDataRange().getValues().slice(1).forEach(function (r) {
+    if (r[EX.id]) used[String(r[EX.muscleGroup])] = (used[String(r[EX.muscleGroup])] || 0) + 1;
+  });
+  const removed = Object.keys(idByName).filter(function (name) { return kept.indexOf(name) < 0; });
+  const busy = removed.filter(function (name) { return used[name]; });
+  if (busy.length) return { ok: false, error: 'group_in_use', detail: busy.join(', ') };
+
+  const values = input.map(function (g) {
+    const number = function (n) { return typeof n === 'number' ? n : ''; };
+    return [String(g.name).trim(), number(g.setsMin), number(g.setsMax), g.original ? idByName[String(g.original)] : ''];
+  });
+  const oldCount = Math.max(sheet.getLastRow() - 1, 0);
+  if (oldCount) sheet.getRange(2, 1, oldCount, MG_HEADER.length).clearContent();
+  if (values.length) sheet.getRange(2, 1, values.length, MG_HEADER.length).setValues(values);
+  syncMuscleGroups_(ss);                            // new IDs, and renamed groups follow in "Übungen"
+  refreshExerciseList_(ss);
+  return { ok: true, data: getAnalysis_() };
 }
 
 // ===== Helpers =================================================================

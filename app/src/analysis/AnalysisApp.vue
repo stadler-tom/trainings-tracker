@@ -175,7 +175,7 @@ onMounted(load);
           <SkeletonPage v-if="loading && !data" :page="page" />
           <div v-else-if="data" class="a-page">
             <OverviewPage v-if="page === 'overview'" :data="data" :stats="stats" @open="openExercise" />
-            <PlanPage v-else-if="page === 'plan'" :data="data" @open="openExercise" />
+            <PlanPage v-else-if="page === 'plan'" :data="data" :settings="settings" @open="openExercise" @updated="data = $event" />
             <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
             <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />
             <VolumePage v-else-if="page === 'volume'" :data="data" />

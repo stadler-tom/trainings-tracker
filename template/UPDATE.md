@@ -42,6 +42,18 @@ setupApi ergänzt nur, was fehlt. Es ändert nichts im Log und erzeugt keinen ne
 
 In der App **Einstellungen → Verbindung testen**. Die Meldung zeigt jetzt die neue Web-API-Version, und der Hinweis „veraltet“ ist weg.
 
+## Neu in Version 1.12.0
+
+**Plan in der PC-Auswertung bearbeiten.** Auf der Seite **Plan** tippst du oben auf den Stift. Dann kannst du:
+
+- **Trainingstage** anlegen, umbenennen, löschen, Wochentage wählen (höchstens zwei), Übungen hinzufügen, sortieren, Sätze und Supersätze einstellen. Benennst du einen Tag um, wandert der Name auch bei seinen alten Trainings im Log mit, genau wie beim Umbenennen des Reiters von Hand. Löschst du einen Tag, verschwindet nur der Reiter, die Trainings im Log bleiben.
+- **Übungen verwalten:** neue Übungen anlegen (die ID vergibt das Script selbst), alle Spalten bearbeiten, Übungen deaktivieren. Steht eine Übung noch in einem Plan, fragt die Auswertung nach und nimmt sie beim Deaktivieren dort heraus. Löschen geht nur bei Übungen ohne Einträge im Log.
+- **Muskelgruppen verwalten:** umbenennen, Wochensätze Min und Max einstellen, neue anlegen, leere löschen.
+
+Das Log ändert die Auswertung nie, mit einer Ausnahme, die es schon vorher gab: Der Tagesname zieht beim Umbenennen eines Tages mit.
+
+Für dieses Update brauchst du Schritt 2 (Dateien ersetzen) und Schritt 4 (neue Version bereitstellen). Schritt 3 (Einrichten) ist nicht nötig, schadet aber nicht.
+
 ## Neu in Version 1.11.1
 
 Nur Texte: Fragt das Sheet nach der Web-App-Adresse, steht jetzt dabei, dass die URL gemeint ist und nicht die Bereitstellungs-ID. Fügt man die ID ein, sagt die Fehlermeldung genau das. Neu bereitstellen ist nicht nötig.

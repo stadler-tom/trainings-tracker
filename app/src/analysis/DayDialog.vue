@@ -1,17 +1,19 @@
 <script setup lang="ts">
-// Window "Neuer Trainingstag", also used to edit a day (pencil on the day card).
-// Saving needs script 1.12.0; until then it shows a notice and changes nothing.
+// Window "Neuer Trainingstag", also used to edit a day (pencil on the day card). Saves through script 1.12.0;
+// with an older script it shows a notice and changes nothing.
 import { computed, nextTick, ref, watch } from 'vue';
 import type { AnalysisData } from './analysis';
+import { deleteDay, errorMessage, saveDay } from '../api';
+import type { Settings } from '../storage';
 import { moveItem } from '../draft';
-import { byMuscleGroup, dayNameError, NEW_SLOT_SETS, SETS_MAX, SETS_MIN } from './planEdit';
+import { byMuscleGroup, dayNameError, NEW_SLOT_SETS, scriptTooOld, SETS_MAX, SETS_MIN, SLOTS_MAX, WEEKDAYS_MAX } from './planEdit';
 import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
 import SearchExpand from './SearchExpand.vue';
 
-const props = defineProps<{ data: AnalysisData; day?: string; origin?: { x: number; y: number } }>();
-const emit = defineEmits<{ close: [] }>();
+const props = defineProps<{ data: AnalysisData; settings: Settings; day?: string; origin?: { x: number; y: number } }>();
+const emit = defineEmits<{ close: []; saved: [data: AnalysisData] }>();
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const MINUTES_PER_SET = 2.5;
@@ -29,6 +31,7 @@ const rows = ref<Row[]>(startRows());
 const search = ref('');
 const message = ref('');
 const nameTouched = ref(false);
+const busy = ref(false);
 
 const exercises = computed(() => new Map(props.data.exercises.map((e) => [e.id, e])));
 const nameError = computed(() => dayNameError(name.value, props.data.days.map((d) => d.name), existing?.name));
@@ -65,7 +68,8 @@ async function highlight(index: number, scroll = false) {
 watch([search, pickerOpen, () => rows.value.length], () => highlight(0, true));
 
 function toggleWeekday(n: number) {
-  weekdays.value = weekdays.value.includes(n) ? weekdays.value.filter((w) => w !== n) : [...weekdays.value, n];
+  if (weekdays.value.includes(n)) weekdays.value = weekdays.value.filter((w) => w !== n);
+  else if (weekdays.value.length < WEEKDAYS_MAX) weekdays.value = [...weekdays.value, n];
 }
 function add(id: string) {
   rows.value.push({ id, sets: NEW_SLOT_SETS, superset: false });
@@ -100,10 +104,32 @@ function rowAction(index: number, action: number) {
 }
 const inSuperset = (index: number) => rows.value[index].superset || (index > 0 && rows.value[index - 1].superset);
 
+async function run(action: () => Promise<AnalysisData>) {
+  const old = scriptTooOld(props.data.apiVersion);
+  if (old) { message.value = old; return; }
+  busy.value = true;
+  message.value = '';
+  try {
+    emit('saved', await action());
+    emit('close');
+  } catch (error) {
+    message.value = errorMessage(error);
+  } finally {
+    busy.value = false;
+  }
+}
 function save() {
   nameTouched.value = true;
-  if (nameError.value) return;
-  message.value = 'Speichern kommt mit Script 1.12.0. Bis dahin legst du Tage im Sheet an.';
+  if (nameError.value || busy.value) return;
+  run(() => saveDay(props.settings, {
+    oldName: existing?.name ?? '',
+    name: name.value.trim(),
+    weekdays: [...weekdays.value].sort(),
+    slots: rows.value.map((r, i) => ({ id: r.id, sets: r.sets, superset: r.superset && i < rows.value.length - 1 })),
+  }));
+}
+function remove() {
+  if (existing && !busy.value) run(() => deleteDay(props.settings, existing.name));
 }
 function requestClose() {
   if (dirty.value) message.value = 'Du hast ungespeicherte Änderungen. Zum Verwerfen „Abbrechen“ gedrückt halten.';
@@ -122,8 +148,10 @@ function requestClose() {
     <div class="a-field">
       <span class="a-label">Wochentage</span>
       <div class="day-weekdays" role="group" aria-label="Wochentage">
-        <button v-for="(w, i) in WEEKDAYS" :key="w" type="button" :aria-pressed="weekdays.includes(i + 1)" @click="toggleWeekday(i + 1)">{{ w }}</button>
+        <button v-for="(w, i) in WEEKDAYS" :key="w" type="button" :aria-pressed="weekdays.includes(i + 1)"
+          :disabled="!weekdays.includes(i + 1) && weekdays.length >= WEEKDAYS_MAX" @click="toggleWeekday(i + 1)">{{ w }}</button>
       </div>
+      <span class="a-note">Höchstens zwei Tage, so viele Felder hat das Tag-Blatt.</span>
     </div>
 
     <div class="a-field">
@@ -142,7 +170,8 @@ function requestClose() {
         </div>
         <ActionMenu :label="`${exercises.get(row.id)?.name}: mehr`" :items="rowMenu(index)" @select="rowAction(index, $event)" />
       </div>
-      <div class="day-search">
+      <p v-if="rows.length >= SLOTS_MAX" class="a-note">{{ SLOTS_MAX }} Übungen, mehr passen nicht in ein Tag-Blatt.</p>
+      <div v-else class="day-search">
         <div class="day-search-row">
           <SearchExpand v-model="search" v-model:open="pickerOpen" reset-on-blur label="Übung suchen"
             placeholder="Übung wählen oder suchen …" @enter="addActive" @navigate="highlight(active + $event, true)" />
@@ -170,11 +199,14 @@ function requestClose() {
     <p v-if="message" class="a-note plan-message" role="status">{{ message }}</p>
 
     <template #foot>
-      <span class="a-muted">{{ rows.length }} Übungen · {{ workingSets }} Sätze · ca. {{ minutes }} min</span>
+      <span class="day-foot-left">
+        <HoldButton v-if="existing" label="Tag löschen" hint="Gedrückt halten, um den Reiter zu löschen. Die Trainings im Log bleiben." @confirm="remove" />
+        <span class="a-muted">{{ rows.length }} Übungen · {{ workingSets }} Sätze · ca. {{ minutes }} min</span>
+      </span>
       <span class="a-dialog-buttons">
         <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
         <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
-        <button type="button" class="a-small-button primary" @click="save">{{ existing ? 'Tag speichern' : 'Tag anlegen' }}</button>
+        <button type="button" class="a-small-button primary" :disabled="busy" @click="save">{{ busy ? 'Speichert …' : existing ? 'Tag speichern' : 'Tag anlegen' }}</button>
       </span>
     </template>
   </PlanDialog>
@@ -190,6 +222,8 @@ function requestClose() {
 .day-sets { display: flex; align-items: center; gap: 6px; }
 .day-sets strong { min-width: 28px; text-align: center; }
 .day-search { position: relative; margin-top: 8px; }
+.day-foot-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.day-weekdays button:disabled { opacity: 0.4; cursor: default; }
 .day-search-row { display: flex; align-items: center; gap: 10px; }
 .day-search-hint { font-size: 14px; pointer-events: none; }
 .day-picker { position: relative; margin-top: 6px; max-height: 300px; overflow-y: auto; padding: 4px 6px 6px; border: 1px solid var(--a-line2); border-radius: 10px;

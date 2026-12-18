@@ -147,6 +147,18 @@ const MESSAGES: Record<string, string> = {
   missing_client_id: 'Die App hat eine unvollständige Anfrage gesendet. Bitte die Seite neu laden.',
   unknown_action: 'Das Script im Sheet ist zu alt für diese App. Bitte das Script aktualisieren.',
   server_error: 'Im Script des Sheets ist ein Fehler aufgetreten',
+  // plan editing in the analysis (API 1.12.0+)
+  invalid_day_name: 'Dieser Name geht für einen Trainingstag nicht',
+  day_exists: 'Einen Trainingstag mit diesem Namen gibt es schon',
+  invalid_weekdays: 'Höchstens zwei verschiedene Wochentage.',
+  invalid_sets: 'Jede Übung hat 1 bis 5 Sätze.',
+  invalid_exercise: 'Ein Feld der Übung ist ungültig',
+  exercise_exists: 'Eine Übung mit diesem Namen gibt es schon',
+  in_plan: 'Die Übung steht noch im Plan',
+  has_log: 'Die Übung hat Einträge im Log und kann nicht gelöscht werden. Sätze im Log',
+  invalid_group: 'Eine Muskelgruppe ist ungültig',
+  group_exists: 'Diese Muskelgruppe gibt es doppelt',
+  group_in_use: 'Diese Muskelgruppen haben noch Übungen und können nicht gelöscht werden',
 };
 
 /** German message for an error, for display in the app. */
@@ -265,3 +277,33 @@ export const updateSettings = (settings: Settings, values: Record<string, number
 
 /** Everything the PC analysis needs, read-only (API 1.7.0+). */
 export const getAnalysis = (settings: Settings) => call<AnalysisData>(settings, 'getAnalysis');
+
+// Plan editing in the analysis (API 1.12.0+); every action answers with fresh analysis data.
+export interface DayInput {
+  oldName: string;                               // '' for a new day
+  name: string;
+  weekdays: number[];                            // ISO 1–7, at most 2
+  slots: { id: string; sets: number; superset: boolean }[];
+}
+export interface ExerciseInput {
+  id: string;                                    // '' for a new exercise
+  name: string;
+  muscleGroup: string;
+  type: string;
+  weightType: string;
+  repsMin: number | null;                        // null for warm-up
+  repsMax: number | null;
+  increment: number;
+  barWeight: number | null;
+  note: string;
+  active: boolean;
+  removeFromDays?: boolean;                      // switching off a planned exercise also takes it out of the days
+}
+export interface MuscleGroupInput { original: string; name: string; setsMin: number | null; setsMax: number | null }
+
+export const saveDay = (settings: Settings, day: DayInput) => call<AnalysisData>(settings, 'saveDay', day);
+export const deleteDay = (settings: Settings, name: string) => call<AnalysisData>(settings, 'deleteDay', { name });
+export const saveExercise = (settings: Settings, exercise: ExerciseInput) => call<AnalysisData>(settings, 'saveExercise', exercise);
+export const deleteExercise = (settings: Settings, id: string) => call<AnalysisData>(settings, 'deleteExercise', { id });
+export const saveMuscleGroups = (settings: Settings, groups: MuscleGroupInput[]) =>
+  call<AnalysisData>(settings, 'saveMuscleGroups', { groups });

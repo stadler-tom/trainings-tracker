@@ -6,9 +6,11 @@ Das Sheet ist die einzige Quelle der Wahrheit: Übungen, Plan, Einstellungen und
 
 Drei Regeln vorweg, dann kann eigentlich nichts schiefgehen:
 
-1. **Übungen nie löschen.** Setz sie auf **Aktiv: nein**. Sonst verlieren alte Einträge im Log ihre Übung.
+1. **Übungen nie von Hand löschen.** Setz sie auf **Aktiv: nein**. Sonst verlieren alte Einträge im Log ihre Übung. (Die Auswertung löscht nur Übungen ohne Einträge im Log.)
 2. **IDs nie ändern.** Über die ID hängen Verlauf, Tag-Blätter und Auswertung an einer Übung. Namen darfst du jederzeit ändern.
 3. **Trainings speicherst du nur über die App.** Im Sheet korrigierst du höchstens Tippfehler (siehe [Log](#log)).
+
+**Bequemer am PC:** Ab Script 1.12.0 geht fast alles hier auch in der PC-Auswertung auf der Seite **Plan** (Stift oben rechts): Trainingstage anlegen und bearbeiten, Übungen anlegen und bearbeiten, Muskelgruppen mit Min und Max. Die Auswertung schreibt dabei genau in die Blätter, die hier beschrieben sind, und vergibt IDs selbst.
 
 Änderungen am Sheet sieht die App beim nächsten Öffnen. Läuft sie noch im Hintergrund: in der App-Übersicht nach oben wischen und neu öffnen.
 

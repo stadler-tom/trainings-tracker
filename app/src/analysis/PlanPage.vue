@@ -1,19 +1,22 @@
 <script setup lang="ts">
 // The training plan as set in the day sheets: one card per day, and the planned weekly sets per muscle group.
-// Read only, the plan is changed in the sheet.
+// In edit mode the windows change days, exercises and muscle groups in the sheet (script 1.12.0).
 import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
 import { plannedSets } from './recap';
 import DayDialog from './DayDialog.vue';
 import ExercisesDialog from './ExercisesDialog.vue';
+import MuscleGroupsDialog from './MuscleGroupsDialog.vue';
+import type { Settings } from '../storage';
 
-const props = defineProps<{ data: AnalysisData }>();
-const emit = defineEmits<{ open: [id: string] }>();
+const props = defineProps<{ data: AnalysisData; settings: Settings }>();
+const emit = defineEmits<{ open: [id: string]; updated: [data: AnalysisData] }>();
 
-// edit mode: buttons for the windows; saving from them needs script 1.12.0
+// edit mode: buttons for the windows
 const editing = ref(false);
 const dayDialog = ref<{ day?: string } | null>(null);   // open with day: edit that day, without: new day
 const exercisesOpen = ref(false);
+const groupsOpen = ref(false);
 // the windows grow out of the button that opened them and shrink back into it
 const origin = ref<{ x: number; y: number } | undefined>();
 function from(event: MouseEvent) {
@@ -79,6 +82,7 @@ const matrix = computed(() => {
       <template v-if="editing">
         <button type="button" class="a-small-button" @click="from($event); dayDialog = {}">+ Neuer Trainingstag</button>
         <button type="button" class="a-small-button" @click="from($event); exercisesOpen = true">Übungen verwalten</button>
+        <button type="button" class="a-small-button" @click="from($event); groupsOpen = true">Muskelgruppen verwalten</button>
         <button type="button" class="a-small-button primary" @click="editing = false">Bearbeiten beenden</button>
       </template>
       <button v-else type="button" class="a-icon-button" aria-label="Plan bearbeiten" title="Plan bearbeiten" @click="editing = true">
@@ -145,10 +149,13 @@ const matrix = computed(() => {
     <p class="a-note">Ziel aus dem Blatt Muskelgruppen. Aufwärmen zählt nicht. Jeder Tag zählt einmal pro Woche.</p>
   </section>
   <Transition name="a-pop">
-    <DayDialog v-if="dayDialog" :data="data" :day="dayDialog.day" :origin="origin" @close="dayDialog = null" />
+    <DayDialog v-if="dayDialog" :data="data" :settings="settings" :day="dayDialog.day" :origin="origin" @close="dayDialog = null" @saved="emit('updated', $event)" />
   </Transition>
   <Transition name="a-pop">
-    <ExercisesDialog v-if="exercisesOpen" :data="data" :origin="origin" @close="exercisesOpen = false" />
+    <ExercisesDialog v-if="exercisesOpen" :data="data" :settings="settings" :origin="origin" @close="exercisesOpen = false" @saved="emit('updated', $event)" />
+  </Transition>
+  <Transition name="a-pop">
+    <MuscleGroupsDialog v-if="groupsOpen" :data="data" :settings="settings" :origin="origin" @close="groupsOpen = false" @saved="emit('updated', $event)" />
   </Transition>
 </template>
 

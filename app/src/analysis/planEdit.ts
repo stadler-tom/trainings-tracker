@@ -1,11 +1,22 @@
 // Checks and helpers for editing the plan in the analysis (day dialog and exercise form).
-import type { Exercise } from '../api';
+import { isOlderVersion, type Exercise, type ExerciseInput } from '../api';
 
 /** Sheets the script uses itself; a training day cannot take one of these names. */
 const SYSTEM_SHEETS = ['Übungen', 'Log', 'Körper', 'Hilfe', '_lists', 'Einstellungen', 'Muskelgruppen'];
 export const SETS_MIN = 1;
 export const SETS_MAX = 5;
 export const NEW_SLOT_SETS = 3;
+export const SLOTS_MAX = 15;          // rows of a day sheet
+export const WEEKDAYS_MAX = 2;        // weekday fields of a day sheet
+export const GROUP_SETS_MAX = 60;
+
+/** Saving from the analysis needs script 1.12.0; the text to show when the sheet runs an older one, else ''. */
+export const PLAN_API_VERSION = '1.12.0';
+export function scriptTooOld(apiVersion: string): string {
+  return isOlderVersion(apiVersion || '0.0.0', PLAN_API_VERSION)
+    ? `Speichern braucht Script ${PLAN_API_VERSION} im Sheet (jetzt ${apiVersion || 'älter'}). Bitte das Script aktualisieren, siehe UPDATE.md.`
+    : '';
+}
 
 /** Error text for a day name, or '' when it is fine. ownName: the day being edited keeps its name. */
 export function dayNameError(name: string, existing: string[], ownName?: string): string {
@@ -88,3 +99,41 @@ export function byMuscleGroup<T extends { muscleGroup: string }>(items: T[]): [s
   }
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'de'));
 }
+
+/** The form as the web API wants it (numbers parsed, warm-up without reps). */
+export function exerciseInput(form: ExerciseForm, id = ''): ExerciseInput {
+  const warmUp = form.type === 'Aufwärmen';
+  return {
+    id,
+    name: form.name.trim(),
+    muscleGroup: form.muscleGroup,
+    type: form.type,
+    weightType: form.weightType,
+    repsMin: warmUp ? null : number(form.repsMin),
+    repsMax: warmUp ? null : number(form.repsMax),
+    increment: number(form.increment),
+    barWeight: form.barWeight.trim() ? number(form.barWeight) : null,
+    note: form.note.trim(),
+    active: form.active,
+  };
+}
+
+export interface GroupRow { key: string; original: string; name: string; min: string; max: string }
+
+/** Errors per muscle group row (by key): name missing or twice, targets not 0–60 or max below min. */
+export function groupErrors(rows: GroupRow[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const target = (text: string) => (text.trim() === '' ? null : number(text));
+  const ok = (n: number | null) => n === null || (Number.isInteger(n) && n >= 0 && n <= GROUP_SETS_MAX);
+  rows.forEach((row) => {
+    const name = row.name.trim();
+    const min = target(row.min), max = target(row.max);
+    if (!name) errors[row.key] = 'Name fehlt.';
+    else if (name.length > 40) errors[row.key] = 'Höchstens 40 Zeichen.';
+    else if (rows.some((other) => other.key !== row.key && other.name.trim().toLowerCase() === name.toLowerCase())) errors[row.key] = 'Gibt es doppelt.';
+    else if (!ok(min) || !ok(max)) errors[row.key] = `Min und Max: ganze Zahl 0 bis ${GROUP_SETS_MAX} oder leer.`;
+    else if (min !== null && max !== null && max < min) errors[row.key] = 'Max ist kleiner als Min.';
+  });
+  return errors;
+}
+export const groupTarget = (text: string): number | null => (text.trim() === '' ? null : number(text));

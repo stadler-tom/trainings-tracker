@@ -1,27 +1,57 @@
 <script setup lang="ts">
-// All columns of sheet "Übungen" for one exercise; empty for a new one. Saving needs script 1.12.0.
+// All columns of sheet "Übungen" for one exercise; empty for a new one. Saves through script 1.12.0.
+// Switching off an exercise that is still planned asks first and then takes it out of those days.
+// Deleting is only offered for an exercise without entries in the log; the log is never changed.
 import { computed, ref } from 'vue';
-import type { Exercise } from '../api';
+import { deleteExercise, errorMessage, saveExercise, type Exercise } from '../api';
+import type { Settings } from '../storage';
 import type { AnalysisData } from './analysis';
-import { EXERCISE_TYPES, exerciseErrors, formOf, sameForm, WEIGHT_TYPES } from './planEdit';
+import { EXERCISE_TYPES, exerciseErrors, exerciseInput, formOf, sameForm, scriptTooOld, WEIGHT_TYPES } from './planEdit';
 import HoldButton from './HoldButton.vue';
 
-const props = defineProps<{ data: AnalysisData; exercise?: Exercise }>();
-const emit = defineEmits<{ close: []; dirty: [value: boolean] }>();
+const props = defineProps<{ data: AnalysisData; settings: Settings; exercise?: Exercise }>();
+const emit = defineEmits<{ close: []; dirty: [value: boolean]; saved: [data: AnalysisData] }>();
 
 const start = formOf(props.exercise, props.data.muscleGroups[0]?.name ?? '');
 const form = ref({ ...start });
 const tried = ref(false);
 const message = ref('');
+const busy = ref(false);
+const confirmRemove = ref<string[] | null>(null);   // days to take it out of, shown before switching off
+
+const plannedOn = computed(() => (props.exercise ? props.data.days.filter((d) => d.exerciseIds.includes(props.exercise!.id)).map((d) => d.name) : []));
+const loggedSets = computed(() => (props.exercise ? props.data.log.filter((r) => r[2] === props.exercise!.id).length : 0));
 
 const errors = computed(() => exerciseErrors(form.value, props.data.exercises, props.exercise?.id));
 const dirty = computed(() => !sameForm(form.value, start));
 const show = (field: keyof typeof errors.value) => (tried.value ? errors.value[field] : '');
 
-function save() {
+async function run(action: () => Promise<AnalysisData>) {
+  const old = scriptTooOld(props.data.apiVersion);
+  if (old) { message.value = old; return; }
+  busy.value = true;
+  message.value = '';
+  try {
+    emit('saved', await action());
+    emit('close');
+  } catch (error) {
+    message.value = errorMessage(error);
+  } finally {
+    busy.value = false;
+  }
+}
+function save(removeFromDays = false) {
   tried.value = true;
-  if (Object.keys(errors.value).length) return;
-  message.value = 'Speichern kommt mit Script 1.12.0. Bis dahin änderst du Übungen im Blatt „Übungen“.';
+  if (Object.keys(errors.value).length || busy.value) return;
+  if (!removeFromDays && props.exercise?.active && !form.value.active && plannedOn.value.length) {
+    confirmRemove.value = plannedOn.value;
+    return;
+  }
+  confirmRemove.value = null;
+  run(() => saveExercise(props.settings, { ...exerciseInput(form.value, props.exercise?.id), removeFromDays }));
+}
+function remove() {
+  if (props.exercise && !busy.value) run(() => deleteExercise(props.settings, props.exercise!.id));
 }
 </script>
 
@@ -50,11 +80,26 @@ function save() {
       <label class="a-check"><input v-model="form.active" type="checkbox" /> Aktiv (in Auswahllisten)</label>
     </div>
     <p v-if="form.type === 'Aufwärmen'" class="a-note">Aufwärmen hat kein Steigerungsziel und zählt nicht bei Wochensätzen.</p>
+    <div v-if="confirmRemove" class="plan-message ex-confirm" role="alert">
+      <span><strong>{{ form.name }}</strong> steht noch in {{ confirmRemove.join(', ') }}. Beim Deaktivieren wird sie dort entfernt.</span>
+      <span class="a-dialog-buttons">
+        <button type="button" class="a-small-button" @click="confirmRemove = null">Zurück</button>
+        <button type="button" class="a-small-button primary" :disabled="busy" @click="save(true)">Deaktivieren und entfernen</button>
+      </span>
+    </div>
     <p v-if="message" class="a-note plan-message" role="status">{{ message }}</p>
-    <div class="a-dialog-buttons end">
-      <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
-      <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
-      <button type="button" class="a-small-button primary" @click="save">Speichern</button>
+    <div class="ex-foot">
+      <span class="ex-foot-left">
+        <template v-if="exercise">
+          <HoldButton v-if="!loggedSets" label="Übung löschen" hint="Gedrückt halten, um die Übung zu löschen. Sie wird auch aus allen Tagen genommen." @confirm="remove" />
+          <span v-else class="a-note">{{ loggedSets }} Sätze im Log: nicht löschbar. Deaktivieren behält den Verlauf.</span>
+        </template>
+      </span>
+      <span class="a-dialog-buttons">
+        <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
+        <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
+        <button type="button" class="a-small-button primary" :disabled="busy" @click="save()">{{ busy ? 'Speichert …' : 'Speichern' }}</button>
+      </span>
     </div>
   </div>
 </template>
@@ -62,6 +107,9 @@ function save() {
 <style scoped>
 .ex-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--a-bg); }
 .ex-title { font-weight: 700; }
+.ex-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ex-foot-left { display: flex; align-items: center; gap: 10px; }
+.ex-confirm { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ex-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; align-items: start; }
 .wide2 { grid-column: span 2; }
 .wide3 { grid-column: span 3; }
