@@ -8,6 +8,8 @@ import BodyView from './views/BodyView.vue';
 import PullToRefresh from './views/PullToRefresh.vue';
 import HintBar from './views/HintBar.vue';
 import ProgressionDialog from './views/ProgressionDialog.vue';
+import QuoteOverlay from './views/QuoteOverlay.vue';
+import { randomQuote, type Quote } from './quotes';
 import { errorMessage, getState, isOlderVersion, type State } from './api';
 import { loadDraft, newDraft, removeDraft, saveDraft, type Draft } from './draft';
 import { todayIso } from './format';
@@ -73,6 +75,8 @@ function progressionDone() {
   progressionAsked.value = true;
 }
 
+const quote = ref<Quote | undefined>();
+
 function openDay(day: string) {
   const running = draft.value;
   if (running?.touched && running.day !== day &&
@@ -83,6 +87,7 @@ function openDay(day: string) {
     draft.value = state.value
       ? newDraft(state.value, day)
       : newDraftPlaceholder(day);
+    quote.value = randomQuote();   // only for a fresh start, not when continuing a running training
   }
   screen.value = 'training';
 }
@@ -189,5 +194,6 @@ onMounted(() => {
     @state-updated="applyState"
     @done="progressionDone"
   />
+  <QuoteOverlay v-if="quote && screen === 'training'" :quote="quote" @close="quote = undefined" />
   <HintBar />
 </template>
