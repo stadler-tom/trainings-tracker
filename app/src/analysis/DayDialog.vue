@@ -8,7 +8,7 @@ import { showToast } from './toast';
 import { useRowDrag } from './rowDrag';
 import type { Settings } from '../storage';
 import { moveItem } from '../draft';
-import { byMuscleGroup, dayNameError, NEW_SLOT_SETS, scriptTooOld, SETS_MAX, SETS_MIN, SLOTS_MAX, WEEKDAYS_MAX } from './planEdit';
+import { byMuscleGroup, dayNameError, planMinutes, NEW_SLOT_SETS, scriptTooOld, SETS_MAX, SETS_MIN, SLOTS_MAX, WEEKDAYS_MAX } from './planEdit';
 import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
@@ -18,8 +18,6 @@ const props = defineProps<{ data: AnalysisData; settings: Settings; day?: string
 const emit = defineEmits<{ close: []; saved: [data: AnalysisData] }>();
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const MINUTES_PER_SET = 2.5;
-const MINUTES_EXTRA = 10;
 
 interface Row { id: string; sets: number; superset: boolean }
 const existing = props.day ? props.data.days.find((d) => d.name === props.day) : undefined;
@@ -42,7 +40,7 @@ const nameError = computed(() => dayNameError(name.value, props.data.days.map((d
 const dirty = computed(() => name.value !== start.name || JSON.stringify([...weekdays.value].sort()) !== JSON.stringify(start.weekdays)
   || JSON.stringify(rows.value) !== JSON.stringify(start.rows));
 const workingSets = computed(() => rows.value.filter((r) => exercises.value.get(r.id)?.type !== 'Aufwärmen').reduce((s, r) => s + r.sets, 0));
-const minutes = computed(() => Math.round(rows.value.reduce((s, r) => s + r.sets, 0) * MINUTES_PER_SET + MINUTES_EXTRA));
+const minutes = computed(() => planMinutes(rows.value.reduce((s, r) => s + r.sets, 0)));
 
 // exercise picker: the unrolled search shows a dropdown with all active exercises that are not in the day yet,
 // grouped by muscle group; typing filters by name or muscle group
@@ -248,6 +246,7 @@ function requestClose() {
 @media (prefers-reduced-motion: reduce) { .day-row { transition: none; } }
 .day-foot-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .day-weekdays button:disabled { opacity: 0.4; cursor: default; }
+.day-weekdays button:not(:disabled):not([aria-pressed='true']):hover { border-color: var(--a-muted); background: color-mix(in srgb, var(--a-text) 5%, var(--a-surface)); }
 .day-search-row { display: flex; align-items: center; gap: 10px; }
 .day-search-hint { font-size: 14px; pointer-events: none; }
 .day-picker { position: relative; margin-top: 6px; max-height: 300px; overflow-y: auto; padding: 4px 6px 6px; border: 1px solid var(--a-line2); border-radius: 10px;
@@ -260,5 +259,8 @@ function requestClose() {
 .day-picker-pill { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 8px; background: var(--a-line); pointer-events: none;
   transition: transform 340ms var(--a-spring-bouncy) 40ms, height 340ms var(--a-spring) 40ms; }
 .day-picker-empty { padding: 8px 10px; }
+/* the list opens once the search field has rolled out (640 ms) and a short pause */
+.day-picker.a-grow-enter-active { transition-delay: 720ms; }
+@media (prefers-reduced-motion: reduce) { .day-picker.a-grow-enter-active { transition-delay: 0s; } }
 @media (prefers-reduced-motion: reduce) { .day-picker-pill { transition: none; } }
 </style>

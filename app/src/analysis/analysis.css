@@ -36,7 +36,6 @@ button { cursor: pointer; }
 .a-toast-leave-active { transition: transform 300ms ease-in, opacity 300ms ease-in; }
 .a-toast-enter-from, .a-toast-leave-to { transform: translate(-50%, 90px); opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .a-nav-pill, .a-toast-enter-active, .a-toast-leave-active { transition: none; } }
-.a-nav-link:hover { text-decoration: underline; }
 .a-meta { margin-top: 24px; padding: 12px; font-size: 13px; color: var(--a-muted); line-height: 1.5; }
 .a-small-button { margin: 0 12px; min-height: 40px; border: 1px solid var(--a-line2); background: var(--a-surface); border-radius: 10px; font-size: 14px; }
 .a-themes { margin-top: 28px; padding: 0 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -235,3 +234,15 @@ button.a-search-icon { width: 100%; height: 100%; left: 0; top: 0; transform: no
 .a-cross.off, .a-chart-info.off { opacity: 0; }
 .a-cross.snap, .a-cross.snap .a-cross-dot, .a-chart-info.snap { transition: opacity 160ms; }
 @media (prefers-reduced-motion: reduce) { .a-draw, .a-draw-after { animation: none; } .a-cross, .a-cross-dot, .a-chart-info { transition: none; } }
+/* subtle hover for every button type: a light tint, nothing jumps */
+.a-small-button, .a-icon-button, .a-theme, .a-segments button, .a-nav-link, .a-hold, .a-chart-toggle {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+.a-small-button:not(:disabled):hover, .a-icon-button:not(:disabled):hover, .a-theme:hover {
+  background: color-mix(in srgb, var(--a-text) 5%, var(--a-surface)); border-color: var(--a-muted); }
+.a-small-button.primary:not(:disabled):hover { background: color-mix(in srgb, var(--a-text) 85%, var(--a-surface)); border-color: color-mix(in srgb, var(--a-text) 85%, var(--a-surface)); }
+.a-segments button:not([aria-pressed='true']):hover { color: var(--a-accent); background: color-mix(in srgb, var(--a-surface) 45%, transparent); }
+.a-nav-link:hover { text-decoration: none; background: color-mix(in srgb, var(--a-surface) 45%, transparent); }
+.a-nav-link[aria-current='page']:hover { background: transparent; }
+.a-hold:not(.primary):not(.done):hover { background: color-mix(in srgb, var(--a-bad) 7%, var(--a-surface)); }
+.a-hold.primary:not(.busy):not(.done):hover { background: color-mix(in srgb, var(--a-text) 85%, var(--a-surface)); }
+.a-chart-toggle:hover { color: var(--a-text); }

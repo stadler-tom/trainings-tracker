@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayNameError, exerciseErrors, formOf } from './planEdit';
-import { byMuscleGroup, exerciseInput, groupErrors, scriptTooOld } from './planEdit';
+import { byMuscleGroup, exerciseInput, groupErrors, planMinutes, scriptTooOld } from './planEdit';
 import type { Exercise } from '../api';
 
 const bench: Exercise = { id: 'E1', name: 'Bankdrücken', muscleGroup: 'Brust', type: 'Grundübung', repsMin: 6, repsMax: 10,
@@ -57,5 +57,14 @@ describe('plan saving helpers', () => {
     expect(groupErrors([row('a', 'Brust', '10', '16'), row('b', 'Bauch')])).toEqual({});
     const e = groupErrors([row('a', 'Brust'), row('b', ' brust '), row('c', ''), row('d', 'X', '9', '4'), row('e', 'Y', '1,5')]);
     expect(Object.keys(e).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+});
+
+describe('planMinutes', () => {
+  it('rounds up to the next quarter hour', () => {
+    expect(planMinutes(0)).toBe(15);    // 10 min
+    expect(planMinutes(14)).toBe(45);   // 45 min exactly
+    expect(planMinutes(15)).toBe(60);   // 47.5 min
+    expect(planMinutes(20)).toBe(60);   // 60 min exactly
   });
 });

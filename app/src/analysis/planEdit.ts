@@ -137,3 +137,10 @@ export function groupErrors(rows: GroupRow[]): Record<string, string> {
   return errors;
 }
 export const groupTarget = (text: string): number | null => (text.trim() === '' ? null : number(text));
+
+const MINUTES_PER_SET = 2.5;   // set plus rest, rough
+const MINUTES_EXTRA = 10;      // warming up and changing equipment
+/** Rough training time for a day, rounded up to the next quarter hour (a plan, not a stopwatch). */
+export function planMinutes(sets: number): number {
+  return Math.ceil((sets * MINUTES_PER_SET + MINUTES_EXTRA) / 15) * 15;
+}

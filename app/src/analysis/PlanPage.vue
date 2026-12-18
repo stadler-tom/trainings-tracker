@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import type { AnalysisData } from './analysis';
 import { plannedSets } from './recap';
 import DayDialog from './DayDialog.vue';
+import { planMinutes } from './planEdit';
 import ExercisesDialog from './ExercisesDialog.vue';
 import MuscleGroupsDialog from './MuscleGroupsDialog.vue';
 import type { Settings } from '../storage';
@@ -25,8 +26,6 @@ function from(event: MouseEvent) {
 }
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const MINUTES_PER_SET = 2.5;   // set plus rest, rough
-const MINUTES_EXTRA = 10;      // warming up and changing equipment
 
 const exercises = computed(() => new Map(props.data.exercises.map((e) => [e.id, e])));
 const firstWeekday = (weekdays?: number[]) => Math.min(8, ...(weekdays ?? []).filter((n) => n >= 1 && n <= 7));
@@ -53,7 +52,7 @@ const days = computed(() => [...props.data.days]
     const workingSets = rows.filter((r) => r.type !== 'Aufwärmen').reduce((sum, r) => sum + r.sets, 0);
     const allSets = rows.reduce((sum, r) => sum + r.sets, 0);
     const weekdays = (day.weekdays ?? []).filter((n) => n >= 1 && n <= 7).map((n) => WEEKDAYS[n - 1]).join(', ');
-    return { name: day.name, weekdays, rows, workingSets, minutes: Math.round(allSets * MINUTES_PER_SET + MINUTES_EXTRA) };
+    return { name: day.name, weekdays, rows, workingSets, minutes: planMinutes(allSets) };
   }));
 
 const hasSets = computed(() => props.data.days.some((d) => d.slots?.length));
