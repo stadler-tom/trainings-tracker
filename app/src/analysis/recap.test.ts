@@ -3,7 +3,7 @@ import type { BodyEntry, Exercise } from '../api';
 import { addDays } from '../format';
 import { exerciseStats, type AnalysisData, type ExerciseStats, type LogRow } from './analysis';
 import {
-  limitedTracking, plannedSets, plannedStats, overallStrength, recomposition, reentryDate, stallOf, strengthIndex, summary, weekSets, weightSlope,
+  fewerSets, limitedTracking, plannedSets, plannedStats, overallStrength, recomposition, reentryDate, stallOf, strengthIndex, summary, weekSets, weightSlope,
 } from './recap';
 
 const TODAY = '2026-11-23';        // a Monday
@@ -212,5 +212,27 @@ describe('status "stalled" on the overview uses the same rule', () => {
     const s = statsOf(data(log)).get('E1')!;
     expect(s.status).toBe('stalled');
     expect(stallOf(s)).toMatchObject({ sessions: 3, since: '2026-10-01' });
+  });
+});
+
+describe('fewerSets', () => {
+  // Push plans Bank (E1) with 4 sets; rows carry the day name
+  const on = (date: string, day: string, id: string, n: number, o: Opts = {}): LogRow[] =>
+    Array.from({ length: n }, (_, i) => [date, day, id, i + 1, 80, 8, false, o.deload ?? false, false, o.limited ?? null, null] as LogRow);
+  it('flags an exercise done with fewer sets in 3 of the last 4 sessions on that day', () => {
+    const d = data([...on('2026-10-26', 'Push', 'E1', 4), ...on('2026-11-02', 'Push', 'E1', 3), ...on('2026-11-09', 'Push', 'E1', 3),
+      ...on('2026-11-16', 'Push', 'E1', 3), ...on('2026-11-17', 'Pull', 'E1', 3)]);
+    expect(fewerSets(d, statsOf(d))).toEqual([{ name: 'Bank', day: 'Push', planned: 4, usual: 3, short: 3, of: 4 }]);
+    const line = summary(d, statsOf(d), TODAY).lines.find((l) => l.tone === 'hint');
+    expect(line?.items).toEqual(['Bank (Push): Plan 4, meist 3 gemacht (3 der letzten 4)']);
+  });
+  it('two short sessions, deload and "Eingeschränkt" do not count', () => {
+    const d = data([...on('2026-10-26', 'Push', 'E1', 4), ...on('2026-11-02', 'Push', 'E1', 3), ...on('2026-11-09', 'Push', 'E1', 2, { deload: true }),
+      ...on('2026-11-12', 'Push', 'E1', 2, { limited: 'Schulter' }), ...on('2026-11-16', 'Push', 'E1', 3), ...on('2026-11-19', 'Push', 'E1', 4)]);
+    expect(fewerSets(d, statsOf(d))).toEqual([]);
+  });
+  it('the same exercise on another day is compared with that day\'s plan', () => {
+    const d = data([...on('2026-11-03', 'Pull', 'E1', 3), ...on('2026-11-10', 'Pull', 'E1', 3), ...on('2026-11-17', 'Pull', 'E1', 3)]);
+    expect(fewerSets(d, statsOf(d))).toEqual([]);   // Pull plans 3 sets for E1
   });
 });

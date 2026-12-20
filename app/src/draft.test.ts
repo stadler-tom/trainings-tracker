@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { State } from './api';
-import { buildPayload, newDraft, newItem, parseKg, todayIso, type Draft } from './draft';
+import { buildPayload, newDraft, newItem, openSets, openSetsText, parseKg, todayIso, type Draft } from './draft';
 
 const state: State = {
   apiVersion: '1.1.0',
@@ -91,3 +91,27 @@ describe('todayIso', () => {
   });
 });
 
+
+describe('openSets', () => {
+  const item = (id: string, name: string, reps: string[]) => ({ id, name, kg: '50', reps, failure: false });
+  const draft = (items: ReturnType<typeof item>[]) => ({ clientId: 'c', day: 'Beine', date: '2026-12-20', deload: false, note: '', items, touched: true });
+  it('lists open sets, empty exercises, and skips warm-ups and finished ones', () => {
+    const open = openSets(draft([
+      item('W1', 'Band', ['', '']),
+      item('E1', 'Kniebeuge', ['8', '8', '7', '']),
+      item('E2', 'Beinbeuger', ['10', '', '']),
+      item('E3', 'Wadenheben', ['', '', '']),
+      item('E4', 'Beinpresse', ['12', '11', '10']),
+    ]), (id) => id === 'W1');
+    expect(open.map((o) => `${o.name}: ${openSetsText(o)}`)).toEqual([
+      'Kniebeuge: Satz 4', 'Beinbeuger: Satz 2 und 3', 'Wadenheben: noch nichts eingetragen',
+    ]);
+    expect(open.map((o) => o.index)).toEqual([1, 2, 3]);
+  });
+  it('three missing sets in a list', () => {
+    expect(openSetsText({ index: 0, name: 'X', missing: [1, 2, 4], empty: false })).toBe('Satz 1, 2 und 4');
+  });
+  it('all done: nothing to warn about', () => {
+    expect(openSets(draft([item('E1', 'Kniebeuge', ['8', '8'])]), () => false)).toEqual([]);
+  });
+});

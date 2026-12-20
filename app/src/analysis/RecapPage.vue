@@ -29,8 +29,8 @@ const sets = computed(() => weekSets(props.data, today));
 const limited = computed(() => limitedTracking(props.stats, today));
 const limitedMax = computed(() => Math.max(1, ...limited.value.weeks.map((w) => w.count)));
 
-const MARKER = { good: '✓', bad: '!', neutral: 'i' } as const;
-const MARKER_LABEL = { good: 'positiv', bad: 'negativ', neutral: 'Information' } as const;
+const MARKER = { good: '✓', bad: '!', neutral: 'i', hint: '→' } as const;
+const MARKER_LABEL = { good: 'positiv', bad: 'negativ', neutral: 'Information', hint: 'Hinweis' } as const;
 const LIGHT_TEXT = { green: 'Grün', yellow: 'Gelb', red: 'Rot', none: 'Keine Bewertung' } as const;
 const TREND_TEXT = {
   none: 'Keine eingeschränkten Übungen in den letzten 6 Wochen.',
@@ -290,6 +290,7 @@ const TREND_TEXT = {
   font-size: 12px; font-weight: 800; color: #fff; background: var(--a-muted); }
 .r-lines > li.good .r-marker { background: var(--a-good); }
 .r-lines > li.bad .r-marker { background: var(--a-bad); }
+.r-lines > li.hint .r-marker { background: var(--a-warn); }
 .r-sublist { margin: 2px 0 0; padding-left: 18px; }
 .r-focus { margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 15px; background: color-mix(in srgb, var(--a-accent) 10%, transparent); }
 .r-light-row { display: flex; align-items: center; gap: 14px; }

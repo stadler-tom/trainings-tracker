@@ -127,3 +127,8 @@ button:disabled { opacity: 0.6; }
 
 /* controls with a long-press explanation (v-hint): no iOS menu or text selection on a long press */
 .has-hint { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* "Weiter trainieren" after the open-sets question: the first open set lights up briefly */
+.set.flash { animation: set-flash 1.6s ease-out; border-radius: 10px; }
+@keyframes set-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent, #2563eb); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .set.flash { animation: none; outline: 3px solid var(--accent, #2563eb); } }

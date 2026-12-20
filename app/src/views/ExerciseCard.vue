@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Exercise, ExerciseHistory } from '../api';
 import { signedKg } from '../body';
-import { dropKg, MAX_DROPS, parseKg, type DraftItem, type InvalidField } from '../draft';
+import { dropKg, MAX_DROPS, MAX_SETS, parseKg, type DraftItem, type InvalidField } from '../draft';
 import { randomRecordPicture } from '../recordPictures';
 import { checkRecord, checkTestRecord, formatNumber, lastText, perSetText, stepValue, targetPerSet, targetToday } from '../training';
 
@@ -10,6 +10,8 @@ import { checkRecord, checkTestRecord, formatNumber, lastText, perSetText, stepV
 const HINTS = {
   'link': 'Supersatz: Verbindet diese Übung mit der nächsten. Du machst die Sätze abwechselnd, A1 → B1 → A2 … Beim Speichern fragt die App, ob das nur heute gilt oder in den Plan übernommen wird.',
   'move': 'Verschieben: Ändert die Reihenfolge. Beim Speichern fragt die App, ob das nur heute gilt oder in den Plan übernommen wird. Ein Supersatz bewegt sich als Ganzes, innerhalb eines Supersatzes tauschen die Übungen die Plätze.',
+  'setAdd': 'Satz hinzufügen: Hängt für dieses Training einen Satz an, mit dem Gewicht des letzten Satzes. Höchstens 5 Sätze. Der Plan bleibt unverändert.',
+  'setRemove': 'Satz weglassen: Nimmt für dieses Training den letzten Satz weg, zum Beispiel wenn du heute nur 3 statt 4 machst. Der Plan bleibt unverändert, die Satzzahl im Plan änderst du in der Auswertung.',
   'remove': 'Übung entfernen: Nimmt die Übung aus diesem Training. Beim Speichern fragt die App, ob das nur heute gilt oder in den Plan übernommen wird.',
   'note': 'Gerätenotiz: Merkzettel für diese Übung, z. B. Sitzhöhe, Lehne oder Kabelhöhe. Wird im Blatt Übungen gespeichert und bei jedem Training angezeigt.',
   'kg': 'Gewicht: Ändert das Gewicht um die Steigerung der Übung aus dem Blatt Übungen.',
@@ -141,6 +143,23 @@ function toggleTest() {
   emit('changed');
 }
 
+// ----- one set more or less, only for this training (the plan keeps its set count) -----
+const canAddSet = computed(() => !props.item.test && props.item.reps.length < MAX_SETS);
+const canRemoveSet = computed(() => !props.item.test && props.item.reps.length > 1);
+function addSet() {
+  const last = props.item.reps.length - 1;
+  props.item.reps.push('');
+  if (props.item.kgs) props.item.kgs.push(props.item.kgs[last] ?? props.item.kg);
+  emit('changed');
+}
+function removeSet() {
+  const last = props.item.reps.length - 1;
+  if (props.item.reps[last] !== '' && !confirm(`Satz ${last + 1} von „${props.item.name}“ ist schon eingetragen. Trotzdem weglassen?`)) return;
+  props.item.reps.pop();
+  props.item.kgs?.pop();
+  emit('changed');
+}
+
 // ----- drop sets after the last set (API 1.10.0+) -----
 const canAddDrop = computed(() => props.extras === true && !props.item.test && (props.item.drops?.length ?? 0) < MAX_DROPS);
 function addDrop() {
@@ -221,6 +240,8 @@ function finishNote() {
       <button v-if="exercise" v-hint="HINTS.note" role="menuitem" @click="fromMenu(startNote)">{{ exercise.note ? 'Gerätenotiz bearbeiten' : '+ Gerätenotiz' }}</button>
       <hr v-if="exercise" />
       <button v-if="hasTools" v-hint="HINTS.tools" role="menuitem" @click="fromMenu(() => emit('showTools'))">Scheiben &amp; Aufwärmen</button>
+      <button v-if="canAddSet" v-hint="HINTS.setAdd" role="menuitem" @click="fromMenu(addSet)">+ Satz <span class="muted small">(nur heute)</span></button>
+      <button v-if="canRemoveSet" v-hint="HINTS.setRemove" role="menuitem" @click="fromMenu(removeSet)">− Satz <span class="muted small">(nur heute)</span></button>
       <button v-if="canAddDrop" v-hint="HINTS.drop" role="menuitem" @click="fromMenu(addDrop)">+ Drop-Satz <span class="muted small">(−20 % Gewicht)</span></button>
       <button v-if="!item.test" v-hint="HINTS.limited" role="menuitemcheckbox" :aria-checked="item.limited === true" @click="fromMenu(() => setLimited(!item.limited))">
         {{ item.limited ? '✓ ' : '' }}Eingeschränkt (Schmerzen, Abbruch)</button>

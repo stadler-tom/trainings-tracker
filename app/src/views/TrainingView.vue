@@ -3,13 +3,14 @@
 import { computed, nextTick, ref } from 'vue';
 import { errorMessage, isOlderVersion, saveTraining, SUPERSET_DROP_VERSION, updateDaySlots, updateExerciseNote, type Exercise, type State } from '../api';
 import { deloadStatus } from '../deload';
-import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField } from '../draft';
+import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField, openSets, type OpenExercise } from '../draft';
 import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
 import ExerciseCard from './ExerciseCard.vue';
 import LoadingSpinner from './LoadingSpinner.vue';
 import PlanChangesDialog from './PlanChangesDialog.vue';
+import OpenSetsDialog from './OpenSetsDialog.vue';
 import SummaryOverlay from './SummaryOverlay.vue';
 import ToolsOverlay from './ToolsOverlay.vue';
 
@@ -229,6 +230,30 @@ const toolsTargetKg = computed(() => {
   return targetToday(exercise, props.state.history[exercise.id], props.draft.deload).kg;
 });
 
+// ----- open sets: asked when saving before the plan question -----
+const openQuestion = ref<OpenExercise[] | null>(null);
+let answerOpen: ((saveAnyway: boolean) => void) | null = null;
+function askOpen(open: OpenExercise[]): Promise<boolean> {
+  openQuestion.value = open;
+  return new Promise((resolve) => { answerOpen = resolve; });
+}
+function openAnswered(saveAnyway: boolean) {
+  openQuestion.value = null;
+  answerOpen?.(saveAnyway);
+  answerOpen = null;
+}
+/** Back to training: scroll to the first open set and let it light up briefly. */
+async function showFirstOpen(open: OpenExercise) {
+  await nextTick();
+  const card = document.getElementById(`exercise-${open.index}`);
+  const set = card?.querySelectorAll<HTMLElement>('.set')[open.missing[0] - 1] ?? card;
+  set?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  set?.classList.remove('flash');
+  void set?.offsetWidth;
+  set?.classList.add('flash');
+  setTimeout(() => set?.classList.remove('flash'), 1700);
+}
+
 // ----- plan changes: asked when saving -----
 const planQuestion = ref<string[] | null>(null);
 let answerPlan: ((permanent: boolean) => void) | null = null;
@@ -272,7 +297,7 @@ async function writePlan(state: State): Promise<boolean> {
 
 // ----- save (section 4.3) -----
 async function save() {
-  if (planQuestion.value || saving.value) return;
+  if (planQuestion.value || openQuestion.value || saving.value) return;
   const result = buildPayload(props.draft);
   if ('error' in result) {
     invalid.value = result.field !== undefined ? { itemIndex: result.itemIndex ?? null, field: result.field } : null;
@@ -280,6 +305,11 @@ async function save() {
     return;
   }
   invalid.value = null;
+  const open = openSets(props.draft, (id) => exercisesById.value[id]?.type === 'Aufwärmen');
+  if (open.length && !(await askOpen(open))) {
+    showFirstOpen(open[0]);
+    return;
+  }
   const permanent = await decidePlan();
   saving.value = true;
   saveMessage.value = '';
@@ -414,6 +444,7 @@ function discard() {
       :plates="settings.plates"
       @close="toolsFor = null"
     />
+    <OpenSetsDialog v-if="openQuestion" :open="openQuestion" @answer="openAnswered" />
     <PlanChangesDialog v-if="planQuestion" :changes="planQuestion" :day="draft.day" @answer="planAnswered" />
   </main>
 </template>

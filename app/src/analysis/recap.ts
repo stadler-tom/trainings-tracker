@@ -291,12 +291,47 @@ export function overallStrength(planned: ExerciseStats[]): OverallStrength | nul
   return { median: sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2, since, count: changes.length };
 }
 
-export type Tone = 'good' | 'bad' | 'neutral';
+export type Tone = 'good' | 'bad' | 'neutral' | 'hint';   // hint: worth a look, e.g. the plan no longer fits
 
 export interface SummaryLine {
   text: string;
   tone: Tone;                      // marker: positive, negative or plain information
   items?: string[];                // sub-list, e.g. the muscle groups below their weekly plan
+}
+
+export interface FewerSets {
+  name: string;
+  day: string;
+  planned: number;
+  usual: number;                   // the set count done most often in those sessions
+  short: number;                   // sessions with fewer sets than planned
+  of: number;                      // sessions looked at
+}
+
+export const FEWER_SETS_LOOK = 4;  // last regular sessions per exercise and day
+export const FEWER_SETS_MIN = 3;   // this many of them below the plan = the plan no longer fits
+
+/**
+ * Exercises that are regularly done with fewer sets than the day sheet plans (at least 3 of the last 4
+ * sessions on that day, without deload and "Eingeschränkt"). More sets are not possible in the app.
+ */
+export function fewerSets(data: AnalysisData, stats: Map<string, ExerciseStats>): FewerSets[] {
+  const result: FewerSets[] = [];
+  for (const day of data.days) {
+    for (const slot of day.slots ?? []) {
+      const st = stats.get(slot.id);
+      if (!st) continue;
+      const recent = st.sessions.filter((s) => s.day === day.name && !s.deload && s.limited === null).slice(-FEWER_SETS_LOOK);
+      if (recent.length < FEWER_SETS_MIN) continue;
+      const below = recent.filter((s) => s.reps.length < slot.sets);
+      if (below.length < FEWER_SETS_MIN) continue;
+      const counts = new Map<number, number>();
+      for (const s of below) counts.set(s.reps.length, (counts.get(s.reps.length) ?? 0) + 1);
+      const usual = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+      result.push({ name: st.exercise.name, day: day.name, planned: slot.sets, usual, short: below.length, of: recent.length });
+    }
+  }
+  return result;
 }
 
 export interface Summary {
@@ -351,6 +386,12 @@ export function summary(data: AnalysisData, stats: Map<string, ExerciseStats>, t
     lines.push(sets.short.length
       ? { text: 'Wochensoll nicht erreicht:', tone: 'bad', items: sets.short.map((s) => `${s.group}: ${s.done} von ${s.planned} Sätzen`) }
       : { text: 'Alle Muskelgruppen haben ihr Wochensoll erreicht.', tone: 'good' });
+  }
+
+  const fewer = fewerSets(data, stats);
+  if (fewer.length) {
+    lines.push({ text: 'Weniger Sätze als im Plan – Satzzahl im Plan anpassen?', tone: 'hint',
+      items: fewer.map((f) => `${f.name} (${f.day}): Plan ${f.planned}, meist ${f.usual} gemacht (${f.short} der letzten ${f.of})`) });
   }
 
   // one focus, most important first

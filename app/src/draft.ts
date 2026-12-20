@@ -14,6 +14,9 @@ export const MAX_EXERCISES = 15;     // slots per day sheet
 export const MAX_DROPS = 3;          // drop sets after the last set (API 1.10.0+)
 export const DROP_FACTOR = 0.8;      // a new drop starts 20 % lighter than the weight before it
 
+/** Sets per exercise in one training: the web API takes at most 5 (like the day sheet). */
+export const MAX_SETS = 5;
+
 export interface DraftItem {
   id: string;
   name: string;                      // copy, so the draft can be shown without a connection
@@ -313,4 +316,30 @@ export function planDecision(draft: Draft, state: State, nameOf: (id: string) =>
   const changes = planChanges(plan, draft.items, nameOf);
   if (!changes.length) return { kind: 'keep' };
   return plan.ids.length ? { kind: 'ask', changes } : { kind: 'write' };
+}
+
+export interface OpenExercise {
+  index: number;                     // position in the training
+  name: string;
+  missing: number[];                 // set numbers (1-based) without reps
+  empty: boolean;                    // nothing entered at all
+}
+
+/**
+ * Exercises with sets that are still open (no reps) when saving; warm-up exercises are left out.
+ * A set taken away with "− Satz" is gone and so not open.
+ */
+export function openSets(draft: Draft, isWarmUp: (id: string) => boolean): OpenExercise[] {
+  return draft.items.flatMap((item, index) => {
+    if (isWarmUp(item.id)) return [];
+    const missing = item.reps.map((r, i) => (r.trim() === '' ? i + 1 : 0)).filter((n) => n > 0);
+    return missing.length ? [{ index, name: item.name, missing, empty: missing.length === item.reps.length }] : [];
+  });
+}
+
+/** "Satz 3", "Satz 2 und 3", "Satz 1, 2 und 4" or "noch nichts eingetragen". */
+export function openSetsText(open: OpenExercise): string {
+  if (open.empty) return 'noch nichts eingetragen';
+  const n = open.missing;
+  return n.length === 1 ? `Satz ${n[0]}` : `Satz ${n.slice(0, -1).join(', ')} und ${n[n.length - 1]}`;
 }
