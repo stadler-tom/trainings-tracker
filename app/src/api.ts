@@ -5,6 +5,9 @@ import type { AnalysisData } from './analysis/analysis';
 import type { Settings } from './storage';
 
 export const MIN_API_VERSION = '1.8.1';     // 1.8.1: bestKgAtMin for records; 1.8.0: weight per set in saveTraining, day sheets with weekdays and sets
+// newest script version in this repo (api/Api.gs); older but at least MIN_API_VERSION still works,
+// the settings then show a quiet hint. A test keeps it equal to API_VERSION in Api.gs.
+export const LATEST_API_VERSION = '1.12.0';
 export const UPDATE_GUIDE_URL = 'https://github.com/stadler-tom/trainings-tracker/blob/main/template/UPDATE.md';
 
 export interface Exercise {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import {
-  errorMessage, isOlderVersion, loadTimings, MIN_API_VERSION, ping, updateSettings, UPDATE_GUIDE_URL,
+  errorMessage, isOlderVersion, LATEST_API_VERSION, loadTimings, MIN_API_VERSION, ping, updateSettings, UPDATE_GUIDE_URL,
   type GlobalSetting, type State,
 } from '../api';
 import { formatNumber } from '../training';
@@ -151,6 +151,8 @@ const timingLines = Object.entries(TIMING_LABELS).flatMap(([action, label]) => {
 });
 
 const apiOutdated = computed(() => props.apiVersion !== null && isOlderVersion(props.apiVersion, MIN_API_VERSION));
+// works, but a newer script exists (new functions, e.g. plan editing in the analysis): only a quiet line
+const apiBehind = computed(() => props.apiVersion !== null && !apiOutdated.value && isOlderVersion(props.apiVersion, LATEST_API_VERSION));
 
 // QR code from "Handy verbinden" in the sheet: same link as pasting, then the connection is tested
 const scanning = ref(false);
@@ -295,6 +297,10 @@ async function testConnection() {
 
     <p class="muted small" @click="tapVersion">
       App {{ appVersion }} · Web-API {{ apiVersion ?? 'unbekannt' }}
+    </p>
+    <p v-if="apiBehind" class="muted small script-behind">
+      Script {{ apiVersion }} – aktuell ist {{ LATEST_API_VERSION }}.
+      <a :href="UPDATE_GUIDE_URL" target="_blank" rel="noopener">Anleitung</a>
     </p>
     <p v-if="timingLines.length" class="muted small">
       <template v-for="line in timingLines" :key="line">{{ line }}<br /></template>

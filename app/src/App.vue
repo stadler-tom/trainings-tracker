@@ -7,10 +7,11 @@ import HistoryView from './views/HistoryView.vue';
 import BodyView from './views/BodyView.vue';
 import PullToRefresh from './views/PullToRefresh.vue';
 import HintBar from './views/HintBar.vue';
+import ScriptNotice from './views/ScriptNotice.vue';
 import ProgressionDialog from './views/ProgressionDialog.vue';
 import QuoteOverlay from './views/QuoteOverlay.vue';
 import { randomQuote, type Quote } from './quotes';
-import { errorMessage, getState, isOlderVersion, type State } from './api';
+import { errorMessage, getState, isOlderVersion, MIN_API_VERSION, type State } from './api';
 import { loadDraft, newDraft, removeDraft, saveDraft, type Draft } from './draft';
 import { todayIso } from './format';
 import {
@@ -23,6 +24,9 @@ const screen = ref<Screen>('start');
 const settings = ref<Settings>(loadSettings());
 // the last known state is shown at once; reload() replaces it with the fresh one
 const state = ref<State | null>(loadCachedState<State>(settings.value.apiUrl));
+// script too old for essential functions: info window at the top, once per app start
+const noticeClosed = ref(false);
+const scriptTooOld = computed(() => state.value !== null && isOlderVersion(state.value.apiVersion || '0.0.0', MIN_API_VERSION));
 const draft = ref<Draft | null>(loadDraft());
 const loading = ref(false);
 // the date of today, renewed when the app comes back to the foreground (it may have stayed open past midnight)
@@ -195,5 +199,6 @@ onMounted(() => {
     @done="progressionDone"
   />
   <QuoteOverlay v-if="quote && screen === 'training'" :quote="quote" @close="quote = undefined" />
+  <ScriptNotice v-if="scriptTooOld && !noticeClosed" :version="state?.apiVersion ?? ''" @close="noticeClosed = true" />
   <HintBar />
 </template>

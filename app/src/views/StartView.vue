@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { isOlderVersion, MIN_API_VERSION, UPDATE_GUIDE_URL, type State } from '../api';
+import type { State } from '../api';
 import { formatIsoDate, localDate } from '../format';
 import { deloadStatus } from '../deload';
 import { dayLabel, daysDoneToday, daysForToday, sortDaysByWeekday } from '../training';
@@ -24,7 +24,6 @@ const days = computed(() => (props.state ? sortDaysByWeekday(props.state.days) :
 // a day with a training saved today is shown as done (instead of the "today" hint)
 const doneDays = computed(() => (props.state ? daysDoneToday(props.state.days, props.today) : []));
 
-const apiOutdated = computed(() => props.state != null && isOlderVersion(props.state.apiVersion, MIN_API_VERSION));
 // shown only while a deload is due or running (the box in the training is then ticked)
 const deload = computed(() => (props.state ? deloadStatus(props.state, props.today) : null));
 
@@ -62,10 +61,6 @@ const showCode = ref(false);
     </template>
 
     <template v-else-if="state">
-      <p v-if="apiOutdated" class="message error">
-        Das Script in deinem Sheet ist veraltet (mindestens {{ MIN_API_VERSION }} nötig).
-        <a :href="UPDATE_GUIDE_URL" target="_blank" rel="noopener">Anleitung zum Aktualisieren</a>
-      </p>
       <div v-if="deload && deload.kind !== 'none'" class="deload">
         <strong>{{ deload.kind === 'due' ? 'Deload-Woche fällig' : 'Deload-Woche' }}</strong>
         <span>{{ deload.reason }} Der Haken „Deload“ ist beim Training schon gesetzt.</span>
