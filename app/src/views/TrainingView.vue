@@ -8,7 +8,7 @@ import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
 import ExerciseCard from './ExerciseCard.vue';
-import LoadingSpinner from './LoadingSpinner.vue';
+import SkeletonView from './SkeletonView.vue';
 import PlanChangesDialog from './PlanChangesDialog.vue';
 import OpenSetsDialog from './OpenSetsDialog.vue';
 import SummaryOverlay from './SummaryOverlay.vue';
@@ -379,9 +379,11 @@ function discard() {
       </template>
     </section>
 
-    <LoadingSpinner v-if="!state" label="Lade Übungen und letzte Werte …" />
+    <SkeletonView v-if="!state && !draft.items.length" kind="training" label="Lade Übungen und letzte Werte …" />
+    <p v-else-if="!state" class="muted" role="status">Lade letzte Werte …</p>
 
-    <div v-for="block in blocks" :key="draft.items[block.start].id" :class="block.indexes.length > 1 ? 'superset' : 'single'">
+    <div v-for="(block, blockIndex) in blocks" :key="draft.items[block.start].id" class="stagger"
+      :class="block.indexes.length > 1 ? 'superset' : 'single'" :style="{ '--i': Math.min(blockIndex, 8) }">
       <p v-if="block.indexes.length > 1" class="superset-head">
         🔗 Supersatz · abwechselnd {{ block.indexes.map((_, k) => LETTERS[k]).join(' → ') }}
       </p>

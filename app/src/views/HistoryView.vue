@@ -6,7 +6,7 @@ import { errorMessage, getTraining, type State, type TrainingOverview } from '..
 import { formatMonth, formatShortDate } from '../format';
 import type { Settings } from '../storage';
 import { summaryFromDetail, type Summary } from '../summary';
-import LoadingSpinner from './LoadingSpinner.vue';
+import SkeletonView from './SkeletonView.vue';
 import SummaryOverlay from './SummaryOverlay.vue';
 
 const props = defineProps<{
@@ -15,13 +15,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ back: [] }>();
 
+const STAGGER_MAX = 12;
 const months = computed(() => {
-  const groups: { label: string; trainings: TrainingOverview[] }[] = [];
+  // row: running number on the page; only the first rows are staggered, the rest is below the screen anyway
+  const groups: { label: string; row: number; trainings: (TrainingOverview & { row: number })[] }[] = [];
+  let row = 0;
   for (const training of props.state?.trainings ?? []) {
     const label = formatMonth(training.date);
-    const last = groups[groups.length - 1];
-    if (last?.label === label) last.trainings.push(training);
-    else groups.push({ label, trainings: [training] });
+    let last = groups[groups.length - 1];
+    if (last?.label !== label) groups.push(last = { label, row: Math.min(row++, STAGGER_MAX), trainings: [] });
+    last.trainings.push({ ...training, row: Math.min(row++, STAGGER_MAX) });
   }
   return groups;
 });
@@ -58,15 +61,16 @@ function close() {
     </header>
 
     <p v-if="message" class="message error" role="alert">{{ message }}</p>
-    <LoadingSpinner v-if="!state" label="Lade Verlauf …" />
+    <SkeletonView v-if="!state" kind="history" label="Lade Verlauf …" />
     <p v-else-if="!state.trainings?.length" class="muted">Noch keine Trainings gespeichert.</p>
 
     <section v-for="month in months" :key="month.label" class="month">
-      <h2 class="muted">{{ month.label }}</h2>
+      <h2 class="muted stagger" :style="{ '--i': month.row }">{{ month.label }}</h2>
       <button
         v-for="training in month.trainings"
         :key="training.date + training.day"
-        class="big training"
+        class="big training stagger"
+        :style="{ '--i': training.row }"
         :disabled="opening !== null"
         @click="open(training)"
       >

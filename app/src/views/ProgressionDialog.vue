@@ -55,6 +55,9 @@ async function apply() {
 </template>
 
 <style scoped>
+.backdrop { animation: backdrop-in 220ms ease-out; }
+.dialog { animation: pop-in 480ms var(--spring); }
+@media (prefers-reduced-motion: reduce) { .dialog { animation: fade-in-only 200ms; } }
 .backdrop { position: fixed; inset: 0; z-index: 25; background: rgb(0 0 0 / 50%); display: flex; align-items: center; justify-content: center;
   padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px); overflow-y: auto; }
 .dialog { width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; background: var(--bg); }

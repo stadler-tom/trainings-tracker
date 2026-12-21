@@ -27,7 +27,7 @@ const fun = funComparison(props.summary.volume);   // picked once per summary
         <span>🏆 {{ prText }}</span>
       </div>
 
-      <div v-for="exercise in summary.exercises" :key="exercise.name" class="exercise">
+      <div v-for="(exercise, index) in summary.exercises" :key="exercise.name" class="exercise stagger" :style="{ '--i': Math.min(index + 2, 10) }">
         <div class="row title">
           <strong>{{ exercise.name }}</strong>
           <strong>1RM</strong>
@@ -53,6 +53,9 @@ const fun = funComparison(props.summary.volume);   // picked once per summary
 </template>
 
 <style scoped>
+.backdrop { animation: backdrop-in 220ms ease-out; }
+.sheet { animation: sheet-up 560ms var(--spring); box-shadow: 0 80px 0 var(--bg); }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: fade-in-only 200ms; } }
 .limited { margin: 2px 0 4px; }
 .drop { color: var(--muted); font-size: 0.9rem; }
 .backdrop {

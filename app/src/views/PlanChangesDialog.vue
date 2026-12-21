@@ -21,6 +21,9 @@ const emit = defineEmits<{ answer: [permanent: boolean] }>();
 </template>
 
 <style scoped>
+.backdrop { animation: backdrop-in 220ms ease-out; }
+.sheet { animation: sheet-up 560ms var(--spring); box-shadow: 0 80px 0 var(--bg); }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: fade-in-only 200ms; } }
 .backdrop {
   position: fixed;
   inset: 0;

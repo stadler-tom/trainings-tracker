@@ -42,7 +42,7 @@ const emit = defineEmits<{ close: [] }>();
   border: 1px solid color-mix(in srgb, #dc2626 55%, transparent);
   border-left-width: 5px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
-  animation: notice-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  animation: notice-in 520ms var(--spring-bouncy);
 }
 strong { color: #dc2626; }
 p { margin: 4px 0 6px; }

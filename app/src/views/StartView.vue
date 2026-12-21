@@ -5,7 +5,7 @@ import { formatIsoDate, localDate } from '../format';
 import { deloadStatus } from '../deload';
 import { dayLabel, daysDoneToday, daysForToday, sortDaysByWeekday } from '../training';
 import { loadCodeImage } from '../storage';
-import LoadingSpinner from './LoadingSpinner.vue';
+import SkeletonView from './SkeletonView.vue';
 
 const props = defineProps<{
   configured: boolean;
@@ -53,7 +53,7 @@ const showCode = ref(false);
       <button class="big" @click="emit('openSettings')">Jetzt einrichten</button>
     </template>
 
-    <LoadingSpinner v-else-if="loading && !state" label="Lade Trainingstage …" />
+    <SkeletonView v-else-if="loading && !state" kind="days" label="Lade Trainingstage …" />
 
     <template v-else-if="error && !state">
       <p class="message error">{{ error }}</p>
@@ -187,7 +187,7 @@ const showCode = ref(false);
 :root[data-theme='dark'] .badge { color: #0b1220; }
 
 .slide-in {
-  animation: slide-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slide-in 480ms var(--spring) both;
 }
 
 @keyframes slide-in {

@@ -132,3 +132,24 @@ button:disabled { opacity: 0.6; }
 .set.flash { animation: set-flash 1.6s ease-out; border-radius: 10px; }
 @keyframes set-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent, #2563eb); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (prefers-reduced-motion: reduce) { .set.flash { animation: none; outline: 3px solid var(--accent, #2563eb); } }
+
+/* spring curves (damped oscillator, same as the analysis): settle with a slight overshoot */
+:root {
+  --spring: linear(0, 0.013, 0.048, 0.0992, 0.162, 0.2323, 0.3067, 0.3824, 0.4573, 0.5297, 0.5984, 0.6623, 0.7209, 0.7739, 0.8212, 0.8628, 0.8989, 0.9297, 0.9557, 0.9772, 0.9947, 1.0085, 1.0192, 1.027, 1.0325, 1.0361, 1.0379, 1.0384, 1.0378, 1.0365, 1.0344, 1.032, 1.0293, 1.0264, 1.0235, 1.0207, 1.0179, 1.0153, 1.0128, 1.0106, 1.0086, 1.0068, 1.0052, 1.0038, 1.0026, 1.0016, 1.0008, 1.0002, 1);
+  --spring-bouncy: linear(0, 0.0187, 0.0688, 0.1416, 0.2297, 0.3266, 0.4269, 0.5263, 0.6213, 0.7096, 0.7894, 0.8596, 0.9197, 0.9699, 1.0103, 1.0417, 1.0648, 1.0806, 1.0901, 1.0943, 1.0943, 1.0908, 1.0848, 1.0771, 1.0682, 1.0588, 1.0493, 1.04, 1.0314, 1.0234, 1.0163, 1.0102, 1.005, 1.0007, 0.9973, 0.9948, 0.993, 0.9918, 0.9912, 0.991, 0.9912, 0.9917, 0.9923, 0.9931, 0.994, 0.9949, 0.9958, 0.9966, 1);
+}
+
+/* sheets glide up with a spring, the dark backdrop fades in, small dialogs pop */
+@keyframes backdrop-in { from { background-color: transparent; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.9); } }
+
+/* list rows come in one after another; --i is the row number (capped in the component) */
+.stagger { animation: stagger-in 440ms var(--spring) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes stagger-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade-in-only { from { opacity: 0; } }
+
+/* iPhone setting "Reduce Motion": fade only, no movement */
+@media (prefers-reduced-motion: reduce) {
+  .stagger { animation-name: fade-in-only; animation-duration: 200ms; }
+}

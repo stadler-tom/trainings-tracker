@@ -374,7 +374,8 @@ function finishNote() {
 .exercise { position: relative; }
 .title { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .menu-button { width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; flex-shrink: 0; }
-.menu { position: absolute; top: 60px; right: 12px; z-index: 20; width: min(280px, calc(100% - 24px));
+.menu { transform-origin: top right; animation: pop-in 380ms var(--spring-bouncy);
+  position: absolute; top: 60px; right: 12px; z-index: 20; width: min(280px, calc(100% - 24px));
   display: flex; flex-direction: column; padding: 6px; border-radius: 14px; background: var(--bg);
   border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
 .menu button { justify-content: flex-start; text-align: left; background: none; border: none; min-height: 44px; padding: 0 12px; font-size: 1rem; color: var(--text); }
@@ -419,4 +420,5 @@ label.drop-kg, label.drop-reps { flex-direction: row; align-items: center; gap: 
 .drop.invalid .drop-reps input, .drop.invalid-kg .drop-kg input { border-color: var(--error); border-width: 2px; }
 .remove-drop { flex: 0 0 40px; width: 40px; padding: 0; margin-left: auto; }
 .test-hint { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--today) 14%, transparent); }
+@media (prefers-reduced-motion: reduce) { .menu { animation: fade-in-only 150ms; } }
 </style>
