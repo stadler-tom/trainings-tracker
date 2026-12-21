@@ -163,6 +163,7 @@ onMounted(() => {
     :reload="reload"
     :apply-state="applyState"
     :today="today"
+    :hold-intro="!!quote"
     @back="screen = 'start'"
     @discard="discardTraining"
     @saved="draft = $event"

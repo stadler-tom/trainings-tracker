@@ -24,6 +24,7 @@ const props = defineProps<{
   reload: () => Promise<void>;
   applyState: (state: State) => void;
   today: string;                                // yyyy-MM-dd, follows midnight
+  holdIntro?: boolean;                          // the quote of the day covers the screen: the cards come in after it
 }>();
 const emit = defineEmits<{ back: []; discard: []; saved: [draft: Draft] }>();
 
@@ -414,7 +415,7 @@ function discard() {
 
     <template v-else>
     <div v-for="(block, blockIndex) in blocks" :key="draft.items[block.start].id" class="stagger"
-      :class="block.indexes.length > 1 ? 'superset' : 'single'" :style="{ '--i': Math.min(blockIndex, 8) }">
+      :class="[block.indexes.length > 1 ? 'superset' : 'single', { held: holdIntro }]" :style="{ '--i': Math.min(blockIndex, 8) }">
       <p v-if="block.indexes.length > 1" class="superset-head">
         🔗 Supersatz · abwechselnd {{ block.indexes.map((_, k) => LETTERS[k]).join(' → ') }}
       </p>

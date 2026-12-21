@@ -145,8 +145,9 @@ button:disabled { opacity: 0.6; }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.9); } }
 
 /* list rows come in one after another; --i is the row number (capped in the component) */
-.stagger { animation: stagger-in 440ms var(--spring) both; animation-delay: calc(var(--i, 0) * 45ms); }
-@keyframes stagger-in { from { opacity: 0; transform: translateY(14px); } }
+.stagger { animation: stagger-in 520ms var(--spring) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.stagger.held { animation-play-state: paused; }
+@keyframes stagger-in { from { opacity: 0; transform: translateY(24px); } }
 @keyframes fade-in-only { from { opacity: 0; } }
 
 /* iPhone setting "Reduce Motion": fade only, no movement */

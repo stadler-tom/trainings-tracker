@@ -27,7 +27,7 @@ const fun = funComparison(props.summary.volume);   // picked once per summary
         <span>🏆 {{ prText }}</span>
       </div>
 
-      <div v-for="(exercise, index) in summary.exercises" :key="exercise.name" class="exercise stagger" :style="{ '--i': Math.min(index + 2, 10) }">
+      <div v-for="(exercise, index) in summary.exercises" :key="exercise.name" class="exercise stagger" :style="{ '--i': Math.min(index + 5, 14) }">
         <div class="row title">
           <strong>{{ exercise.name }}</strong>
           <strong>1RM</strong>

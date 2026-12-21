@@ -1,3 +1,7 @@
+<script lang="ts">
+let startShown = false;   // per app start: the start screen was shown before
+</script>
+
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { State } from '../api';
@@ -27,9 +31,10 @@ const doneDays = computed(() => (props.state ? daysDoneToday(props.state.days, p
 // shown only while a deload is due or running (the box in the training is then ticked)
 const deload = computed(() => (props.state ? deloadStatus(props.state, props.today) : null));
 
-// The day cards slide in one after another only when they arrive from loading,
-// not every time the start screen is shown again with data already there.
-const animateDays = !props.state;
+// The day cards slide in one after another once per app start (also with saved data from the last start),
+// not every time the start screen is shown again after a training.
+const animateDays = !startShown;
+startShown = true;
 const STAGGER_MS = 80;
 
 // personal code image from the settings (only on this device); without one there is no button
@@ -191,7 +196,7 @@ const showCode = ref(false);
 }
 
 @keyframes slide-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
 
