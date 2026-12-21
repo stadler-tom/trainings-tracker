@@ -8,7 +8,7 @@ import { formatNumber } from '../training';
 import { plateLook, STANDARD_PLATES } from '../plates';
 import QrScanner from './QrScanner.vue';
 import {
-  applyDarkMode, DEFAULT_PLATES, loadCodeImage, loadCodeUnlocked, loadDarkMode, parseSetupLink, saveCodeImage,
+  applyDarkMode, DEFAULT_PLATES, loadCodeImage, loadCodeUnlocked, loadDarkMode, loadDayView, saveDayView, parseSetupLink, saveCodeImage,
   saveCodeUnlocked, type Settings,
 } from '../storage';
 
@@ -18,6 +18,8 @@ const emit = defineEmits<{ save: [settings: Settings]; back: []; stateUpdated: [
 // dark mode: per device, switches at once
 const dark = ref(loadDarkMode());
 watch(dark, (value) => applyDarkMode(value, true));
+const dayView = ref(loadDayView());
+watch(dayView, saveDayView);
 
 // hidden personal code image: unlocked by tapping the version line five times
 const UNLOCK_TAPS = 5;
@@ -249,6 +251,11 @@ async function testConnection() {
         Dunkelmodus
         <input v-model="dark" type="checkbox" class="switch" role="switch" />
       </label>
+      <p class="day-view-label">Trainingstag öffnen als</p>
+      <div v-glide class="view-switch" role="group" aria-label="Trainingstag öffnen als">
+        <button :aria-pressed="dayView === 'cards'" @click="dayView = 'cards'">Karten</button>
+        <button :aria-pressed="dayView === 'list'" @click="dayView = 'list'">Liste</button>
+      </div>
       <p class="muted small">Gilt nur auf diesem Gerät und sofort.</p>
     </section>
 
@@ -330,4 +337,5 @@ async function testConnection() {
 .plate-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .plate-toggle { min-height: 44px; padding: 0; font-weight: 600; border: 1px solid rgb(0 0 0 / 15%); }
 .plate-toggle.off { background: transparent !important; color: var(--muted) !important; border: 1.5px dashed var(--muted); }
+.day-view-label { margin: 14px 0 6px; }
 </style>

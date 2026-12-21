@@ -154,3 +154,15 @@ button:disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   .stagger { animation-name: fade-in-only; animation-duration: 200ms; }
 }
+
+/* two-button switch (training: cards | list, settings) */
+.view-switch { display: flex; padding: 3px; border-radius: var(--radius); background: var(--surface); }
+.view-switch button { flex: 1; min-height: 40px; border: none; border-radius: 9px; background: none; font-weight: 600; color: var(--muted);
+  transition: background-color 200ms, color 200ms; }
+.view-switch button[aria-pressed='true'] { color: var(--text); }
+/* the white pill glides to the pressed button (v-glide, same as the segment buttons of the analysis) */
+.view-switch { position: relative; }
+.view-switch button { position: relative; z-index: 1; }
+.view-switch .a-pill { position: absolute; z-index: 0; border-radius: 9px; background: var(--bg); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); pointer-events: none; }
+/* inside a grey card the track gets a slightly darker shade, so it stays visible */
+.card .view-switch { background: color-mix(in srgb, var(--text) 8%, var(--surface)); }

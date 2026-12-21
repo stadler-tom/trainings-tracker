@@ -8,6 +8,7 @@ import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
 import { latestBodyWeight } from '../body';
+import { loadDayView } from '../storage';
 import ExerciseCard from './ExerciseCard.vue';
 import ExerciseList from './ExerciseList.vue';
 import SkeletonView from './SkeletonView.vue';
@@ -208,8 +209,8 @@ function moveExercise(index: number, direction: -1 | 1) {
   planChanged();
 }
 
-// ----- list view: names only, sorted by dragging; a day always opens with the cards -----
-const listView = ref(false);
+// ----- list view: names only, sorted by dragging; a day opens as set in the settings -----
+const listView = ref(loadDayView() === 'list');   // as chosen in the settings, cards by default
 
 function dragged(move: typeof moveBlock, index: number, direction: -1 | 1) {
   if (!move(props.draft.items, index, direction)) return;
@@ -521,12 +522,4 @@ select { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; 
 .superset-head { margin: 0; font-weight: 600; color: var(--today); }
 .link { display: block; margin-top: 6px; padding: 0; min-height: 44px; background: none; border: none;
   color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-align: left; }
-.view-switch { display: flex; padding: 3px; border-radius: var(--radius); background: var(--surface); }
-.view-switch button { flex: 1; min-height: 40px; border: none; border-radius: 9px; background: none; font-weight: 600; color: var(--muted);
-  transition: background-color 200ms, color 200ms; }
-.view-switch button[aria-pressed='true'] { color: var(--text); }
-/* the white pill glides to the pressed button (v-glide, same as the segment buttons of the analysis) */
-.view-switch { position: relative; }
-.view-switch button { position: relative; z-index: 1; }
-.view-switch :deep(.a-pill) { position: absolute; z-index: 0; border-radius: 9px; background: var(--bg); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); pointer-events: none; }
 </style>

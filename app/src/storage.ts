@@ -85,6 +85,26 @@ export function applyDarkMode(dark: boolean, remember = false): void {
   }
 }
 
+// How a training day opens: cards (default) or the list of names; chosen per device in the settings.
+const DAY_VIEW_KEY = 'tt.dayView';
+export type DayView = 'cards' | 'list';
+
+export function loadDayView(): DayView {
+  try {
+    return localStorage.getItem(DAY_VIEW_KEY) === 'list' ? 'list' : 'cards';
+  } catch {
+    return 'cards';
+  }
+}
+
+export function saveDayView(view: DayView): void {
+  try {
+    localStorage.setItem(DAY_VIEW_KEY, view);
+  } catch {
+    // ignore: the choice stays for this session
+  }
+}
+
 // Personal code image (e.g. a gym entry QR code), stored only on this device as a data URL.
 // The feature is hidden: its settings section appears only after unlocking it on the device.
 const CODE_IMAGE_KEY = 'tt.codeImage';
