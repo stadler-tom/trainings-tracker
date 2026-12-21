@@ -125,7 +125,9 @@ export function lastText(history: ExerciseHistory | undefined): string | null {
 export interface RecordResult {
   isRecord: boolean;
   kind: 'weight' | 'test' | null;  // new weight with the minimum reps, or a new best 1RM test; both show the record picture
-  text: string;                    // e.g. "Neuer Rekord: 85 kg × 6 (+2,5 kg)"
+  title: string;                   // first line, e.g. "Neuer Rekord:"
+  detail: string;                  // second line, e.g. "85 kg × 6 (+2,5 kg)"
+  e1rm?: string;                   // third line, e.g. "e1RM 102 kg"; not for 1RM tests and added weight without a body weight
 }
 
 /**
@@ -134,17 +136,23 @@ export interface RecordResult {
  * No record in deload sessions and as long as the minimum reps were never reached before (baseline).
  * Exercises with added weight (pull-ups) compare the added weight.
  */
-export function checkRecord(exercise: Exercise, history: ExerciseHistory | undefined, kg: number, reps: number, isDeload: boolean): RecordResult {
-  const none: RecordResult = { isRecord: false, kind: null, text: '' };
+export function checkRecord(exercise: Exercise, history: ExerciseHistory | undefined, kg: number, reps: number, isDeload: boolean,
+  bodyWeight: number | null = null): RecordResult {
+  const none: RecordResult = { isRecord: false, kind: null, title: '', detail: '' };
   const best = history?.bestKgAtMin ?? null;
   if (isDeload || best === null || !(kg >= 0)) return none;
   if (!(reps >= Math.max(exercise.repsMin, 1))) return none;
   if (!(kg > best + EPSILON)) return none;
   const load = exercise.weightType === 'Zusatzgewicht' ? `Körpergewicht + ${formatNumber(kg)} kg` : `${formatNumber(kg)} kg`;
+  // added weight (pull-ups): the e1RM includes the body weight, unknown without a weighing
+  const added = exercise.weightType === 'Zusatzgewicht';
+  const estimate = added ? (bodyWeight ? e1rm(kg + bodyWeight, reps) : null) : e1rm(kg, reps);
   return {
     isRecord: true,
     kind: 'weight',
-    text: `Neuer Rekord: ${load} × ${reps} (+${formatNumber(Math.round((kg - best) * 100) / 100)} kg)`,
+    e1rm: estimate === null ? undefined : `e1RM ${formatNumber(Math.round(estimate * 10) / 10)} kg`,
+    title: 'Neuer Rekord:',
+    detail: `${load} × ${reps} (+${formatNumber(Math.round((kg - best) * 100) / 100)} kg)`,
   };
 }
 
@@ -153,13 +161,14 @@ export function checkRecord(exercise: Exercise, history: ExerciseHistory | undef
  * (requirements spec "PC-Auswertung", 1RM-Test). Tests never count against e1RM records.
  */
 export function checkTestRecord(history: ExerciseHistory | undefined, kg: number): RecordResult {
-  if (!(kg > 0)) return { isRecord: false, kind: null, text: '' };
+  const none: RecordResult = { isRecord: false, kind: null, title: '', detail: '' };
+  if (!(kg > 0)) return none;
   const best = history?.bestTest?.kg ?? null;
-  if (best === null) return { isRecord: true, kind: 'test', text: `Neues 1RM: ${formatNumber(kg)} kg (erster Test)` };
+  if (best === null) return { isRecord: true, kind: 'test', title: 'Neues 1RM:', detail: `${formatNumber(kg)} kg (erster Test)` };
   if (kg > best + EPSILON) {
-    return { isRecord: true, kind: 'test', text: `Neues 1RM: ${formatNumber(kg)} kg (+${formatNumber(Math.round((kg - best) * 100) / 100)} kg)` };
+    return { isRecord: true, kind: 'test', title: 'Neues 1RM:', detail: `${formatNumber(kg)} kg (+${formatNumber(Math.round((kg - best) * 100) / 100)} kg)` };
   }
-  return { isRecord: false, kind: null, text: '' };
+  return none;
 }
 
 export interface PlateLoad {

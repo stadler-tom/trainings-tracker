@@ -37,9 +37,9 @@ describe('1RM test', () => {
     expect('payload' in result && result.payload.exercises[0].test).toBeUndefined();
   });
   it('is a record above the best test, also the first test', () => {
-    expect(checkTestRecord(state.history.E06, 102.5)).toMatchObject({ isRecord: true, kind: 'test', text: 'Neues 1RM: 102,5 kg (+2,5 kg)' });
+    expect(checkTestRecord(state.history.E06, 102.5)).toMatchObject({ isRecord: true, kind: 'test', title: 'Neues 1RM:', detail: '102,5 kg (+2,5 kg)' });
     expect(checkTestRecord(state.history.E06, 100).isRecord).toBe(false);
-    expect(checkTestRecord({ ...state.history.E06, bestTest: null }, 90)).toMatchObject({ isRecord: true, text: 'Neues 1RM: 90 kg (erster Test)' });
+    expect(checkTestRecord({ ...state.history.E06, bestTest: null }, 90)).toMatchObject({ isRecord: true, title: 'Neues 1RM:', detail: '90 kg (erster Test)' });
   });
   it('summary: no volume, e1RM = lifted weight, counts as PR when it beats the best test', () => {
     const payload = buildPayload(draft('102,5', [], true));

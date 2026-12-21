@@ -38,6 +38,7 @@ const props = defineProps<{
   letter?: string;                       // position in a superset: A, B, C
   nextSet?: number | null;               // in a superset: the set to do next in this exercise
   extras?: boolean;                      // script 1.10.0+: superset link and drop sets available
+  bodyWeight?: number | null;            // latest weighing, for the e1RM of added-weight exercises
 }>();
 const emit = defineEmits<{ changed: []; move: [direction: -1 | 1]; remove: []; saveNote: [note: string]; showTools: []; toggleLink: [] }>();
 
@@ -71,16 +72,16 @@ const record = computed(() => {
     const kg = parseKg(props.item.kg);
     if (kg === null) return null;
     const result = checkTestRecord(props.history, kg);
-    return result.isRecord ? { text: result.text, kind: result.kind, value: kg } : null;
+    return result.isRecord ? { title: result.title, detail: result.detail, e1rm: undefined as string | undefined, kind: result.kind, value: kg } : null;
   }
-  let best: { text: string; kind: string | null; value: number } | null = null;
+  let best: { title: string; detail: string; e1rm?: string; kind: string | null; value: number } | null = null;
   props.item.reps.forEach((text, index) => {
     const reps = Number(text);
     const kg = setKg(index);
     if (!Number.isInteger(reps) || reps <= 0 || kg === null) return;
-    const result = checkRecord(props.exercise as Exercise, props.history, kg, reps, props.deload);
+    const result = checkRecord(props.exercise as Exercise, props.history, kg, reps, props.deload, props.bodyWeight ?? null);
     const value = kg * 1000 + reps;                                // heaviest set first, then more reps
-    if (result.isRecord && (!best || value > best.value)) best = { text: result.text, kind: result.kind, value };
+    if (result.isRecord && (!best || value > best.value)) best = { title: result.title, detail: result.detail, e1rm: result.e1rm, kind: result.kind, value };
   });
   return best;
 });
@@ -362,7 +363,9 @@ function finishNote() {
 
     <RecordBanner
       v-if="record"
-      :text="record.text"
+      :title="record.title"
+      :detail="record.detail"
+      :e1rm="record.e1rm"
       :image="record.kind === 'weight' || record.kind === 'test' ? recordPicture : undefined"
     />
   </section>

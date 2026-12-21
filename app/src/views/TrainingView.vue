@@ -7,6 +7,7 @@ import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, plan
 import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
+import { latestBodyWeight } from '../body';
 import ExerciseCard from './ExerciseCard.vue';
 import SkeletonView from './SkeletonView.vue';
 import PlanChangesDialog from './PlanChangesDialog.vue';
@@ -56,6 +57,8 @@ const toAdd = ref('');
 
 // supersets and drop sets need script 1.10.0; with an older script the app hides them
 const extras = computed(() => props.state != null && !isOlderVersion(props.state.apiVersion, SUPERSET_DROP_VERSION));
+// latest weighing: the e1RM of added-weight exercises (pull-ups) includes the body weight
+const bodyWeight = computed(() => latestBodyWeight(props.state?.body));
 
 /** Exercises in blocks: a superset joins an exercise with the next ones as long as they are linked. */
 const blocks = computed(() => supersetBlocks(props.draft.items));
@@ -402,6 +405,7 @@ function discard() {
         :letter="block.indexes.length > 1 ? LETTERS[position] : undefined"
         :next-set="nextSets[index] ?? null"
         :extras="extras"
+        :body-weight="bodyWeight"
         @changed="itemChanged(index)"
         @move="moveExercise(index, $event)"
         @remove="removeExercise(index)"

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Record display (section 4.5). An e1RM record also shows a record picture (section 11).
-defineProps<{ text: string; image?: string }>();
+defineProps<{ title: string; detail: string; e1rm?: string; image?: string }>();
 </script>
 
 <template>
   <div class="record" :class="{ 'with-image': image }" role="status">
     <img v-if="image" :src="image" alt="" />
-    <span>🏆 {{ text }}</span>
+    <span>🏆 {{ title }}<br />{{ detail }}<template v-if="e1rm"><br /><span class="e1rm">{{ e1rm }}</span></template></span>
   </div>
 </template>
 
@@ -30,7 +30,6 @@ defineProps<{ text: string; image?: string }>();
   width: 104px;
   flex-shrink: 0;
   align-self: flex-end;
-  margin-top: 6px;
   transform-origin: bottom center;
   animation: picture-pop 650ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
 }
@@ -51,4 +50,5 @@ defineProps<{ text: string; image?: string }>();
   from { opacity: 0; }
   to { opacity: 1; }
 }
+.e1rm { font-weight: 400; }
 </style>

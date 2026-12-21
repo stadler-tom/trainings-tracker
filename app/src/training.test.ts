@@ -136,7 +136,13 @@ describe('checkRecord', () => {
     const result = checkRecord(squat, h, 72.5, 5, false);
     expect(result.isRecord).toBe(true);
     expect(result.kind).toBe('weight');
-    expect(result.text).toBe('Neuer Rekord: 72,5 kg × 5 (+2,5 kg)');
+    expect(result.title).toBe('Neuer Rekord:');
+    expect(result.detail).toBe('72,5 kg × 5 (+2,5 kg)');
+    expect(result.e1rm).toBe('e1RM 84,6 kg');
+  });
+  it('added weight: e1RM with the body weight, none without a weighing', () => {
+    expect(checkRecord(pullUp, history(5, [6], { repsAtZero: 10 }), 7.5, 6, false, 90).e1rm).toBe('e1RM 117 kg');
+    expect(checkRecord(pullUp, history(5, [6], { repsAtZero: 10 }), 7.5, 6, false).e1rm).toBeUndefined();
   });
   it('a heavier weight below the minimum reps is no record', () => {
     expect(checkRecord(squat, h, 72.5, 4, false).isRecord).toBe(false);
@@ -160,7 +166,7 @@ describe('checkRecord', () => {
   });
   it('added weight compares the added weight, reps at body weight are no record', () => {
     const ph = history(5, [6], { repsAtZero: 10 });
-    expect(checkRecord(pullUp, ph, 7.5, 6, false).text).toBe('Neuer Rekord: Körpergewicht + 7,5 kg × 6 (+2,5 kg)');
+    expect(checkRecord(pullUp, ph, 7.5, 6, false).detail).toBe('Körpergewicht + 7,5 kg × 6 (+2,5 kg)');
     expect(checkRecord(pullUp, ph, 0, 12, false).isRecord).toBe(false);
   });
   it('empty reps is no record', () => {
