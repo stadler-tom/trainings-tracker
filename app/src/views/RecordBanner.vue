@@ -6,7 +6,7 @@ defineProps<{ title: string; detail: string; e1rm?: string; image?: string }>();
 <template>
   <div class="record" :class="{ 'with-image': image }" role="status">
     <img v-if="image" :src="image" alt="" />
-    <span>🏆 {{ title }}<br />{{ detail }}<template v-if="e1rm"><br /><span class="e1rm">{{ e1rm }}</span></template></span>
+    <span class="text">🏆 {{ title }}<br />{{ detail }}<template v-if="e1rm"><br /><span class="e1rm">{{ e1rm }}</span></template></span>
   </div>
 </template>
 
@@ -51,4 +51,6 @@ defineProps<{ title: string; detail: string; e1rm?: string; image?: string }>();
   to { opacity: 1; }
 }
 .e1rm { font-weight: 400; }
+/* the text fills the space beside the picture and is centred in it */
+.text { flex: 1; text-align: center; }
 </style>
