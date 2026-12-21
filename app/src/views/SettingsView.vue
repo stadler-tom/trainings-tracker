@@ -256,7 +256,7 @@ async function testConnection() {
         <button :aria-pressed="dayView === 'cards'" @click="dayView = 'cards'">Karten</button>
         <button :aria-pressed="dayView === 'list'" @click="dayView = 'list'">Liste</button>
       </div>
-      <p class="muted small">Gilt nur auf diesem Gerät und sofort.</p>
+      <p class="muted small">Der Trainingstag wird zuerst als Karten oder kompakt als Liste angezeigt.</p>
     </section>
 
     <section v-if="codeUnlocked" class="card">
