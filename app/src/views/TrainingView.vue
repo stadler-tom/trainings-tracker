@@ -3,12 +3,13 @@
 import { computed, nextTick, ref } from 'vue';
 import { errorMessage, isOlderVersion, saveTraining, SUPERSET_DROP_VERSION, updateDaySlots, updateExerciseNote, type Exercise, type State } from '../api';
 import { deloadStatus } from '../deload';
-import { buildPayload, MAX_EXERCISES, moveItem, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField, openSets, type OpenExercise } from '../draft';
+import { buildPayload, MAX_EXERCISES, moveBlock, moveItem, moveSingle, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField, openSets, type OpenExercise } from '../draft';
 import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
 import { latestBodyWeight } from '../body';
 import ExerciseCard from './ExerciseCard.vue';
+import ExerciseList from './ExerciseList.vue';
 import SkeletonView from './SkeletonView.vue';
 import PlanChangesDialog from './PlanChangesDialog.vue';
 import OpenSetsDialog from './OpenSetsDialog.vue';
@@ -206,6 +207,22 @@ function moveExercise(index: number, direction: -1 | 1) {
   planChanged();
 }
 
+// ----- list view: names only, sorted by dragging; a day always opens with the cards -----
+const listView = ref(false);
+
+function dragged(move: typeof moveBlock, index: number, direction: -1 | 1) {
+  if (!move(props.draft.items, index, direction)) return;
+  touch();
+  planChanged();
+}
+
+/** A tap on a name in the list: back to the cards, right at that exercise. */
+async function openFromList(index: number) {
+  listView.value = false;
+  await nextTick();
+  document.getElementById(`exercise-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 // ----- equipment note (section 4.6) -----
 async function saveNote(id: string, note: string) {
   const exercise = exercisesById.value[id];
@@ -247,6 +264,7 @@ function openAnswered(saveAnyway: boolean) {
 }
 /** Back to training: scroll to the first open set and let it light up briefly. */
 async function showFirstOpen(open: OpenExercise) {
+  listView.value = false;
   await nextTick();
   const card = document.getElementById(`exercise-${open.index}`);
   const set = card?.querySelectorAll<HTMLElement>('.set')[open.missing[0] - 1] ?? card;
@@ -385,6 +403,16 @@ function discard() {
     <SkeletonView v-if="!state && !draft.items.length" kind="training" label="Lade Übungen und letzte Werte …" />
     <p v-else-if="!state" class="muted" role="status">Lade letzte Werte …</p>
 
+    <div v-if="state && draft.items.length > 1" class="view-switch" role="group" aria-label="Ansicht">
+      <button :aria-pressed="!listView" @click="listView = false">Karten</button>
+      <button v-hint="'Zeigt nur die Übungsnamen in ihrer Reihenfolge. Mit ⠿ verschiebst du eine Übung oder einen ganzen Supersatz, Antippen öffnet die Übung.'" :aria-pressed="listView" @click="listView = true">Liste</button>
+    </div>
+
+    <ExerciseList v-if="listView" :items="draft.items" :blocks="blocks" @open="openFromList"
+      @move-block="(index, direction) => dragged(moveBlock, index, direction)"
+      @move-single="(index, direction) => dragged(moveSingle, index, direction)" />
+
+    <template v-else>
     <div v-for="(block, blockIndex) in blocks" :key="draft.items[block.start].id" class="stagger"
       :class="block.indexes.length > 1 ? 'superset' : 'single'" :style="{ '--i': Math.min(blockIndex, 8) }">
       <p v-if="block.indexes.length > 1" class="superset-head">
@@ -414,6 +442,8 @@ function discard() {
         @toggle-link="toggleLink(index)"
       />
     </div>
+
+    </template>
 
     <section v-if="state" class="card">
       <label><span v-hint="'Fügt eine Übung zu diesem Training hinzu. Beim Speichern fragt die App, ob die Änderung nur heute gilt oder in den Plan übernommen wird.'">Übung hinzufügen</span>
@@ -490,4 +520,8 @@ select { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; 
 .superset-head { margin: 0; font-weight: 600; color: var(--today); }
 .link { display: block; margin-top: 6px; padding: 0; min-height: 44px; background: none; border: none;
   color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-align: left; }
+.view-switch { display: flex; padding: 3px; border-radius: var(--radius); background: var(--surface); }
+.view-switch button { flex: 1; min-height: 40px; border: none; border-radius: 9px; background: none; font-weight: 600; color: var(--muted);
+  transition: background-color 200ms, color 200ms; }
+.view-switch button[aria-pressed='true'] { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
 </style>

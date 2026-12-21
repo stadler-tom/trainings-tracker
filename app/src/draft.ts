@@ -343,3 +343,28 @@ export function openSetsText(open: OpenExercise): string {
   const n = open.missing;
   return n.length === 1 ? `Satz ${n[0]}` : `Satz ${n.slice(0, -1).join(', ')} und ${n[n.length - 1]}`;
 }
+
+/** List view: moves a whole block (one exercise or a superset) past the neighbouring block; false at the edge. */
+export function moveBlock(items: { superset?: boolean }[], index: number, direction: -1 | 1): boolean {
+  const block = supersetBlocks(items).find((b) => b.indexes.includes(index));
+  if (!block) return false;
+  return moveItem(items, direction < 0 ? block.indexes[0] : block.indexes[block.indexes.length - 1], direction);
+}
+
+/**
+ * List view: moves one exercise. Inside its superset it swaps with its partner and the superset stays.
+ * Pulled across the edge of its superset, the superset is dissolved and the exercise moves on alone
+ * past the neighbouring block, so it never joins another superset by being dragged.
+ */
+export function moveSingle(items: { superset?: boolean }[], index: number, direction: -1 | 1): boolean {
+  const block = supersetBlocks(items).find((b) => b.indexes.includes(index));
+  if (!block) return false;
+  const last = block.indexes.length - 1;
+  const leaving = block.indexes.length > 1 && block.indexes.indexOf(index) === (direction < 0 ? 0 : last);
+  if (leaving) {
+    const outside = direction < 0 ? block.indexes[0] - 1 : block.indexes[last] + 1;
+    if (outside < 0 || outside >= items.length) return false;   // nothing to move past: the superset stays
+    for (const i of block.indexes) items[i].superset = false;
+  }
+  return moveItem(items, index, direction);
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { State } from './api';
-import { buildPayload, newDraft, newItem, openSets, openSetsText, parseKg, todayIso, type Draft } from './draft';
+import { buildPayload, moveBlock, moveSingle, newDraft, newItem, openSets, openSetsText, parseKg, todayIso, type Draft } from './draft';
 
 const state: State = {
   apiVersion: '1.1.0',
@@ -113,5 +113,41 @@ describe('openSets', () => {
   });
   it('all done: nothing to warn about', () => {
     expect(openSets(draft([item('E1', 'Kniebeuge', ['8', '8'])]), () => false)).toEqual([]);
+  });
+});
+
+describe('list view drag', () => {
+  // A, [B+C superset], D
+  const list = () => [{ id: 'A' }, { id: 'B', superset: true }, { id: 'C', superset: false }, { id: 'D' }] as { id: string; superset?: boolean }[];
+  const order = (items: { id: string; superset?: boolean }[]) => items.map((i) => i.id + (i.superset ? '+' : '')).join(' ');
+
+  it('a superset moves as a whole block', () => {
+    const items = list();
+    expect(moveBlock(items, 2, -1)).toBe(true);
+    expect(order(items)).toBe('B+ C A D');
+    expect(moveBlock(items, 0, -1)).toBe(false);
+  });
+  it('a single exercise jumps over a whole superset and does not join it', () => {
+    const items = list();
+    expect(moveSingle(items, 0, 1)).toBe(true);
+    expect(order(items)).toBe('B+ C A D');
+  });
+  it('inside a superset the exercises swap and the superset stays', () => {
+    const items = list();
+    expect(moveSingle(items, 1, 1)).toBe(true);
+    expect(order(items)).toBe('A C+ B D');
+  });
+  it('pulled out of its superset, the superset is dissolved', () => {
+    const items = list();
+    expect(moveSingle(items, 2, 1)).toBe(true);
+    expect(order(items)).toBe('A B D C');
+    const up = list();
+    expect(moveSingle(up, 1, -1)).toBe(true);
+    expect(order(up)).toBe('B A C D');
+  });
+  it('at the very edge nothing moves and the superset stays', () => {
+    const items = [{ id: 'B', superset: true }, { id: 'C' }];
+    expect(moveSingle(items, 0, -1)).toBe(false);
+    expect(order(items)).toBe('B+ C');
   });
 });
