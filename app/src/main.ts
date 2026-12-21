@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import './style.css';
 import { vHint } from './hint';
+import { vGlide } from './analysis/glide';
 import { applyDarkMode, loadDarkMode } from './storage';
 
 applyDarkMode(loadDarkMode());
@@ -11,7 +12,7 @@ applyDarkMode(loadDarkMode());
 document.addEventListener('gesturestart', (event) => event.preventDefault());
 document.addEventListener('touchmove', (event) => { if (event.touches.length > 1) event.preventDefault(); }, { passive: false });
 
-createApp(App).directive('hint', vHint).mount('#app');
+createApp(App).directive('hint', vHint).directive('glide', vGlide).mount('#app');
 
 // loaded fine: a later broken update may reload once more (see index.html)
 try { sessionStorage.removeItem('tt.reloaded'); } catch { /* ignore */ }

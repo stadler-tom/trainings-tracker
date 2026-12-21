@@ -1,9 +1,10 @@
-// v-glide on a segment group: the highlight pill glides to the pressed button.
+// v-glide on a segment group: the highlight pill glides to the pressed button (analysis and phone app).
 // The front edge leaves first and the back edge catches up, so the pill stretches briefly.
 import type { Directive } from 'vue';
 
-const FRONT = '300ms var(--a-spring)';
-const BACK = '440ms var(--a-spring) 50ms';
+// the phone app has no --a-spring: it falls back to its own --spring (same curve)
+const FRONT = '300ms var(--a-spring, var(--spring))';
+const BACK = '440ms var(--a-spring, var(--spring)) 50ms';
 
 interface GlideState { pill: HTMLElement; observer: MutationObserver; resize: ResizeObserver; left: number | null; glidingUntil: number }
 const GLIDE_MS = 600;

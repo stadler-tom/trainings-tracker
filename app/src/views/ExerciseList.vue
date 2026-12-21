@@ -44,15 +44,15 @@ const progress = computed(() => props.items.map((item) => {
 .exercise-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .superset { display: flex; flex-direction: column; gap: 6px; padding-left: 8px; border-left: 3px solid var(--today); }
 .superset-head { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--muted); }
-.row { display: flex; align-items: center; gap: 2px; background: var(--surface); border-radius: var(--radius); }
+.row { min-width: 0; display: flex; align-items: center; gap: 2px; background: var(--surface); border-radius: var(--radius); }
 .grip { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; min-height: 52px; font-size: 1.3rem;
   color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .superset-head .grip { min-height: 36px; }
-.open { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px 0 0; background: none; border: none;
+.open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px 0 0; background: none; border: none;
   font: inherit; font-size: 1.05rem; color: var(--text); text-align: left; }
 .nr { width: 20px; color: var(--muted); font-size: 0.9rem; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.state { font-size: 0.9rem; color: var(--muted); }
+.state { flex: none; font-size: 0.9rem; color: var(--muted); white-space: nowrap; }
 .state.complete { color: var(--done); font-weight: 600; }
 /* dragging: the grabbed row lifts, the others make room with a spring */
 [data-block], [data-item] { transition: transform 340ms var(--spring); }

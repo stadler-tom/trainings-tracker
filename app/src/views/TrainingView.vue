@@ -404,7 +404,7 @@ function discard() {
     <SkeletonView v-if="!state && !draft.items.length" kind="training" label="Lade Übungen und letzte Werte …" />
     <p v-else-if="!state" class="muted" role="status">Lade letzte Werte …</p>
 
-    <div v-if="state && draft.items.length > 1" class="view-switch" role="group" aria-label="Ansicht">
+    <div v-if="state && draft.items.length > 1" v-glide class="view-switch" role="group" aria-label="Ansicht">
       <button :aria-pressed="!listView" @click="listView = false">Karten</button>
       <button v-hint="'Zeigt nur die Übungsnamen in ihrer Reihenfolge. Mit ⠿ verschiebst du eine Übung oder einen ganzen Supersatz, Antippen öffnet die Übung.'" :aria-pressed="listView" @click="listView = true">Liste</button>
     </div>
@@ -524,5 +524,9 @@ select { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; 
 .view-switch { display: flex; padding: 3px; border-radius: var(--radius); background: var(--surface); }
 .view-switch button { flex: 1; min-height: 40px; border: none; border-radius: 9px; background: none; font-weight: 600; color: var(--muted);
   transition: background-color 200ms, color 200ms; }
-.view-switch button[aria-pressed='true'] { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+.view-switch button[aria-pressed='true'] { color: var(--text); }
+/* the white pill glides to the pressed button (v-glide, same as the segment buttons of the analysis) */
+.view-switch { position: relative; }
+.view-switch button { position: relative; z-index: 1; }
+.view-switch :deep(.a-pill) { position: absolute; z-index: 0; border-radius: 9px; background: var(--bg); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); pointer-events: none; }
 </style>
