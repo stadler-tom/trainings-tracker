@@ -85,7 +85,7 @@ button { cursor: pointer; }
   border: 1px solid var(--a-rim);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.14), inset 0 1px 0 var(--a-rim); color: var(--a-text); }
 /* v-tip: grows out of the element after a short pause */
-.a-tip { position: fixed; z-index: 60; max-width: 300px; padding: 7px 11px; border-radius: 10px; font-size: 13px; line-height: 1.45; font-weight: 400;
+.a-tip { position: fixed; z-index: 60; max-width: 300px; white-space: pre-line; padding: 7px 11px; border-radius: 10px; font-size: 13px; line-height: 1.45; font-weight: 400;
   pointer-events: none; opacity: 0; transform: scale(0.92) translateY(-4px); transition: opacity 140ms, transform 320ms var(--a-spring); }
 .a-tip.up { transform: scale(0.92) translateY(4px); }
 .a-tip.show { opacity: 1; transform: none; }

@@ -313,7 +313,8 @@ export function trainingMonths(data: AnalysisData, today: string): { first: stri
 export const DAY_VOLUME_DAYS = 42;
 const DAY_VOLUME_SESSIONS = 2;
 
-export interface DayVolume { day: string; before: number; now: number; change: number }
+export interface Session { date: string; volume: number }
+export interface DayVolume { day: string; before: number; now: number; change: number; recent: Session[]; earlier: Session[] }
 
 /**
  * Per day sheet: average volume of its last 2 regular trainings against the 2 trainings before the date
@@ -339,7 +340,8 @@ export function dayVolumes(data: AnalysisData, today: string): DayVolume[] {
     if (!earlier.length) continue;
     const now = avg(recent.map(([, v]) => v));
     const before = avg(earlier.map(([, v]) => v));
-    result.push({ day: d.name, before, now, change: before > 0 ? ((now - before) / before) * 100 : 0 });
+    const list = (s: [string, number][]) => s.map(([date, volume]) => ({ date, volume })).reverse();
+    result.push({ day: d.name, before, now, change: before > 0 ? ((now - before) / before) * 100 : 0, recent: list(recent), earlier: list(earlier) });
   }
   return result;
 }
