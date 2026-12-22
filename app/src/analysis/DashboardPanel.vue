@@ -112,7 +112,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 <template>
   <TransitionGroup tag="div" name="a-stagger" appear class="dash">
     <section key="week" class="a-card dash-card s4" style="--i: 0">
-      <div class="dash-titles"><h3 class="dash-title">Diese Woche</h3><span class="dash-sub">KW {{ isoWeek(week.week) }} · {{ week.streak ? `Serie ${week.streak} ${week.streak === 1 ? 'Woche' : 'Wochen'}` : 'noch keine Serie' }}{{ week.deload ? ` · ${week.deload}` : '' }}</span></div>
+      <div class="dash-titles"><h2>Diese Woche</h2><span class="a-card-sub">KW {{ isoWeek(week.week) }} · {{ week.streak ? `Serie ${week.streak} ${week.streak === 1 ? 'Woche' : 'Wochen'}` : 'noch keine Serie' }}{{ week.deload ? ` · ${week.deload}` : '' }}</span></div>
       <div class="dash-head"><span class="dash-big">{{ week.done }} / {{ week.planned }} Trainings</span>
         <span :class="week.missing.length ? '' : 'a-good'">{{ week.missing.length ? `${week.missing.join(', ')} ${week.missing.length === 1 ? 'fehlt' : 'fehlen'} noch` : 'Woche komplett ✓' }}</span></div>
       <div class="dash-slots">
@@ -121,7 +121,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
     </section>
 
     <section key="next" class="a-card dash-card s2" style="--i: 1">
-      <div class="dash-titles"><h3 class="dash-title">Nächstes Training</h3></div>
+      <div class="dash-titles"><h2>Nächstes Training</h2></div>
       <div class="dash-fill">
       <template v-if="next">
         <span class="dash-big">{{ next.day }} · {{ next.weekday }}</span>
@@ -133,7 +133,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
     </section>
 
     <section key="recomp" class="a-card dash-card s2" style="--i: 2">
-      <div class="dash-head"><div class="dash-titles"><h3 class="dash-title">Rekomposition</h3><span class="dash-sub">letzte 12 Wochen</span></div>
+      <div class="dash-head"><div class="dash-titles"><h2>Rekomposition</h2><span class="a-card-sub">letzte 12 Wochen</span></div>
         <span :class="recomp.light === 'green' ? 'a-good' : recomp.light === 'red' ? 'a-bad' : recomp.light === 'yellow' ? 'a-warn' : 'a-label'">{{ recomp.verdict }}</span></div>
       <div class="dash-head">
         <span class="dash-mid" :class="tone(recomp.strengthChange)">Kraft {{ recomp.strengthChange === null ? '–' : `${signed(recomp.strengthChange)} %` }}</span>
@@ -149,7 +149,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 
     <section key="adh" class="a-card dash-card dash-explain" style="--i: 3" tabindex="0"
       :aria-describedby="adh ? 'adh-info' : undefined" @mouseenter="adhOpen = true" @mouseleave="adhOpen = false" @focus="adhOpen = true" @blur="adhOpen = false">
-      <div class="dash-titles"><h3 class="dash-title">Plantreue <span class="dash-info" aria-hidden="true">ⓘ</span></h3><span class="dash-sub">letzte 12 Wochen</span></div>
+      <div class="dash-titles"><h2>Plantreue <span class="dash-info" aria-hidden="true">ⓘ</span></h2><span class="a-card-sub">letzte 12 Wochen</span></div>
       <div class="dash-fill">
       <span class="dash-big" v-count="adh ? `${adh.percent} %` : '–'"></span>
       <span class="a-label">{{ adh ? `${adh.done} von ${adh.planned} Trainings` : 'noch keine volle Woche' }}</span>
@@ -166,21 +166,21 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       </div>
     </section>
     <section key="sum" class="a-card dash-card" style="--i: 4">
-      <div class="dash-titles"><h3 class="dash-title">Grundübungen</h3><span class="dash-sub">Summe der e1RM</span></div>
+      <div class="dash-titles"><h2>Grundübungen</h2><span class="a-card-sub">Summe der e1RM</span></div>
       <div class="dash-fill">
       <span class="dash-big" v-count="sum ? kg(Math.round(sum.sum)) : '–'"></span>
       <span class="a-label" :class="tone(sum?.change ?? null)">{{ sum?.change != null ? `${signed(sum.change)} % in 6 Wochen` : sum ? `${sum.count} Grundübungen` : 'keine Grundübung im Plan' }}</span>
       </div>
     </section>
     <section key="pp" class="a-card dash-card" style="--i: 5"  v-tip="`Drücken: ${balance.groups.push.join(', ') || '–'} · Ziehen: ${balance.groups.pull.join(', ') || '–'} (Sätze der letzten 4 Wochen)`">
-      <div class="dash-titles"><h3 class="dash-title">Push : Pull</h3><span class="dash-sub">Sätze, letzte 4 Wochen</span></div>
+      <div class="dash-titles"><h2>Push : Pull</h2><span class="a-card-sub">Sätze, letzte 4 Wochen</span></div>
       <div class="dash-fill">
       <span class="dash-big">{{ balanceText.value }}</span>
       <span class="a-label" :class="balanceText.cls">{{ balanceText.hint }}</span>
       </div>
     </section>
     <section key="groups" class="a-card dash-card" style="--i: 6">
-      <div class="dash-titles"><h3 class="dash-title">Muskelgruppen</h3><span class="dash-sub">im Ziel, letzte Woche</span></div>
+      <div class="dash-titles"><h2>Muskelgruppen</h2><span class="a-card-sub">im Ziel, letzte Woche</span></div>
       <div class="dash-fill">
       <span class="dash-big">{{ target.total ? `${target.inTarget} / ${target.total}` : '–' }}</span>
       <span class="a-label" :class="target.under.length ? 'a-warn' : target.total ? 'a-good' : ''">{{ target.under.length ? `${target.under.join(', ')} darunter` : target.total ? 'alle im Ziel' : 'keine Zielbereiche' }}</span>
@@ -189,7 +189,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 
     <section key="cal" class="a-card dash-card s3" style="--i: 7">
       <div class="dash-head">
-        <div class="dash-titles"><h3 class="dash-title">Trainingskalender</h3><span class="dash-sub">{{ monthTrainings }} {{ monthTrainings === 1 ? 'Training' : 'Trainings' }} im Monat</span></div>
+        <div class="dash-titles"><h2>Trainingskalender</h2><span class="a-card-sub">{{ monthTrainings }} {{ monthTrainings === 1 ? 'Training' : 'Trainings' }} im Monat</span></div>
         <div class="cal-nav">
           <button type="button" class="cal-step" aria-label="Monat zurück" :disabled="month <= months.first" @click="shiftMonth(-1)">‹</button>
           <span class="cal-month">{{ monthName }}</span>
@@ -217,7 +217,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       </div>
     </section>
     <section key="sets" class="a-card dash-card s3" style="--i: 8">
-      <div class="dash-titles"><h3 class="dash-title">Sätze je Muskelgruppe</h3><span class="dash-sub">diese Woche · Ist / Zielbereich</span></div>
+      <div class="dash-titles"><h2>Sätze je Muskelgruppe</h2><span class="a-card-sub">diese Woche · Ist / Zielbereich</span></div>
 <div class="dash-fill">
       <div v-for="g in sets" :key="g.group" class="dash-set">
         <div class="dash-head"><span>{{ g.group }}</span><span class="a-label">{{ g.sets }}{{ g.min !== null || g.max !== null ? ` / ${g.min ?? 0}–${g.max ?? '∞'}` : '' }}</span></div>
@@ -228,7 +228,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
     </section>
 
     <section key="vol" class="a-card dash-card s3" style="--i: 9">
-      <div class="dash-titles"><h3 class="dash-title">Volumen je Tag</h3><span class="dash-sub">Schnitt der letzten 2 Trainings, verglichen mit vor 6 Wochen</span></div>
+      <div class="dash-titles"><h2>Volumen je Tag</h2><span class="a-card-sub">Schnitt der letzten 2 Trainings, verglichen mit vor 6 Wochen</span></div>
 <div class="dash-fill">
       <div v-for="v in volumes" :key="v.day" v-tip="volTip(v)" class="dash-head dash-vol" tabindex="0">
         <span>{{ v.day }}</span>
@@ -238,7 +238,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       </div>
     </section>
     <section key="rec" class="a-card dash-card s3" style="--i: 10">
-      <div class="dash-titles"><h3 class="dash-title">Letzte Rekorde</h3></div>
+      <div class="dash-titles"><h2>Letzte Rekorde</h2></div>
 <div class="dash-fill">
       <div v-for="r in records" :key="r.id + r.date" class="dash-head">
         <span>🏆 <button type="button" class="a-link" @click="emit('open', r.id)">{{ r.name }}</button> {{ r.text }}</span>
@@ -256,8 +256,6 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
 @media (max-width: 1100px) { .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } .s2, .s3, .s4 { grid-column: span 2; } }
 .dash-titles { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; }
-.dash-title { margin: 0; font-family: var(--a-display); font-size: 19px; font-weight: 600; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em; color: var(--a-text); }
-.dash-sub { font-size: 12.5px; color: var(--a-muted); }
 .dash-vol { border-radius: 6px; cursor: default; }
 .dash-vol:focus-visible { outline: 2px solid var(--a-chart); outline-offset: 2px; }
 .dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }

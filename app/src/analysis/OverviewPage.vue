@@ -149,7 +149,7 @@ const staggered = computed(() => {
   <section class="a-card" style="padding: 8px 12px; gap: 0">
     <button type="button" class="list-toggle" :aria-expanded="!listCollapsed" aria-controls="overview-list" @click="toggleList">
       <span class="chevron" aria-hidden="true">▾</span>
-      {{ day === 'Alle' ? 'Alle Übungen' : 'Übungen' }} <span class="a-label">{{ rowCount }}</span>
+      <span class="a-card-title">{{ day === 'Alle' ? 'Alle Übungen' : 'Übungen' }}</span> <span class="a-label">{{ rowCount }}</span>
       <span v-if="day === 'Alle'" class="a-label life">
         Seit Beginn <b>{{ life.trainings.toLocaleString('de-DE') }} Trainings</b> ·
         <b>{{ life.tons.toLocaleString('de-DE', { maximumFractionDigits: 1 }) }} t</b> bewegt{{ life.whales >= 0.1 ? ` = ${life.whales.toLocaleString('de-DE', { maximumFractionDigits: 1 })} ${life.whales >= 1 && life.whales < 1.05 ? 'Blauwal' : 'Blauwale'} 🐋` : '' }} ·
@@ -209,11 +209,11 @@ const staggered = computed(() => {
       </div>
       <div class="day-charts-row">
         <div class="day-chart-e1rm">
-          <h3 class="a-label">Verlauf errechnetes e1RM</h3>
+          <h3 class="a-card-sub">Verlauf errechnetes e1RM</h3>
           <E1rmChart :stats="c.stats" :from="c.from" :legend="i === 0" />
         </div>
         <div class="day-chart-volume">
-          <h3 class="a-label">Volumen je Einheit (kg × Wdh)</h3>
+          <h3 class="a-card-sub">Volumen je Einheit (kg × Wdh)</h3>
           <div class="day-chart-bottom"><VolumeChart :stats="c.stats" :from="c.from" /></div>
         </div>
       </div>

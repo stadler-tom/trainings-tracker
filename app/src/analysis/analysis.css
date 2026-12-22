@@ -58,7 +58,14 @@ button { cursor: pointer; }
 
 .a-main { flex: 999 1 560px; min-width: 0; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
 .a-main h1 { margin: 0; font-family: var(--a-display); font-size: 34px; font-weight: 600; line-height: 1.05; text-transform: uppercase; letter-spacing: 0.01em; }
-.a-main h2 { margin: 0; font-size: 17px; }
+.a-main h2 { margin: 0; }
+/* one heading style for every card and tile, like the page titles; context goes in a small line below (.a-card-sub) */
+.a-main h2, .a-card-title, .a-tile > .a-label:first-child { font-family: var(--a-display); font-size: 19px; font-weight: 600; line-height: 1.1;
+  text-transform: uppercase; letter-spacing: 0.02em; color: var(--a-text); }
+.a-main h2 button { font: inherit; text-transform: inherit; letter-spacing: inherit; }
+/* terms whose case matters (e1RM) keep it inside the uppercase headings */
+.a-keepcase { text-transform: none; }
+.a-card-sub { font-size: 12.5px; color: var(--a-muted); }
 .a-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .a-card { background: var(--a-surface); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
 .a-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }

@@ -141,7 +141,7 @@ const rows = computed(() => {
 
     <div class="a-tiles">
       <div class="a-tile">
-        <div class="a-label">Errechnetes e1RM</div>
+        <div class="a-label">Errechnetes <span class="a-keepcase">e1RM</span></div>
         <div class="a-value" v-count="view.e1rm"></div>
         <div v-if="view.belowRecord" class="a-label">{{ view.record }}</div>
         <div v-if="view.test" class="a-label" style="color: var(--a-text); font-weight: 600">{{ view.test }}</div>
@@ -170,7 +170,7 @@ const rows = computed(() => {
 
     <section class="a-card">
       <div class="a-bar" style="gap: 8px">
-        <h2>Verlauf errechnetes e1RM</h2>
+        <h2>Verlauf errechnetes <span class="a-keepcase">e1RM</span></h2>
       </div>
       <E1rmChart :stats="current" :from="from" />
     </section>
