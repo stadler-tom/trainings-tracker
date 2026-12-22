@@ -117,12 +117,14 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 
     <section key="next" class="a-card dash-card s2" style="--i: 1">
       <span class="a-label">Nächstes Training</span>
+      <div class="dash-fill">
       <template v-if="next">
         <span class="dash-big">{{ next.day }} · {{ next.weekday }}</span>
         <span v-for="u in next.ups.slice(0, 3)" :key="u">↑ {{ u }}</span>
         <span class="a-label">{{ next.ups.length > 3 ? `+ ${next.ups.length - 3} weitere ↑, ` : '' }}{{ next.rest ? `${next.rest} ${next.rest === 1 ? 'Übung hält' : 'Übungen halten'}` : '' }}</span>
       </template>
       <span v-else class="a-note">Keine Wochentage im Plan eingetragen.</span>
+      </div>
     </section>
 
     <section key="recomp" class="a-card dash-card s2" style="--i: 2">
@@ -142,23 +144,31 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 
     <section key="adh" class="a-card dash-card" style="--i: 3">
       <span class="a-label">Plantreue</span>
+      <div class="dash-fill">
       <span class="dash-big" v-count="adh ? `${adh.percent} %` : '–'"></span>
       <span class="a-label">{{ adh ? `${adh.done} von ${adh.planned} · 12 Wochen` : 'noch keine volle Woche' }}</span>
+      </div>
     </section>
     <section key="sum" class="a-card dash-card" style="--i: 4">
       <span class="a-label">Grundübungs-Summe</span>
+      <div class="dash-fill">
       <span class="dash-big" v-count="sum ? kg(Math.round(sum.sum)) : '–'"></span>
       <span class="a-label" :class="tone(sum?.change ?? null)">{{ sum?.change != null ? `${signed(sum.change)} % in 6 Wochen` : sum ? `${sum.count} Grundübungen` : 'keine Grundübung im Plan' }}</span>
+      </div>
     </section>
     <section key="pp" class="a-card dash-card" style="--i: 5" :title="`Drücken: ${balance.groups.push.join(', ') || '–'} · Ziehen: ${balance.groups.pull.join(', ') || '–'} (Sätze der letzten 4 Wochen)`">
       <span class="a-label">Push : Pull</span>
+      <div class="dash-fill">
       <span class="dash-big">{{ balanceText.value }}</span>
       <span class="a-label" :class="balanceText.cls">{{ balanceText.hint }}</span>
+      </div>
     </section>
     <section key="groups" class="a-card dash-card" style="--i: 6">
       <span class="a-label">Muskelgruppen im Ziel</span>
+      <div class="dash-fill">
       <span class="dash-big">{{ target.total ? `${target.inTarget} / ${target.total}` : '–' }}</span>
       <span class="a-label" :class="target.under.length ? 'a-warn' : target.total ? 'a-good' : ''">{{ target.under.length ? `${target.under.join(', ')} darunter` : target.total ? 'alle im Ziel · letzte Woche' : 'keine Zielbereiche' }}</span>
+      </div>
     </section>
 
     <section key="cal" class="a-card dash-card s3" style="--i: 7">
@@ -170,6 +180,8 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
           <button type="button" class="cal-step" aria-label="Monat vor" :disabled="month >= months.last" @click="shiftMonth(1)">›</button>
         </div>
       </div>
+      <!-- the days fill the rest of the card (as tall as its neighbour) and sit in its middle -->
+      <div class="cal-area">
       <div ref="calBox" class="cal" role="grid" :aria-label="`Trainingskalender ${monthName}`" @mouseleave="calHover = null">
         <div v-for="w in WEEKDAYS" :key="w" class="cal-wd" role="columnheader">{{ w }}</div>
         <template v-for="(week, i) in cal" :key="i">
@@ -186,31 +198,38 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
           <div v-for="line in calInfo(calHover.day)" :key="line">{{ line }}</div>
         </div>
       </div>
+      </div>
     </section>
     <section key="sets" class="a-card dash-card s3" style="--i: 8">
       <span class="a-label">Sätze diese Woche je Muskelgruppe (Ziel)</span>
+<div class="dash-fill">
       <div v-for="g in sets" :key="g.group" class="dash-set">
         <div class="dash-head"><span>{{ g.group }}</span><span class="a-label">{{ g.sets }}{{ g.min !== null || g.max !== null ? ` / ${g.min ?? 0}–${g.max ?? '∞'}` : '' }}</span></div>
         <div class="dash-track"><i :style="{ width: setBar(g), background: setColor(g.state) }"></i></div>
       </div>
       <span v-if="!sets.length" class="a-note">Keine Muskelgruppen.</span>
+      </div>
     </section>
 
     <section key="vol" class="a-card dash-card s3" style="--i: 9">
       <span class="a-label">Volumen je Trainingstag · gegen vor 6 Wochen</span>
+<div class="dash-fill">
       <div v-for="v in volumes" :key="v.day" class="dash-head">
         <span>{{ v.day }}</span>
         <span><span class="a-label">{{ tons(v.before) }} → {{ tons(v.now) }}</span> <b :class="tone(v.change, 1)">{{ signed(v.change, 0) }} %</b></span>
       </div>
       <span v-if="!volumes.length" class="a-note">Noch keine 6 Wochen mit Einheiten je Tag.</span>
+      </div>
     </section>
     <section key="rec" class="a-card dash-card s3" style="--i: 10">
       <span class="a-label">Letzte Rekorde</span>
+<div class="dash-fill">
       <div v-for="r in records" :key="r.id + r.date" class="dash-head">
         <span>🏆 <button type="button" class="a-link" @click="emit('open', r.id)">{{ r.name }}</button> {{ r.text }}</span>
         <span class="a-label">{{ formatIsoDate(r.date).slice(0, 6) }}</span>
       </div>
       <span v-if="!records.length" class="a-note">Noch kein Rekord.</span>
+      </div>
     </section>
   </TransitionGroup>
 </template>
@@ -231,6 +250,9 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .cal-step { width: 28px; height: 28px; border: none; border-radius: 8px; background: none; color: var(--a-text); font-size: 1.1rem; cursor: pointer; transition: background-color 160ms; }
 .cal-step:hover:not(:disabled) { background: color-mix(in srgb, var(--a-text) 7%, transparent); }
 .cal-step:disabled { opacity: 0.3; cursor: default; }
+/* lists and the calendar fill the rest of their card and sit in its middle, so cards of one row line up */
+.dash-fill { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.cal-area { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .cal { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-wd { text-align: center; font-size: 0.75rem; color: var(--a-muted); padding-bottom: 2px; }
 .cal-day { min-height: 46px; border-radius: 8px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: space-between;
