@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Dashboard of the overview ("Alle"): this week, next training, recomposition, key figures,
 // training calendar, sets per muscle group, volume per day and the latest records.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { weekStart } from '../body';
 import { formatIsoDate, todayIso } from '../format';
 import { oneDecimal, signed, type AnalysisData, type ExerciseStats } from './analysis';
 import {
-  adherence, calendar, dayVolumes, groupSets, groupsInTarget, latestRecords, nextDay, pushPull, recompSeries, strengthSum, weekStatus,
+  adherence, dayVolumes, monthCalendar, trainingMonths, groupSets, groupsInTarget, latestRecords, nextDay, pushPull, recompSeries, strengthSum, weekStatus,
 } from './dashboard';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
@@ -20,7 +20,17 @@ const adh = computed(() => adherence(props.data, today));
 const sum = computed(() => strengthSum(props.data, props.stats, today));
 const balance = computed(() => pushPull(props.data, today));
 const target = computed(() => groupsInTarget(props.data, today));
-const cal = computed(() => calendar(props.data, today));
+// calendar: one month, Monday to Sunday; the buttons go back to the first month with a training
+const month = ref(today.slice(0, 7));
+const months = computed(() => trainingMonths(props.data, today));
+const cal = computed(() => monthCalendar(props.data, month.value, today));
+const monthName = computed(() => new Date(`${month.value}-15T12:00:00Z`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }));
+function shiftMonth(step: -1 | 1) {
+  const [y, m] = month.value.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + step, 1));
+  month.value = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+const monthTrainings = computed(() => cal.value.flat().filter((d) => d.inMonth && d.days.length).length);
 const sets = computed(() => groupSets(props.data, weekStart(today), today).filter((g) => g.state !== 'none' || g.sets > 0));
 const volumes = computed(() => dayVolumes(props.data, today));
 const records = computed(() => latestRecords(props.stats, 4));
@@ -66,12 +76,14 @@ const balanceText = computed(() => {
   return { value, hint: 'ausgeglichen', cls: 'a-good' };
 });
 
-const calColor = (d: { level: number; deload: boolean; future: boolean }) =>
-  d.future ? 'transparent' : d.deload ? 'color-mix(in srgb, var(--a-muted) 55%, var(--a-surface))'
-    : ['var(--a-hover, color-mix(in srgb, var(--a-text) 6%, transparent))', 'color-mix(in srgb, var(--a-chart) 30%, var(--a-surface))',
-      'color-mix(in srgb, var(--a-chart) 52%, var(--a-surface))', 'color-mix(in srgb, var(--a-chart) 76%, var(--a-surface))', 'var(--a-chart)'][d.level];
-const calTitle = (d: { date: string; days: string[]; volume: number; deload: boolean }) =>
-  d.days.length ? `${formatIsoDate(d.date)}: ${d.days.join(', ')} · ${tons(d.volume)}${d.deload ? ' · Deload' : ''}` : formatIsoDate(d.date);
+const calColor = (d: { level: number; deload: boolean }) =>
+  d.deload ? 'color-mix(in srgb, var(--a-muted) 55%, var(--a-surface))'
+    : ['transparent', 'color-mix(in srgb, var(--a-chart) 22%, var(--a-surface))', 'color-mix(in srgb, var(--a-chart) 45%, var(--a-surface))',
+      'color-mix(in srgb, var(--a-chart) 72%, var(--a-surface))', 'var(--a-chart)'][d.level];
+const calTitle = (d: { date: string; days: string[]; planned: string[]; volume: number; deload: boolean }) =>
+  d.days.length ? `${formatIsoDate(d.date)}: ${d.days.join(', ')} · ${tons(d.volume)}${d.deload ? ' · Deload' : ''}`
+    : d.planned.length ? `${formatIsoDate(d.date)}: geplant ${d.planned.join(', ')}` : formatIsoDate(d.date);
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 const setBar = (g: { sets: number; max: number | null; min: number | null }) => `${Math.min(100, (100 * g.sets) / Math.max(g.max ?? g.min ?? 1, g.sets, 1))}%`;
 const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state === 'over' ? 'var(--a-warn)' : 'var(--a-chart)');
@@ -136,13 +148,27 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
     </section>
 
     <section key="cal" class="a-card dash-card s3" style="--i: 7">
-      <span class="a-label">Trainingskalender · 16 Wochen</span>
-      <div class="dash-cal" role="img" :aria-label="`Trainingskalender der letzten 16 Wochen, ${cal.flat().filter((d) => d.days.length).length} Trainingstage`">
-        <div v-for="(w, i) in cal" :key="i" class="dash-cal-week">
-          <span v-for="d in w" :key="d.date" class="dash-cal-day" :style="{ background: calColor(d) }" :title="calTitle(d)"></span>
+      <div class="dash-head">
+        <span class="a-label">Trainingskalender · {{ monthTrainings }} {{ monthTrainings === 1 ? 'Training' : 'Trainings' }}</span>
+        <div class="cal-nav">
+          <button type="button" class="cal-step" aria-label="Monat zurück" :disabled="month <= months.first" @click="shiftMonth(-1)">‹</button>
+          <span class="cal-month">{{ monthName }}</span>
+          <button type="button" class="cal-step" aria-label="Monat vor" :disabled="month >= months.last" @click="shiftMonth(1)">›</button>
         </div>
       </div>
-      <span class="a-label">Ein Kästchen pro Tag (Mo oben), Farbe = Volumen, grau = Deload</span>
+      <div class="cal" role="grid" :aria-label="`Trainingskalender ${monthName}`">
+        <div v-for="w in WEEKDAYS" :key="w" class="cal-wd" role="columnheader">{{ w }}</div>
+        <template v-for="(week, i) in cal" :key="i">
+          <div v-for="d in week" :key="d.date" role="gridcell" class="cal-day" :title="calTitle(d)"
+            :class="{ out: !d.inMonth, today: d.today, trained: d.days.length, strong: d.level >= 3 && !d.deload, planned: d.planned.length }"
+            :style="{ background: calColor(d) }">
+            <span class="cal-num">{{ d.day }}</span>
+            <span v-if="d.days.length" class="cal-name">{{ d.deload ? 'Deload' : d.days.join(' + ') }}</span>
+            <span v-else-if="d.planned.length && d.inMonth" class="cal-name">{{ d.planned.join(' + ') }}</span>
+          </div>
+        </template>
+      </div>
+      <span class="a-label">Farbe = Volumen des Tags, grau = Deload, gestrichelt = geplant</span>
     </section>
     <section key="sets" class="a-card dash-card s3" style="--i: 8">
       <span class="a-label">Sätze diese Woche je Muskelgruppe (Ziel)</span>
@@ -183,9 +209,22 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .dash-slots { display: flex; gap: 8px; flex-wrap: wrap; }
 .dash-slot { flex: 1 1 90px; padding: 7px 8px; border-radius: 10px; text-align: center; border: 1.5px dashed var(--a-line); color: var(--a-muted); }
 .dash-slot.done { border: 1.5px solid transparent; background: var(--a-good-bg, color-mix(in srgb, var(--a-good) 14%, transparent)); color: var(--a-good-text, var(--a-good)); font-weight: 600; }
-.dash-cal { display: flex; gap: 3px; }
-.dash-cal-week { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; }
-.dash-cal-day { display: block; aspect-ratio: 1; max-width: 22px; border-radius: 4px; }
+.cal-nav { display: flex; align-items: center; gap: 4px; }
+.cal-month { min-width: 120px; text-align: center; font-weight: 600; }
+.cal-step { width: 28px; height: 28px; border: none; border-radius: 8px; background: none; color: var(--a-text); font-size: 1.1rem; cursor: pointer; transition: background-color 160ms; }
+.cal-step:hover:not(:disabled) { background: color-mix(in srgb, var(--a-text) 7%, transparent); }
+.cal-step:disabled { opacity: 0.3; cursor: default; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-wd { text-align: center; font-size: 0.75rem; color: var(--a-muted); padding-bottom: 2px; }
+.cal-day { min-height: 46px; border-radius: 8px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: space-between;
+  border: 1.5px solid transparent; background: transparent; overflow: hidden; }
+.cal-num { font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--a-text); }
+.cal-name { font-size: 0.7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--a-text); }
+.cal-day.strong .cal-num, .cal-day.strong .cal-name { color: #fff; }
+.cal-day.out { opacity: 0.35; }
+.cal-day.planned { border: 1.5px dashed var(--a-line); }
+.cal-day.planned .cal-name { color: var(--a-muted); font-weight: 400; }
+.cal-day.today { border: 2px solid var(--a-text); }
 .dash-track { height: 8px; border-radius: 4px; background: var(--a-hover, color-mix(in srgb, var(--a-text) 8%, transparent)); overflow: hidden; }
 .dash-track i { display: block; height: 100%; border-radius: 4px; transition: width 600ms var(--a-spring); }
 .dash-set { display: flex; flex-direction: column; gap: 3px; }

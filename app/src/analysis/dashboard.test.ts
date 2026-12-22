@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { exerciseStats, type AnalysisData, type LogRow } from './analysis';
 import type { Exercise } from '../api';
 import { addDays } from '../format';
-import { adherence, calendar, dayVolumes, deloadText, groupSets, latestRecords, lifetime, plannedPerWeek, pushPull, strengthSum, weekStatus } from './dashboard';
+import { adherence, monthCalendar, dayVolumes, deloadText, groupSets, latestRecords, lifetime, plannedPerWeek, pushPull, strengthSum, weekStatus } from './dashboard';
 
 const ex = (id: string, name: string, muscleGroup: string, type = 'Grundübung'): Exercise => ({
   id, name, muscleGroup, type, repsMin: 5, repsMax: 8, increment: 2.5, barWeight: 20, weightType: 'Gesamt', active: true,
@@ -99,15 +99,18 @@ describe('key figures', () => {
 
 describe('calendar, volumes, records, lifetime', () => {
   const today = '2026-12-22';
-  it('calendar: 16 weeks of 7 days, trained days with a level, deload marked', () => {
-    const log = [...week('2026-12-08'), set('2026-12-15', 'Beine', 'E01', 60, 6, 1, true)];
-    const c = calendar(make(log), today);
-    expect(c.length).toBe(16);
+  it('month calendar: weeks Monday to Sunday, trained days with a level, deload and planned days', () => {
+    const log = [...week('2026-12-07'), set('2026-12-14', 'Beine', 'E01', 60, 6, 1, true)];
+    const c = monthCalendar(make(log), '2026-12', today);
+    expect(c.length).toBe(5);                                  // 30.11. to 3.1.
     expect(c.every((w) => w.length === 7)).toBe(true);
+    expect(c[0][0]).toMatchObject({ date: '2026-11-30', inMonth: false });
     const flat = c.flat();
-    expect(flat.find((d) => d.date === '2026-12-08')!.level).toBeGreaterThan(0);
-    expect(flat.find((d) => d.date === '2026-12-15')!.deload).toBe(true);
-    expect(flat.find((d) => d.date === '2026-12-09')!.days).toEqual(['Push']);
+    expect(flat.find((d) => d.date === '2026-12-07')!.level).toBeGreaterThan(0);
+    expect(flat.find((d) => d.date === '2026-12-14')!.deload).toBe(true);
+    expect(flat.find((d) => d.date === '2026-12-08')!.days).toEqual(['Push']);
+    expect(flat.find((d) => d.date === '2026-12-24')!.planned).toEqual(['Pull']);   // a Thursday ahead
+    expect(flat.find((d) => d.date === today)!.today).toBe(true);
   });
   it('volume per day: last 2 trainings against 2 trainings 6 weeks before, deload left out', () => {
     const log = [...week('2026-10-26', 100), ...week('2026-11-02', 100),

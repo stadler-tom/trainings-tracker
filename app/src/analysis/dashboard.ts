@@ -249,18 +249,26 @@ export function groupsInTarget(data: AnalysisData, today: string): { inTarget: n
 
 // ---------- calendar ----------
 
-export const CALENDAR_WEEKS = 16;
+export interface CalendarDay {
+  date: string;
+  day: number;                     // day of the month
+  inMonth: boolean;                // false: a day of the month before or after, filling the first and last week
+  level: 0 | 1 | 2 | 3 | 4;        // volume level by quartiles over all trainings
+  deload: boolean;
+  volume: number;
+  days: string[];                  // day sheets trained on this date
+  planned: string[];               // future days of the plan on this weekday (not trained yet)
+  today: boolean;
+  future: boolean;
+}
 
-export interface CalendarDay { date: string; level: 0 | 1 | 2 | 3 | 4; deload: boolean; volume: number; days: string[]; future: boolean }
-
-/** 16 weeks of days (Monday first, oldest week first): volume per day in four levels by quartiles. */
-export function calendar(data: AnalysisData, today: string): CalendarDay[][] {
-  const first = addDays(weekStart(today), -7 * (CALENDAR_WEEKS - 1));
+/** A month (yyyy-MM) as weeks Monday to Sunday: trained days with their volume level, deload and planned days. */
+export function monthCalendar(data: AnalysisData, month: string, today: string): CalendarDay[][] {
   const volume = new Map<string, number>();
   const deload = new Set<string>();
   const names = new Map<string, Set<string>>();
   for (const [date, day, , , kg, reps, , isDeload, test] of data.log) {
-    if (date < first || date > today) continue;
+    if (date > today) continue;
     if (!names.has(date)) names.set(date, new Set());
     names.get(date)!.add(day);
     if (isDeload) deload.add(date);
@@ -269,13 +277,31 @@ export function calendar(data: AnalysisData, today: string): CalendarDay[][] {
   const sorted = [...volume.values()].filter((v) => v > 0).sort((a, b) => a - b);
   const q = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
   const [q1, q2, q3] = [q(0.25), q(0.5), q(0.75)];
-  return Array.from({ length: CALENDAR_WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => {
-    const date = addDays(first, 7 * w + d);
-    const v = volume.get(date) ?? 0;
-    const trained = names.has(date);
-    const level = (!trained ? 0 : v <= q1 ? 1 : v <= q2 ? 2 : v <= q3 ? 3 : 4) as CalendarDay['level'];
-    return { date, level, deload: deload.has(date), volume: v, days: [...(names.get(date) ?? [])], future: date > today };
-  }));
+  const first = `${month}-01`;
+  const next = addDays(`${month}-28`, 7).slice(0, 7);
+  const last = addDays(`${next}-01`, -1);
+  const start = weekStart(first);
+  const end = addDays(weekStart(last), 6);
+  const weeks: CalendarDay[][] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) {
+    if (weekStart(d) === d) weeks.push([]);
+    const v = volume.get(d) ?? 0;
+    const trained = names.has(d);
+    const wd = (new Date(Date.parse(d)).getUTCDay() + 6) % 7 + 1;
+    const planned = d >= today && !trained ? data.days.filter((x) => x.weekdays?.includes(wd)).map((x) => x.name) : [];
+    weeks[weeks.length - 1].push({
+      date: d, day: Number(d.slice(8)), inMonth: d.startsWith(month),
+      level: (!trained ? 0 : v <= q1 ? 1 : v <= q2 ? 2 : v <= q3 ? 3 : 4) as CalendarDay['level'],
+      deload: deload.has(d), volume: v, days: [...(names.get(d) ?? [])], planned, today: d === today, future: d > today,
+    });
+  }
+  return weeks;
+}
+
+/** First and last month with a training (yyyy-MM), for the month buttons. */
+export function trainingMonths(data: AnalysisData, today: string): { first: string; last: string } {
+  const dates = data.log.map((r) => r[0]).filter((d) => d <= today).sort();
+  return { first: (dates[0] ?? today).slice(0, 7), last: today.slice(0, 7) };
 }
 
 // ---------- volume per training day against 6 weeks ago ----------

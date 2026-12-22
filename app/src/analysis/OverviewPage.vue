@@ -140,7 +140,7 @@ const staggered = computed(() => {
     <div class="a-tile"><div class="a-label">Gewichtssprung fällig</div><div class="a-value" v-count="tiles.jump"></div><div class="a-label">beim nächsten Training</div></div>
   </div>
 
-  <section class="a-card" style="padding: 8px 12px 12px">
+  <section class="a-card" style="padding: 8px 12px; gap: 0">
     <button type="button" class="list-toggle" :aria-expanded="!listCollapsed" aria-controls="overview-list" @click="toggleList">
       <span class="chevron" aria-hidden="true">▾</span>
       {{ day === 'Alle' ? 'Alle Übungen' : 'Übungen' }} <span class="a-label">{{ rowCount }}</span>
@@ -228,6 +228,8 @@ const staggered = computed(() => {
 .list-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 420ms var(--a-spring); }
 .list-fold.folded { grid-template-rows: 0fr; }
 .list-fold-inner { min-height: 0; overflow: hidden; }
+/* space under the table only while it is open, so the folded bar has the same space above and below */
+.list-fold:not(.folded) .list-fold-inner { padding: 10px 0 4px; }
 .list-fold:not(.folded) .list-fold-inner { overflow-x: auto; }
 @media (prefers-reduced-motion: reduce) { .list-fold, .chevron { transition: none; } }
 /* e1RM wider on the left, volume on the right; below each other on a narrow window */
