@@ -38,6 +38,15 @@ const dayCharts = computed(() => {
   });
 });
 
+// the list of all exercises folds away (per device), e.g. to look only at the charts of a day
+const LIST_KEY = 'tt.analysis.listCollapsed';
+const listCollapsed = ref((() => { try { return localStorage.getItem(LIST_KEY) === '1'; } catch { return false; } })());
+function toggleList() {
+  listCollapsed.value = !listCollapsed.value;
+  try { localStorage.setItem(LIST_KEY, listCollapsed.value ? '1' : '0'); } catch { /* stays for this visit */ }
+}
+const rowCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0));
+
 const daysOf = (id: string) => props.data.days.filter((d) => d.exerciseIds.includes(id)).map((d) => d.name);
 
 interface Row {
@@ -125,7 +134,14 @@ const staggered = computed(() => {
     <div class="a-tile"><div class="a-label">Gewichtssprung fällig</div><div class="a-value" v-count="tiles.jump"></div><div class="a-label">beim nächsten Training</div></div>
   </div>
 
-  <section class="a-card a-scroll" style="padding: 8px 12px 12px">
+  <section class="a-card" style="padding: 8px 12px 12px">
+    <button type="button" class="list-toggle" :aria-expanded="!listCollapsed" aria-controls="overview-list" @click="toggleList">
+      <span class="chevron" aria-hidden="true">▾</span>
+      Übungen <span class="a-label">{{ rowCount }}</span>
+    </button>
+    <!-- folds with its height (grid rows 1fr → 0fr), the choice stays on this device -->
+    <div id="overview-list" class="list-fold" :class="{ folded: listCollapsed }" :inert="listCollapsed">
+    <div class="list-fold-inner a-scroll">
     <table class="a-table" style="min-width: 980px">
       <thead>
         <tr>
@@ -156,6 +172,8 @@ const staggered = computed(() => {
       </TransitionGroup>
     </table>
     <p v-if="!groups.length" class="a-note" style="padding: 12px 8px">Keine Übung passt zu diesem Filter.</p>
+    </div>
+    </div>
   </section>
 
   <template v-if="dayCharts?.length">
@@ -163,7 +181,9 @@ const staggered = computed(() => {
       <h2>Verläufe {{ day }}</h2>
       <RangeButtons v-model="range" label="Zeitraum der Verläufe" />
     </div>
-    <section v-for="(c, i) in dayCharts" :key="c.stats.exercise.id" class="a-card day-charts">
+    <!-- the blocks come in one after another; keyed by the day, so a new day staggers again, a new range does not -->
+    <TransitionGroup :key="day" tag="div" name="a-stagger" appear class="day-charts-list">
+    <section v-for="(c, i) in dayCharts" :key="c.stats.exercise.id" class="a-card day-charts" :style="{ '--i': i * 2 }">
       <div class="a-bar" style="gap: 12px; justify-content: flex-start">
         <h2><button type="button" class="a-link" @click="emit('open', c.stats.exercise.id)">{{ c.stats.exercise.name }}</button></h2>
         <span class="a-label">e1RM {{ c.e1rm }}</span>
@@ -180,10 +200,22 @@ const staggered = computed(() => {
         </div>
       </div>
     </section>
+    </TransitionGroup>
   </template>
 </template>
 
 <style scoped>
+.day-charts-list { display: flex; flex-direction: column; gap: inherit; }
+.list-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: none; background: none; border-radius: 10px;
+  font: inherit; font-weight: 600; color: var(--a-text); cursor: pointer; text-align: left; transition: background-color 160ms; }
+.list-toggle:hover { background: var(--a-hover, color-mix(in srgb, var(--a-text) 6%, transparent)); }
+.chevron { display: inline-block; transition: transform 360ms var(--a-spring); }
+.list-toggle[aria-expanded='false'] .chevron { transform: rotate(-90deg); }
+.list-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 420ms var(--a-spring); }
+.list-fold.folded { grid-template-rows: 0fr; }
+.list-fold-inner { min-height: 0; overflow: hidden; }
+.list-fold:not(.folded) .list-fold-inner { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { .list-fold, .chevron { transition: none; } }
 /* e1RM wider on the left, volume on the right; below each other on a narrow window */
 .day-charts-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
 .day-chart-e1rm { flex: 3 1 460px; min-width: 0; }
