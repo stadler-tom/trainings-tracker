@@ -99,14 +99,14 @@ describe('key figures', () => {
 
 describe('calendar, volumes, records, lifetime', () => {
   const today = '2026-12-22';
-  it('month calendar: weeks Monday to Sunday, trained days with a level, deload and planned days', () => {
+  it('month calendar: weeks Monday to Sunday, trained days, deload and planned days', () => {
     const log = [...week('2026-12-07'), set('2026-12-14', 'Beine', 'E01', 60, 6, 1, true)];
     const c = monthCalendar(make(log), '2026-12', today);
     expect(c.length).toBe(5);                                  // 30.11. to 3.1.
     expect(c.every((w) => w.length === 7)).toBe(true);
     expect(c[0][0]).toMatchObject({ date: '2026-11-30', inMonth: false });
     const flat = c.flat();
-    expect(flat.find((d) => d.date === '2026-12-07')!.level).toBeGreaterThan(0);
+    expect(flat.find((d) => d.date === '2026-12-07')!.days).toEqual(['Beine']);
     expect(flat.find((d) => d.date === '2026-12-14')!.deload).toBe(true);
     expect(flat.find((d) => d.date === '2026-12-08')!.days).toEqual(['Push']);
     expect(flat.find((d) => d.date === '2026-12-24')!.planned).toEqual(['Pull']);   // a Thursday ahead

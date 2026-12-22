@@ -76,10 +76,9 @@ const balanceText = computed(() => {
   return { value, hint: 'ausgeglichen', cls: 'a-good' };
 });
 
-const calColor = (d: { level: number; deload: boolean }) =>
-  d.deload ? 'color-mix(in srgb, var(--a-muted) 55%, var(--a-surface))'
-    : ['transparent', 'color-mix(in srgb, var(--a-chart) 22%, var(--a-surface))', 'color-mix(in srgb, var(--a-chart) 45%, var(--a-surface))',
-      'color-mix(in srgb, var(--a-chart) 72%, var(--a-surface))', 'var(--a-chart)'][d.level];
+// one colour for a completed training day, grey for deload; planned days only get a dashed frame
+const calColor = (d: { days: string[]; deload: boolean }) =>
+  !d.days.length ? 'transparent' : d.deload ? 'color-mix(in srgb, var(--a-muted) 55%, var(--a-surface))' : 'var(--a-chart)';
 const calTitle = (d: { date: string; days: string[]; planned: string[]; volume: number; deload: boolean }) =>
   d.days.length ? `${formatIsoDate(d.date)}: ${d.days.join(', ')} · ${tons(d.volume)}${d.deload ? ' · Deload' : ''}`
     : d.planned.length ? `${formatIsoDate(d.date)}: geplant ${d.planned.join(', ')}` : formatIsoDate(d.date);
@@ -160,7 +159,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
         <div v-for="w in WEEKDAYS" :key="w" class="cal-wd" role="columnheader">{{ w }}</div>
         <template v-for="(week, i) in cal" :key="i">
           <div v-for="d in week" :key="d.date" role="gridcell" class="cal-day" :title="calTitle(d)"
-            :class="{ out: !d.inMonth, today: d.today, trained: d.days.length, strong: d.level >= 3 && !d.deload, planned: d.planned.length }"
+            :class="{ out: !d.inMonth, today: d.today, trained: d.days.length, done: d.days.length && !d.deload, planned: d.planned.length }"
             :style="{ background: calColor(d) }">
             <span class="cal-num">{{ d.day }}</span>
             <span v-if="d.days.length" class="cal-name">{{ d.deload ? 'Deload' : d.days.join(' + ') }}</span>
@@ -168,7 +167,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
           </div>
         </template>
       </div>
-      <span class="a-label">Farbe = Volumen des Tags, grau = Deload, gestrichelt = geplant</span>
+      <span class="a-label">Farbig = trainiert, grau = Deload, gestrichelt = geplant</span>
     </section>
     <section key="sets" class="a-card dash-card s3" style="--i: 8">
       <span class="a-label">Sätze diese Woche je Muskelgruppe (Ziel)</span>
@@ -220,9 +219,9 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
   border: 1.5px solid transparent; background: transparent; overflow: hidden; }
 .cal-num { font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--a-text); }
 .cal-name { font-size: 0.7rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--a-text); }
-.cal-day.strong .cal-num, .cal-day.strong .cal-name { color: #fff; }
+.cal-day.done .cal-num, .cal-day.done .cal-name { color: var(--a-surface); }   /* white on the light theme, dark on the dark one */
 .cal-day.out { opacity: 0.35; }
-.cal-day.planned { border: 1.5px dashed var(--a-line); }
+.cal-day.planned { border: 2px dashed color-mix(in srgb, var(--a-muted) 75%, transparent); }
 .cal-day.planned .cal-name { color: var(--a-muted); font-weight: 400; }
 .cal-day.today { border: 2px solid var(--a-text); }
 .dash-track { height: 8px; border-radius: 4px; background: var(--a-hover, color-mix(in srgb, var(--a-text) 8%, transparent)); overflow: hidden; }
