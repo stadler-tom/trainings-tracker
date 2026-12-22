@@ -35,7 +35,8 @@ function onBarMove(index: number, event: MouseEvent) {
   hoveredBar.value = {
     index,
     style: x > box.width - 200
-      ? { right: `${box.width - x + 14}px`, top, transform: 'translateY(-100%)' }
+      // left: auto, or the stylesheet's left: 0 stretches the box from the left edge to here
+      ? { left: 'auto', right: `${box.width - x + 14}px`, top, transform: 'translateY(-100%)' }
       : { left: `${x + 14}px`, top, transform: 'translateY(-100%)' },
   };
 }
