@@ -51,6 +51,20 @@ function show(el: TipElement) {
   timer = window.setTimeout(() => current === el && el.isConnected && place(el), DELAY);
 }
 
+/** Card headings cut off with "…" show their full text in the same box on hover. */
+const HEADINGS = '.a-main :is(.a-card, .a-tile) :is(h2, .a-card-title), .a-main .a-tile > .a-label:first-child';
+
+export function installHeadingTips() {
+  document.addEventListener('mouseover', (event) => {
+    const el = (event.target as Element | null)?.closest?.(HEADINGS) as TipElement | null;
+    if (!el || current === el) return;
+    if (el.scrollWidth <= el.clientWidth) return;
+    el._tip = el.textContent?.trim() ?? '';
+    show(el);
+    el.addEventListener('mouseleave', () => { if (current === el) hide(); }, { once: true });
+  });
+}
+
 export const vTip: Directive<TipElement, string | undefined> = {
   mounted(el, { value }) {
     el._tip = value;

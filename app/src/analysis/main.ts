@@ -1,5 +1,5 @@
 import { createApp } from 'vue';
-import { vTip } from './tip';
+import { installHeadingTips, vTip } from './tip';
 import AnalysisApp from './AnalysisApp.vue';
 import { vGlide } from './glide';
 import { vCount } from './countUp';
@@ -12,3 +12,4 @@ createApp(AnalysisApp).directive('glide', vGlide).directive('count', vCount).dir
 
 // loaded fine: a later broken update may reload once more (see index.html)
 try { sessionStorage.removeItem('tt.reloaded'); } catch { /* ignore */ }
+installHeadingTips();

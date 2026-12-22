@@ -255,7 +255,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .dash-card { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
 @media (max-width: 1100px) { .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } .s2, .s3, .s4 { grid-column: span 2; } }
-.dash-titles { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; }
+.dash-titles { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; min-width: 0; }
 .dash-vol { border-radius: 6px; cursor: default; }
 .dash-vol:focus-visible { outline: 2px solid var(--a-chart); outline-offset: 2px; }
 .dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }

@@ -68,11 +68,13 @@ button { cursor: pointer; }
 .a-card-sub { font-size: 12.5px; color: var(--a-muted); }
 .a-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .a-card { background: var(--a-surface); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+/* card headings stay on one line; too long ones end in "…" and show the full text as tooltip (tip.ts) */
+.a-main :is(.a-card, .a-tile) :is(h2, .a-card-title), .a-main .a-tile > .a-label:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* hover test: the card gets a rim and its heading an underline that grows from the left to the end of the text */
 .a-main :is(.a-card, .a-tile) { transition: box-shadow 220ms ease-out; }
 .a-main :is(.a-card, .a-tile):hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--a-accent) 60%, transparent); }
 .a-main :is(.a-card, .a-tile) :is(h2, .a-card-title), .a-main .a-tile > .a-label:first-child {
-  width: fit-content; padding-bottom: 3px; background: linear-gradient(var(--a-accent), var(--a-accent)) no-repeat 0 100% / 0 2px;
+  width: fit-content; max-width: 100%; min-width: 0; padding-bottom: 3px; background: linear-gradient(var(--a-accent), var(--a-accent)) no-repeat 0 100% / 0 2px;
   transition: background-size 480ms var(--a-spring); }
 .a-main :is(.a-card, .a-tile):hover :is(h2, .a-card-title), .a-main .a-tile:hover > .a-label:first-child { background-size: 100% 2px; }
 @media (prefers-reduced-motion: reduce) { .a-main :is(.a-card, .a-tile) :is(h2, .a-card-title), .a-main .a-tile > .a-label:first-child { transition: none; } }
