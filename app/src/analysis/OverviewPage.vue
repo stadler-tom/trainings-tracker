@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Start page: all active exercises grouped by muscle group, with status and next training.
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { addDays, formatIsoDate, todayIso } from '../format';
 import { formatNumber } from '../training';
 import { e1rmChangeSince, nextTraining, perSetCount, rangeStart, sessionText, oneDecimal, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats } from './analysis';
@@ -8,6 +8,7 @@ import RangeButtons from './RangeButtons.vue';
 import E1rmChart from './E1rmChart.vue';
 import VolumeChart from './VolumeChart.vue';
 import DashboardPanel from './DashboardPanel.vue';
+import ToggleSwitch from './ToggleSwitch.vue';
 import { lifetime } from './dashboard';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
@@ -42,10 +43,15 @@ const dayCharts = computed(() => {
 
 // the list of all exercises folds away (per device), e.g. to look only at the charts of a day
 const LIST_KEY = 'tt.analysis.listCollapsed';
-const listCollapsed = ref((() => { try { return localStorage.getItem(LIST_KEY) === '1'; } catch { return false; } })());
+// on the dashboard ("Alle") the choice is remembered; a chosen day always opens with the list
+const allCollapsed = ref((() => { try { return localStorage.getItem(LIST_KEY) === '1'; } catch { return false; } })());
+const dayCollapsed = ref(false);
+watch(day, () => { dayCollapsed.value = false; });
+const listCollapsed = computed(() => (day.value === 'Alle' ? allCollapsed.value : dayCollapsed.value));
 function toggleList() {
-  listCollapsed.value = !listCollapsed.value;
-  try { localStorage.setItem(LIST_KEY, listCollapsed.value ? '1' : '0'); } catch { /* stays for this visit */ }
+  if (day.value !== 'Alle') { dayCollapsed.value = !dayCollapsed.value; return; }
+  allCollapsed.value = !allCollapsed.value;
+  try { localStorage.setItem(LIST_KEY, allCollapsed.value ? '1' : '0'); } catch { /* stays for this visit */ }
 }
 const life = computed(() => lifetime(props.data, props.stats, todayIso()));
 const rowCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0));
@@ -126,7 +132,7 @@ const staggered = computed(() => {
       <div v-glide class="a-segments" role="group" aria-label="Trainingstag">
         <button v-for="d in ['Alle', ...data.days.map((x) => x.name)]" :key="d" type="button" :aria-pressed="day === d" @click="day = d">{{ d }}</button>
       </div>
-      <label class="a-check"><input v-model="onlyStalled" type="checkbox" /> Nur Stagnation</label>
+      <ToggleSwitch v-model="onlyStalled" label="Nur Stagnation" />
     </div>
   </div>
 
