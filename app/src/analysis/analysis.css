@@ -108,8 +108,6 @@ button { cursor: pointer; }
 .a-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--a-muted); }
 .a-legend span { display: flex; align-items: center; gap: 6px; }
 .a-error { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--a-bad-bg); color: var(--a-bad-text); }
-.a-check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
-.a-check input { width: 18px; height: 18px; }
 .a-icon-button { width: 44px; height: 44px; border: 1px solid var(--a-line2); background: var(--a-surface); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
 .a-icon-button:disabled { opacity: 0.4; cursor: default; }
 svg text { font-family: inherit; }

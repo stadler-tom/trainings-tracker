@@ -8,6 +8,7 @@ import type { Settings } from '../storage';
 import type { AnalysisData } from './analysis';
 import { EXERCISE_TYPES, exerciseErrors, exerciseInput, formOf, sameForm, scriptTooOld, WEIGHT_TYPES } from './planEdit';
 import HoldButton from './HoldButton.vue';
+import ToggleSwitch from './ToggleSwitch.vue';
 import { showToast } from './toast';
 
 const props = defineProps<{ data: AnalysisData; settings: Settings; exercise?: Exercise }>();
@@ -89,7 +90,7 @@ function remove() {
       <label class="a-field"><span class="a-label">Stangengewicht kg</span><input v-model="form.barWeight" class="a-input" inputmode="decimal" placeholder="leer = ohne" />
         <span v-if="show('barWeight')" class="a-field-error">{{ show('barWeight') }}</span></label>
       <label class="a-field wide3"><span class="a-label">Gerätenotiz</span><input v-model="form.note" class="a-input" placeholder="z. B. Sitz 4" /></label>
-      <label class="a-check"><input v-model="form.active" type="checkbox" /> Aktiv (in Auswahllisten)</label>
+      <ToggleSwitch v-model="form.active" label="Aktiv (in Auswahllisten)" />
     </div>
     <p v-if="form.type === 'Aufwärmen'" class="a-note">Aufwärmen hat kein Steigerungsziel und zählt nicht bei Wochensätzen.</p>
     <div v-if="confirmRemove" class="plan-message ex-confirm" role="alert">
