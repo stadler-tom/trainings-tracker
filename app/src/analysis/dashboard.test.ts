@@ -74,7 +74,10 @@ describe('key figures', () => {
   const today = '2026-12-22';
   it('adherence: trainings against the plan over the full weeks, each week capped', () => {
     const log = [...week('2026-12-01'), ...week('2026-12-08').slice(0, 2), ...week('2026-12-15'), set('2026-12-19', 'Push', 'E02', 80, 6)];
-    expect(adherence(make(log), today)).toEqual({ done: 7, planned: 9, percent: 78 });
+    const a = adherence(make(log), today)!;
+    expect([a.done, a.planned, a.percent]).toEqual([7, 9, 78]);
+    expect(a.weeks.map((w) => [w.week, w.done, w.missing])).toEqual([
+      ['2026-12-14', 4, []], ['2026-12-07', 1, ['Push', 'Pull']], ['2026-11-30', 3, []]]);
   });
   it('strength sum: current e1RM of the planned basic exercises and the change against 6 weeks ago', () => {
     const log = [...week('2026-11-02', 100), ...week('2026-12-15', 110)];

@@ -21,6 +21,7 @@ const sum = computed(() => strengthSum(props.data, props.stats, today));
 const balance = computed(() => pushPull(props.data, today));
 const target = computed(() => groupsInTarget(props.data, today));
 // calendar: one month, Monday to Sunday; the buttons go back to the first month with a training
+const adhOpen = ref(false);   // explanation box of the adherence tile
 const month = ref(today.slice(0, 7));
 const months = computed(() => trainingMonths(props.data, today));
 const cal = computed(() => monthCalendar(props.data, month.value, today));
@@ -142,11 +143,22 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       <span class="a-label">— Grundübungs-Summe · - - Körpergewicht (Ø Woche)</span>
     </section>
 
-    <section key="adh" class="a-card dash-card" style="--i: 3">
-      <span class="a-label">Plantreue</span>
+    <section key="adh" class="a-card dash-card dash-explain" style="--i: 3" tabindex="0"
+      :aria-describedby="adh ? 'adh-info' : undefined" @mouseenter="adhOpen = true" @mouseleave="adhOpen = false" @focus="adhOpen = true" @blur="adhOpen = false">
+      <span class="a-label">Plantreue <span class="dash-info" aria-hidden="true">ⓘ</span></span>
       <div class="dash-fill">
       <span class="dash-big" v-count="adh ? `${adh.percent} %` : '–'"></span>
       <span class="a-label">{{ adh ? `${adh.done} von ${adh.planned} · 12 Wochen` : 'noch keine volle Woche' }}</span>
+      </div>
+      <!-- explanation and the weeks behind the figure, the box of the charts -->
+      <div v-if="adh" v-show="adhOpen" id="adh-info" class="a-chart-info dash-pop" role="tooltip">
+        <strong>Plantreue</strong>
+        <div class="dash-pop-text">Erledigte gegen geplante Trainings in den letzten {{ adh.weeks.length }} vollen Wochen. Geplant sind {{ week.planned }} pro Woche (Wochentage im Plan); mehr als geplant zählt nicht über 100 %.</div>
+        <div v-for="w in adh.weeks" :key="w.week" class="dash-pop-row">
+          <span>KW {{ isoWeek(w.week) }}</span>
+          <span :class="w.done >= w.planned ? 'a-good' : ''">{{ w.done }} / {{ w.planned }}{{ w.done >= w.planned ? ' ✓' : '' }}</span>
+          <span class="a-label">{{ w.done >= w.planned ? (w.done > w.planned ? `+${w.done - w.planned} extra` : '') : `${w.missing.join(', ')} fehlte${w.missing.length > 1 ? 'n' : ''}` }}</span>
+        </div>
       </div>
     </section>
     <section key="sum" class="a-card dash-card" style="--i: 4">
@@ -252,6 +264,12 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .cal-step:disabled { opacity: 0.3; cursor: default; }
 /* lists and the calendar fill the rest of their card and sit in its middle, so cards of one row line up */
 .dash-fill { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.dash-explain { position: relative; cursor: help; }
+.dash-explain:focus-visible { outline: 2px solid var(--a-chart); outline-offset: 2px; }
+.dash-info { font-size: 0.8em; opacity: 0.7; }
+.dash-pop { left: 0; top: calc(100% + 8px); width: 330px; white-space: normal; z-index: 5; }
+.dash-pop-text { margin: 4px 0 8px; color: var(--a-muted); }
+.dash-pop-row { display: grid; grid-template-columns: 52px 62px 1fr; gap: 6px; font-variant-numeric: tabular-nums; }
 .cal-area { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .cal { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-wd { text-align: center; font-size: 0.75rem; color: var(--a-muted); padding-bottom: 2px; }

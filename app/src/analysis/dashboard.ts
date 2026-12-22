@@ -166,23 +166,33 @@ export function recompSeries(data: AnalysisData, stats: Map<string, ExerciseStat
 
 export const ADHERENCE_WEEKS = 12;
 
-/** Trainings done against planned in the last 12 full weeks (from the first training on), each week capped at the plan. */
-export function adherence(data: AnalysisData, today: string): { done: number; planned: number; percent: number } | null {
+export interface AdherenceWeek { week: string; done: number; planned: number; missing: string[] }
+
+/**
+ * Trainings done against planned in the last 12 full weeks (from the first training on), each week capped at the plan,
+ * with the weeks themselves (newest first) and the day sheets missing in each.
+ */
+export function adherence(data: AnalysisData, today: string): { done: number; planned: number; percent: number; weeks: AdherenceWeek[] } | null {
   const planned = plannedPerWeek(data);
-  const dates = [...trainings(data).keys()].sort();
+  const all = trainings(data);
+  const dates = [...all.keys()].sort();
   if (!planned || !dates.length) return null;
+  const perDay = (name: string) => Math.max(1, data.days.find((d) => d.name === name)?.weekdays?.filter((w) => w >= 1 && w <= 7).length ?? 0);
   const thisWeek = weekStart(today);
   const firstWeek = weekStart(dates[0]);
-  let done = 0;
-  let total = 0;
+  const weeks: AdherenceWeek[] = [];
   for (let i = 1; i <= ADHERENCE_WEEKS; i++) {
     const w = addDays(thisWeek, -7 * i);
     if (w < firstWeek) break;
-    const n = dates.filter((d) => d >= w && d <= addDays(w, 6)).length;
-    done += Math.min(n, planned);
-    total += planned;
+    const inWeek = dates.filter((d) => d >= w && d <= addDays(w, 6));
+    const trained = new Map<string, number>();
+    inWeek.forEach((d) => all.get(d)!.forEach((n) => trained.set(n, (trained.get(n) ?? 0) + 1)));
+    const missing = data.days.filter((d) => (trained.get(d.name) ?? 0) < perDay(d.name)).map((d) => d.name);
+    weeks.push({ week: w, done: inWeek.length, planned, missing });
   }
-  return total ? { done, planned: total, percent: Math.round((100 * done) / total) } : null;
+  const done = weeks.reduce((n, w) => n + Math.min(w.done, w.planned), 0);
+  const total = weeks.length * planned;
+  return total ? { done, planned: total, percent: Math.round((100 * done) / total), weeks } : null;
 }
 
 export const STRENGTH_SUM_DAYS = 42;
