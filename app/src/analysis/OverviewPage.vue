@@ -130,7 +130,7 @@ const staggered = computed(() => {
     <h1>{{ day === 'Alle' ? 'Übersicht' : day }}</h1>
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
       <div v-glide class="a-segments" role="group" aria-label="Trainingstag">
-        <button v-for="d in ['Alle', ...data.days.map((x) => x.name)]" :key="d" type="button" :aria-pressed="day === d" @click="day = d">{{ d }}</button>
+        <button v-for="d in ['Alle', ...data.days.map((x) => x.name)]" :key="d" type="button" :aria-pressed="day === d" @click="day = d">{{ d === 'Alle' ? 'Dashboard' : d }}</button>
       </div>
       <ToggleSwitch v-model="onlyStalled" label="Nur Stagnation" />
     </div>
