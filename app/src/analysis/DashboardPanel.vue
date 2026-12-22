@@ -79,9 +79,24 @@ const balanceText = computed(() => {
 // one colour for a completed training day, grey for deload; planned days only get a dashed frame
 const calColor = (d: { days: string[]; deload: boolean }) =>
   !d.days.length ? 'transparent' : d.deload ? 'color-mix(in srgb, var(--a-muted) 55%, var(--a-surface))' : 'var(--a-chart)';
-const calTitle = (d: { date: string; days: string[]; planned: string[]; volume: number; deload: boolean }) =>
-  d.days.length ? `${formatIsoDate(d.date)}: ${d.days.join(', ')} · ${tons(d.volume)}${d.deload ? ' · Deload' : ''}`
-    : d.planned.length ? `${formatIsoDate(d.date)}: geplant ${d.planned.join(', ')}` : formatIsoDate(d.date);
+// hover box of a calendar day, the same box as at the volume bars: follows the mouse, left of it near the right edge
+type CalDay = { date: string; days: string[]; planned: string[]; volume: number; deload: boolean; inMonth: boolean };
+const calInfo = (d: CalDay) => [
+  ...(d.days.length ? [d.days.join(' + '), ...(d.deload ? ['Deload'] : []), `Volumen ${Math.round(d.volume).toLocaleString('de-DE')} kg`] : []),
+  ...(!d.days.length && d.planned.length ? [`geplant: ${d.planned.join(' + ')}`] : []),
+];
+const calLabel = (d: CalDay) => [formatIsoDate(d.date), ...calInfo(d)].join(', ');
+const calBox = ref<HTMLElement | null>(null);
+const calHover = ref<{ day: CalDay; style: Record<string, string> } | null>(null);
+function onCalMove(d: CalDay, event: MouseEvent) {
+  if (!calInfo(d).length) { calHover.value = null; return; }
+  const box = calBox.value!.getBoundingClientRect();
+  const x = event.clientX - box.left;
+  const top = `${Math.max(event.clientY - box.top - 14, 0)}px`;
+  calHover.value = { day: d, style: x > box.width - 200
+    ? { left: 'auto', right: `${box.width - x + 14}px`, top, transform: 'translateY(-100%)' }
+    : { left: `${x + 14}px`, top, transform: 'translateY(-100%)' } };
+}
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 const setBar = (g: { sets: number; max: number | null; min: number | null }) => `${Math.min(100, (100 * g.sets) / Math.max(g.max ?? g.min ?? 1, g.sets, 1))}%`;
@@ -155,10 +170,10 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
           <button type="button" class="cal-step" aria-label="Monat vor" :disabled="month >= months.last" @click="shiftMonth(1)">›</button>
         </div>
       </div>
-      <div class="cal" role="grid" :aria-label="`Trainingskalender ${monthName}`">
+      <div ref="calBox" class="cal" role="grid" :aria-label="`Trainingskalender ${monthName}`" @mouseleave="calHover = null">
         <div v-for="w in WEEKDAYS" :key="w" class="cal-wd" role="columnheader">{{ w }}</div>
         <template v-for="(week, i) in cal" :key="i">
-          <div v-for="d in week" :key="d.date" role="gridcell" class="cal-day" :title="calTitle(d)"
+          <div v-for="d in week" :key="d.date" role="gridcell" class="cal-day" :aria-label="calLabel(d)" @mousemove="onCalMove(d, $event)"
             :class="{ out: !d.inMonth, today: d.today, trained: d.days.length, done: d.days.length && !d.deload, planned: d.planned.length }"
             :style="{ background: calColor(d) }">
             <span class="cal-num">{{ d.day }}</span>
@@ -166,8 +181,11 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
             <span v-else-if="d.planned.length && d.inMonth" class="cal-name">{{ d.planned.join(' + ') }}</span>
           </div>
         </template>
+        <div v-if="calHover" class="a-chart-info" :style="calHover.style" role="status">
+          <strong>{{ formatIsoDate(calHover.day.date) }}</strong>
+          <div v-for="line in calInfo(calHover.day)" :key="line">{{ line }}</div>
+        </div>
       </div>
-      <span class="a-label">Farbig = trainiert, grau = Deload, gestrichelt = geplant</span>
     </section>
     <section key="sets" class="a-card dash-card s3" style="--i: 8">
       <span class="a-label">Sätze diese Woche je Muskelgruppe (Ziel)</span>
@@ -213,7 +231,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .cal-step { width: 28px; height: 28px; border: none; border-radius: 8px; background: none; color: var(--a-text); font-size: 1.1rem; cursor: pointer; transition: background-color 160ms; }
 .cal-step:hover:not(:disabled) { background: color-mix(in srgb, var(--a-text) 7%, transparent); }
 .cal-step:disabled { opacity: 0.3; cursor: default; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-wd { text-align: center; font-size: 0.75rem; color: var(--a-muted); padding-bottom: 2px; }
 .cal-day { min-height: 46px; border-radius: 8px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: space-between;
   border: 1.5px solid transparent; background: transparent; overflow: hidden; }
