@@ -163,6 +163,15 @@ svg text { font-family: inherit; }
 .a-menu-pill.snap { transition: none; }
 @media (prefers-reduced-motion: reduce) { .a-menu-pill { transition: none; } }
 .a-menu button.danger { color: var(--a-bad); }
+.a-menu button.with-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; white-space: normal; max-width: 360px; }
+.a-menu-label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.a-menu-check { width: 14px; color: var(--a-accent); }
+.a-menu-hint { padding-left: 20px; font-size: 12.5px; line-height: 1.4; color: var(--a-muted); }
+/* box that opens a menu: rounded, thick rim, only its text */
+.a-menu-box { min-height: 44px; padding: 0 16px; border: 2px solid var(--a-line2); border-radius: 12px; background: var(--a-surface); color: var(--a-text);
+  font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color 160ms; }
+.a-menu-box:hover, .a-menu-box[aria-expanded='true'] { border-color: var(--a-accent); }
+.a-menu-root:has(> .a-menu-box) .a-menu { left: 0; right: auto; transform-origin: top left; }
 .a-menu button:disabled { color: var(--a-muted); cursor: default; }
 .a-menu-enter-active { transition: transform 380ms var(--a-spring-bouncy), opacity 140ms ease-out; }
 .a-menu-leave-active { transition: transform 120ms ease-in, opacity 120ms ease-in; pointer-events: none; }

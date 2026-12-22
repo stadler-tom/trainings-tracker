@@ -131,11 +131,11 @@ Mehr dazu im [Sheet-Handbuch](SHEET.md).
 
 ### Zuerst: Wie willst du steigern?
 
-Nach dem Verbinden fragt dich die App einmal, wie du steigern willst. Die Wahl gilt für alle Übungen und steht im Sheet unter **Einstellungen → Gewicht pro Satz**. Ändern kannst du sie jederzeit in der App unter **Einstellungen → Globale Einstellungen → Gewicht pro Satz (doppelte Progression)**.
+Nach dem Verbinden fragt dich die App einmal, wie du steigern willst. Die Wahl gilt für alle Übungen und steht im Sheet unter **Einstellungen → Gewicht pro Satz**. Ändern kannst du sie jederzeit in der App unter **Einstellungen → Globale Einstellungen → Gewicht pro Satz (dynamische doppelte Progression)** oder in der Auswertung unter **Plan → Bearbeiten**.
 
-- **Ein Gewicht für alle Sätze** (Standard, Gewicht pro Satz: `nein`): Alle Sätze mit demselben Gewicht. Erreicht dein bester Satz das Wdh-Maximum und kein Satz liegt unter dem Minimum, geht das Gewicht hoch. Sonst bleibt es, und das Ziel ist eine Wiederholung mehr. Einfach und übersichtlich.
+- **Doppelte Progression** (Standard, Gewicht pro Satz: `nein`): Alle Sätze mit demselben Gewicht. Erreicht dein bester Satz das Wdh-Maximum und kein Satz liegt unter dem Minimum, geht das Gewicht hoch. Sonst bleibt es, und das Ziel ist eine Wiederholung mehr. Einfach und übersichtlich.
   - Beispiel: Letztes Mal 60 kg × 12 / 10 / 9 bei Ziel 8–12 → heute 62,5 kg für alle Sätze.
-- **Gewicht pro Satz** (doppelte Progression, Gewicht pro Satz: `ja`): Jeder Satz hat sein eigenes Gewicht und steigert sich für sich. Nur der Satz, der das Wdh-Maximum schafft, wird schwerer. Holt mehr aus jedem Satz, braucht dafür etwas mehr Umbauen zwischen den Sätzen.
+- **Dynamische doppelte Progression** (Gewicht pro Satz: `ja`): Jeder Satz hat sein eigenes Gewicht und steigert sich für sich. Nur der Satz, der das Wdh-Maximum schafft, wird schwerer. Holt mehr aus jedem Satz, braucht dafür etwas mehr Umbauen zwischen den Sätzen.
   - Beispiel: Letztes Mal 60 kg × 12 / 10 / 9 bei Ziel 8–12 → heute Satz 1 mit 62,5 kg, Satz 2 und 3 weiter mit 60 kg.
 
 Bist du unsicher, nimm den Standard. Umstellen kannst du jederzeit, dein Verlauf bleibt erhalten.

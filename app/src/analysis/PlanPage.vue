@@ -9,6 +9,9 @@ import { planMinutes } from './planEdit';
 import ExercisesDialog from './ExercisesDialog.vue';
 import MuscleGroupsDialog from './MuscleGroupsDialog.vue';
 import type { Settings } from '../storage';
+import { errorMessage, updateSettings } from '../api';
+import ActionMenu from './ActionMenu.vue';
+import { showToast } from './toast';
 
 const props = defineProps<{ data: AnalysisData; settings: Settings }>();
 const emit = defineEmits<{ open: [id: string]; updated: [data: AnalysisData] }>();
@@ -23,6 +26,29 @@ const origin = ref<{ x: number; y: number } | undefined>();
 function from(event: MouseEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   origin.value = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
+
+// progression for all exercises: sheet "Einstellungen", row "Gewicht pro Satz" (ja = dynamic double progression)
+const PROGRESSIONS = [
+  { label: 'Doppelte Progression', perSet: false, hint: 'Ein Gewicht für alle Sätze. Schafft der beste Satz das Wdh-Maximum und liegt keiner unter dem Minimum, wird es schwerer.' },
+  { label: 'Dynamische doppelte Progression', perSet: true, hint: 'Jeder Satz hat sein eigenes Gewicht. Nur der Satz am Wdh-Maximum wird schwerer.' },
+];
+const perSet = computed(() => props.data.settings.perSetWeight === 'ja');
+const progressionItems = computed(() => PROGRESSIONS.map((p) => ({ label: p.label, hint: p.hint, checked: p.perSet === perSet.value })));
+const savingProgression = ref(false);
+async function chooseProgression(index: number) {
+  const choice = PROGRESSIONS[index];
+  if (choice.perSet === perSet.value || savingProgression.value) return;
+  savingProgression.value = true;
+  try {
+    await updateSettings(props.settings, { perSetWeight: choice.perSet ? 'ja' : 'nein' });
+    emit('updated', { ...props.data, settings: { ...props.data.settings, perSetWeight: choice.perSet ? 'ja' : 'nein' } });
+    showToast(`${choice.label} gespeichert`);
+  } catch (error) {
+    showToast(`Nicht gespeichert: ${errorMessage(error)}`);
+  } finally {
+    savingProgression.value = false;
+  }
 }
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -79,6 +105,7 @@ const matrix = computed(() => {
     <h1>Plan</h1>
     <div class="plan-actions">
       <template v-if="editing">
+        <ActionMenu label="Progression" :text="PROGRESSIONS.find((p) => p.perSet === perSet)!.label" :items="progressionItems" @select="chooseProgression" />
         <button type="button" class="a-small-button" @click="from($event); dayDialog = {}">+ Neuer Trainingstag</button>
         <button type="button" class="a-small-button" @click="from($event); exercisesOpen = true">Übungen verwalten</button>
         <button type="button" class="a-small-button" @click="from($event); groupsOpen = true">Muskelgruppen verwalten</button>

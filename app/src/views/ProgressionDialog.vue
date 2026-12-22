@@ -37,14 +37,14 @@ async function apply() {
       <p class="muted">Gilt für alle Übungen. Später änderbar unter Einstellungen → Globale Einstellungen.</p>
 
       <button class="option" :class="{ selected: !perSet }" :aria-pressed="!perSet" @click="perSet = false">
-        <span class="title">Ein Gewicht für alle Sätze <span class="tag">Standard</span></span>
-        <span class="text">Alle Sätze mit demselben Gewicht. Erreicht dein bester Satz das Wdh-Maximum und kein Satz liegt unter dem Minimum, geht das Gewicht hoch. Einfach und übersichtlich.</span>
+        <span class="title">Doppelte Progression <span class="tag">Standard</span></span>
+        <span class="text">Ein Gewicht für alle Sätze. Erreicht dein bester Satz das Wdh-Maximum und kein Satz liegt unter dem Minimum, geht das Gewicht hoch. Einfach und übersichtlich.</span>
         <span class="example"><span>Letztes Mal</span><span>60 kg × 12 / 10 / 9 (Ziel 8–12)</span><span>Heute</span><strong>62,5 kg für alle Sätze</strong></span>
       </button>
 
       <button class="option" :class="{ selected: perSet }" :aria-pressed="perSet" @click="perSet = true">
-        <span class="title">Gewicht pro Satz <span class="tag">doppelte Progression</span></span>
-        <span class="text">Jeder Satz hat sein eigenes Gewicht und steigert sich für sich. Nur der Satz, der das Wdh-Maximum schafft, wird schwerer. Holt mehr aus jedem Satz, braucht etwas mehr Umbauen.</span>
+        <span class="title">Dynamische doppelte Progression</span>
+        <span class="text">Gewicht pro Satz: Jeder Satz hat sein eigenes Gewicht und steigert sich für sich. Nur der Satz, der das Wdh-Maximum schafft, wird schwerer. Holt mehr aus jedem Satz, braucht etwas mehr Umbauen.</span>
         <span class="example"><span>Letztes Mal</span><span>60 kg × 12 / 10 / 9 (Ziel 8–12)</span><span>Heute</span><strong>S1 62,5 · S2 60 · S3 60 kg</strong></span>
       </button>
 

@@ -3,9 +3,10 @@
 // Opens downwards, or upwards when there is no room below. Esc or a click outside closes it.
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 
-export interface MenuItem { label: string; danger?: boolean; disabled?: boolean }
+export interface MenuItem { label: string; danger?: boolean; disabled?: boolean; hint?: string; checked?: boolean }
 
-const props = defineProps<{ items: MenuItem[]; label: string }>();
+// text: a box with this text opens the menu instead of the ⋯ button
+const props = defineProps<{ items: MenuItem[]; label: string; text?: string }>();
 const emit = defineEmits<{ select: [index: number] }>();
 
 const open = ref(false);
@@ -76,13 +77,17 @@ onBeforeUnmount(() => close(false));
 
 <template>
   <div ref="root" class="a-menu-root">
-    <button ref="button" type="button" class="a-icon-button a-menu-button" v-tip="open ? undefined : label" :aria-label="label" aria-haspopup="menu" :aria-expanded="open" @click="toggle">⋯</button>
+    <button v-if="text" ref="button" type="button" class="a-menu-box" :aria-label="`${label}: ${text}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle">{{ text }}</button>
+    <button v-else ref="button" type="button" class="a-icon-button a-menu-button" v-tip="open ? undefined : label" :aria-label="label" aria-haspopup="menu" :aria-expanded="open" @click="toggle">⋯</button>
     <Transition name="a-menu">
       <div v-if="open" ref="menu" class="a-menu" :class="{ up }" role="menu" @mouseover="mark" @focusin="mark">
         <span v-if="pill" class="a-menu-pill" :class="{ danger: pill.danger, snap: pillSnap }" aria-hidden="true"
           :style="{ transform: `translateY(${pill.top}px)`, height: `${pill.height}px` }" />
-        <button v-for="(item, index) in items" :key="item.label" type="button" role="menuitem" :class="{ danger: item.danger }"
-          :disabled="item.disabled" @click="choose(index)">{{ item.label }}</button>
+        <button v-for="(item, index) in items" :key="item.label" type="button" :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+          :aria-checked="item.checked" :class="{ danger: item.danger, 'with-hint': item.hint }" :disabled="item.disabled" @click="choose(index)">
+          <span class="a-menu-label"><span v-if="item.checked !== undefined" class="a-menu-check" aria-hidden="true">{{ item.checked ? '✓' : '' }}</span>{{ item.label }}</span>
+          <span v-if="item.hint" class="a-menu-hint">{{ item.hint }}</span>
+        </button>
       </div>
     </Transition>
   </div>

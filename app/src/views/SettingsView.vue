@@ -75,7 +75,7 @@ function removeCodeImage() {
 // global settings: the rows of sheet "Einstellungen", the same on every device
 const globals = computed<GlobalSetting[]>(() => props.state?.settings ?? []);
 // app-side names; the sheet finds its rows by the script's label, so that one stays unchanged
-const APP_LABELS: Record<string, string> = { perSetWeight: 'Gewicht pro Satz (doppelte Progression)' };
+const APP_LABELS: Record<string, string> = { perSetWeight: 'Gewicht pro Satz (dynamische doppelte Progression)' };
 const labelOf = (s: GlobalSetting) => APP_LABELS[s.key] ?? s.label;
 const isSwitch = (s: GlobalSetting) => s.options?.length === 2 && s.options.includes('ja') && s.options.includes('nein');
 const globalInputs = ref<Record<string, string | boolean>>({});
