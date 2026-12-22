@@ -168,9 +168,9 @@ svg text { font-family: inherit; }
 .a-menu-check { width: 14px; color: var(--a-accent); }
 .a-menu-hint { padding-left: 20px; font-size: 12.5px; line-height: 1.4; color: var(--a-muted); }
 /* box that opens a menu: rounded, thick rim, only its text */
-.a-menu-box { min-height: 44px; padding: 0 16px; border: 2px solid var(--a-line2); border-radius: 12px; background: var(--a-surface); color: var(--a-text);
-  font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color 160ms; }
-.a-menu-box:hover, .a-menu-box[aria-expanded='true'] { border-color: var(--a-accent); }
+.a-menu-box { min-height: 44px; padding: 0 16px; border: 2px solid var(--a-good); border-radius: 12px; background: var(--a-good-bg); color: var(--a-good-text);
+  font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 160ms, box-shadow 160ms; }
+.a-menu-box:hover, .a-menu-box[aria-expanded='true'] { background: color-mix(in srgb, var(--a-good) 22%, var(--a-good-bg)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-good) 20%, transparent); }
 .a-menu-root:has(> .a-menu-box) .a-menu { left: 0; right: auto; transform-origin: top left; }
 .a-menu button:disabled { color: var(--a-muted); cursor: default; }
 .a-menu-enter-active { transition: transform 380ms var(--a-spring-bouncy), opacity 140ms ease-out; }
