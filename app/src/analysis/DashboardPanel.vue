@@ -1,0 +1,192 @@
+<script setup lang="ts">
+// Dashboard of the overview ("Alle"): this week, next training, recomposition, key figures,
+// training calendar, sets per muscle group, volume per day and the latest records.
+import { computed } from 'vue';
+import { weekStart } from '../body';
+import { formatIsoDate, todayIso } from '../format';
+import { oneDecimal, signed, type AnalysisData, type ExerciseStats } from './analysis';
+import {
+  adherence, calendar, dayVolumes, groupSets, groupsInTarget, latestRecords, nextDay, pushPull, recompSeries, strengthSum, weekStatus,
+} from './dashboard';
+
+const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
+const emit = defineEmits<{ open: [id: string] }>();
+
+const today = todayIso();
+const week = computed(() => weekStatus(props.data, today));
+const next = computed(() => nextDay(props.data, props.stats, today));
+const recomp = computed(() => recompSeries(props.data, props.stats, today));
+const adh = computed(() => adherence(props.data, today));
+const sum = computed(() => strengthSum(props.data, props.stats, today));
+const balance = computed(() => pushPull(props.data, today));
+const target = computed(() => groupsInTarget(props.data, today));
+const cal = computed(() => calendar(props.data, today));
+const sets = computed(() => groupSets(props.data, weekStart(today), today).filter((g) => g.state !== 'none' || g.sets > 0));
+const volumes = computed(() => dayVolumes(props.data, today));
+const records = computed(() => latestRecords(props.stats, 4));
+
+/** ISO calendar week of a date (Thursday rule). */
+function isoWeek(iso: string): number {
+  const d = new Date(Date.parse(iso));
+  d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
+  const jan4 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d.getTime() - jan4.getTime()) / 86_400_000 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+}
+
+const kg = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits: 1 })} kg`;
+const tons = (v: number) => `${(v / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} t`;
+const tone = (change: number | null, good = 0.5) => (change === null || Math.abs(change) < good ? '' : change > 0 ? 'a-good' : 'a-bad');
+
+// recomposition: both lines on their own scale in one small chart
+const recompPaths = computed(() => {
+  const r = recomp.value;
+  const weeks = [...new Set([...r.strength, ...r.weight].map((p) => p.week))].sort();
+  const x = (w: string) => (weeks.length > 1 ? (weeks.indexOf(w) / (weeks.length - 1)) * 216 + 2 : 110);
+  const line = (list: { week: string; value: number }[]) => {
+    if (list.length < 2) return '';
+    const lo = Math.min(...list.map((p) => p.value));
+    const hi = Math.max(...list.map((p) => p.value));
+    const y = (v: number) => (hi > lo ? 50 - ((v - lo) / (hi - lo)) * 44 : 28);
+    return list.map((p) => `${x(p.week).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  };
+  return { strength: line(r.strength), weight: line(r.weight) };
+});
+const weightTone = computed(() => {
+  const c = recomp.value.weightChange;
+  const t = props.data.settings.weightTarget;
+  return c === null || Math.abs(c) < 0.2 ? '' : (t < 0 ? c < 0 : t > 0 ? c > 0 : false) ? 'a-good' : 'a-warn';
+});
+
+const balanceText = computed(() => {
+  const r = balance.value.ratio;
+  if (r === null) return { value: '–', hint: 'zu wenig Sätze in 4 Wochen', cls: '' };
+  const value = `${r.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} : 1`;
+  if (r > 1.25) return { value, hint: 'mehr Drücken als Ziehen', cls: 'a-warn' };
+  if (r < 0.8) return { value, hint: 'mehr Ziehen als Drücken', cls: 'a-warn' };
+  return { value, hint: 'ausgeglichen', cls: 'a-good' };
+});
+
+const calColor = (d: { level: number; deload: boolean; future: boolean }) =>
+  d.future ? 'transparent' : d.deload ? 'color-mix(in srgb, var(--a-muted) 55%, var(--a-surface))'
+    : ['var(--a-hover, color-mix(in srgb, var(--a-text) 6%, transparent))', 'color-mix(in srgb, var(--a-chart) 30%, var(--a-surface))',
+      'color-mix(in srgb, var(--a-chart) 52%, var(--a-surface))', 'color-mix(in srgb, var(--a-chart) 76%, var(--a-surface))', 'var(--a-chart)'][d.level];
+const calTitle = (d: { date: string; days: string[]; volume: number; deload: boolean }) =>
+  d.days.length ? `${formatIsoDate(d.date)}: ${d.days.join(', ')} · ${tons(d.volume)}${d.deload ? ' · Deload' : ''}` : formatIsoDate(d.date);
+
+const setBar = (g: { sets: number; max: number | null; min: number | null }) => `${Math.min(100, (100 * g.sets) / Math.max(g.max ?? g.min ?? 1, g.sets, 1))}%`;
+const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state === 'over' ? 'var(--a-warn)' : 'var(--a-chart)');
+</script>
+
+<template>
+  <TransitionGroup tag="div" name="a-stagger" appear class="dash">
+    <section key="week" class="a-card dash-card s4" style="--i: 0">
+      <div class="dash-head"><span class="a-label">Diese Woche · KW {{ isoWeek(week.week) }}</span>
+        <span class="a-label">{{ week.streak ? `Serie ${week.streak} ${week.streak === 1 ? 'Woche' : 'Wochen'}` : 'noch keine Serie' }}{{ week.deload ? ` · ${week.deload}` : '' }}</span></div>
+      <div class="dash-head"><span class="dash-big">{{ week.done }} / {{ week.planned }} Trainings</span>
+        <span :class="week.missing.length ? '' : 'a-good'">{{ week.missing.length ? `${week.missing.join(', ')} ${week.missing.length === 1 ? 'fehlt' : 'fehlen'} noch` : 'Woche komplett ✓' }}</span></div>
+      <div class="dash-slots">
+        <span v-for="(s, i) in week.slots" :key="i" class="dash-slot" :class="{ done: s.done }">{{ s.label }}{{ s.done ? ' ✓' : '' }}</span>
+      </div>
+    </section>
+
+    <section key="next" class="a-card dash-card s2" style="--i: 1">
+      <span class="a-label">Nächstes Training</span>
+      <template v-if="next">
+        <span class="dash-big">{{ next.day }} · {{ next.weekday }}</span>
+        <span v-for="u in next.ups.slice(0, 3)" :key="u">↑ {{ u }}</span>
+        <span class="a-label">{{ next.ups.length > 3 ? `+ ${next.ups.length - 3} weitere ↑, ` : '' }}{{ next.rest ? `${next.rest} ${next.rest === 1 ? 'Übung hält' : 'Übungen halten'}` : '' }}</span>
+      </template>
+      <span v-else class="a-note">Keine Wochentage im Plan eingetragen.</span>
+    </section>
+
+    <section key="recomp" class="a-card dash-card s2" style="--i: 2">
+      <div class="dash-head"><span class="a-label">Rekomposition · 12 Wochen</span>
+        <span :class="recomp.light === 'green' ? 'a-good' : recomp.light === 'red' ? 'a-bad' : recomp.light === 'yellow' ? 'a-warn' : 'a-label'">{{ recomp.verdict }}</span></div>
+      <div class="dash-head">
+        <span class="dash-mid" :class="tone(recomp.strengthChange)">Kraft {{ recomp.strengthChange === null ? '–' : `${signed(recomp.strengthChange)} %` }}</span>
+        <span class="dash-mid" :class="weightTone">Gewicht {{ recomp.weightChange === null ? '–' : `${signed(recomp.weightChange)} kg` }}</span>
+      </div>
+      <svg viewBox="0 0 220 56" width="100%" height="56" role="img"
+        :aria-label="`Grundübungs-Summe und Körpergewicht über 12 Wochen: Kraft ${recomp.strengthChange === null ? 'unbekannt' : signed(recomp.strengthChange) + ' %'}, Gewicht ${recomp.weightChange === null ? 'unbekannt' : signed(recomp.weightChange) + ' kg'}`">
+        <polyline v-if="recompPaths.strength" :points="recompPaths.strength" fill="none" stroke="var(--a-chart)" stroke-width="2.5" stroke-linejoin="round" />
+        <polyline v-if="recompPaths.weight" :points="recompPaths.weight" fill="none" stroke="var(--a-good)" stroke-width="2.5" stroke-dasharray="5 3" stroke-linejoin="round" />
+      </svg>
+      <span class="a-label">— Grundübungs-Summe · - - Körpergewicht (Ø Woche)</span>
+    </section>
+
+    <section key="adh" class="a-card dash-card" style="--i: 3">
+      <span class="a-label">Plantreue</span>
+      <span class="dash-big" v-count="adh ? `${adh.percent} %` : '–'"></span>
+      <span class="a-label">{{ adh ? `${adh.done} von ${adh.planned} · 12 Wochen` : 'noch keine volle Woche' }}</span>
+    </section>
+    <section key="sum" class="a-card dash-card" style="--i: 4">
+      <span class="a-label">Grundübungs-Summe</span>
+      <span class="dash-big" v-count="sum ? kg(Math.round(sum.sum)) : '–'"></span>
+      <span class="a-label" :class="tone(sum?.change ?? null)">{{ sum?.change != null ? `${signed(sum.change)} % in 6 Wochen` : sum ? `${sum.count} Grundübungen` : 'keine Grundübung im Plan' }}</span>
+    </section>
+    <section key="pp" class="a-card dash-card" style="--i: 5" :title="`Drücken: ${balance.groups.push.join(', ') || '–'} · Ziehen: ${balance.groups.pull.join(', ') || '–'} (Sätze der letzten 4 Wochen)`">
+      <span class="a-label">Push : Pull</span>
+      <span class="dash-big">{{ balanceText.value }}</span>
+      <span class="a-label" :class="balanceText.cls">{{ balanceText.hint }}</span>
+    </section>
+    <section key="groups" class="a-card dash-card" style="--i: 6">
+      <span class="a-label">Muskelgruppen im Ziel</span>
+      <span class="dash-big">{{ target.total ? `${target.inTarget} / ${target.total}` : '–' }}</span>
+      <span class="a-label" :class="target.under.length ? 'a-warn' : target.total ? 'a-good' : ''">{{ target.under.length ? `${target.under.join(', ')} darunter` : target.total ? 'alle im Ziel · letzte Woche' : 'keine Zielbereiche' }}</span>
+    </section>
+
+    <section key="cal" class="a-card dash-card s3" style="--i: 7">
+      <span class="a-label">Trainingskalender · 16 Wochen</span>
+      <div class="dash-cal" role="img" :aria-label="`Trainingskalender der letzten 16 Wochen, ${cal.flat().filter((d) => d.days.length).length} Trainingstage`">
+        <div v-for="(w, i) in cal" :key="i" class="dash-cal-week">
+          <span v-for="d in w" :key="d.date" class="dash-cal-day" :style="{ background: calColor(d) }" :title="calTitle(d)"></span>
+        </div>
+      </div>
+      <span class="a-label">Ein Kästchen pro Tag (Mo oben), Farbe = Volumen, grau = Deload</span>
+    </section>
+    <section key="sets" class="a-card dash-card s3" style="--i: 8">
+      <span class="a-label">Sätze diese Woche je Muskelgruppe (Ziel)</span>
+      <div v-for="g in sets" :key="g.group" class="dash-set">
+        <div class="dash-head"><span>{{ g.group }}</span><span class="a-label">{{ g.sets }}{{ g.min !== null || g.max !== null ? ` / ${g.min ?? 0}–${g.max ?? '∞'}` : '' }}</span></div>
+        <div class="dash-track"><i :style="{ width: setBar(g), background: setColor(g.state) }"></i></div>
+      </div>
+      <span v-if="!sets.length" class="a-note">Keine Muskelgruppen.</span>
+    </section>
+
+    <section key="vol" class="a-card dash-card s3" style="--i: 9">
+      <span class="a-label">Volumen je Trainingstag · gegen vor 6 Wochen</span>
+      <div v-for="v in volumes" :key="v.day" class="dash-head">
+        <span>{{ v.day }}</span>
+        <span><span class="a-label">{{ tons(v.before) }} → {{ tons(v.now) }}</span> <b :class="tone(v.change, 1)">{{ signed(v.change, 0) }} %</b></span>
+      </div>
+      <span v-if="!volumes.length" class="a-note">Noch keine 6 Wochen mit Einheiten je Tag.</span>
+    </section>
+    <section key="rec" class="a-card dash-card s3" style="--i: 10">
+      <span class="a-label">Letzte Rekorde</span>
+      <div v-for="r in records" :key="r.id + r.date" class="dash-head">
+        <span>🏆 <button type="button" class="a-link" @click="emit('open', r.id)">{{ r.name }}</button> {{ r.text }}</span>
+        <span class="a-label">{{ formatIsoDate(r.date).slice(0, 6) }}</span>
+      </div>
+      <span v-if="!records.length" class="a-note">Noch kein Rekord.</span>
+    </section>
+  </TransitionGroup>
+</template>
+
+<style scoped>
+.dash { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.dash-card { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
+@media (max-width: 1100px) { .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } .s2, .s3, .s4 { grid-column: span 2; } }
+.dash-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dash-big { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dash-mid { font-size: 1.15rem; font-weight: 700; }
+.dash-slots { display: flex; gap: 8px; flex-wrap: wrap; }
+.dash-slot { flex: 1 1 90px; padding: 7px 8px; border-radius: 10px; text-align: center; border: 1.5px dashed var(--a-line); color: var(--a-muted); }
+.dash-slot.done { border: 1.5px solid transparent; background: var(--a-good-bg, color-mix(in srgb, var(--a-good) 14%, transparent)); color: var(--a-good-text, var(--a-good)); font-weight: 600; }
+.dash-cal { display: flex; gap: 3px; }
+.dash-cal-week { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; }
+.dash-cal-day { display: block; aspect-ratio: 1; max-width: 22px; border-radius: 4px; }
+.dash-track { height: 8px; border-radius: 4px; background: var(--a-hover, color-mix(in srgb, var(--a-text) 8%, transparent)); overflow: hidden; }
+.dash-track i { display: block; height: 100%; border-radius: 4px; transition: width 600ms var(--a-spring); }
+.dash-set { display: flex; flex-direction: column; gap: 3px; }
+</style>

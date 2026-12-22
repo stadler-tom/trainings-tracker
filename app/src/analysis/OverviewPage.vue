@@ -7,6 +7,8 @@ import { e1rmChangeSince, nextTraining, perSetCount, rangeStart, sessionText, on
 import RangeButtons from './RangeButtons.vue';
 import E1rmChart from './E1rmChart.vue';
 import VolumeChart from './VolumeChart.vue';
+import DashboardPanel from './DashboardPanel.vue';
+import { lifetime } from './dashboard';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
 const emit = defineEmits<{ open: [id: string] }>();
@@ -45,6 +47,7 @@ function toggleList() {
   listCollapsed.value = !listCollapsed.value;
   try { localStorage.setItem(LIST_KEY, listCollapsed.value ? '1' : '0'); } catch { /* stays for this visit */ }
 }
+const life = computed(() => lifetime(props.data, props.stats, todayIso()));
 const rowCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0));
 
 const daysOf = (id: string) => props.data.days.filter((d) => d.exerciseIds.includes(id)).map((d) => d.name);
@@ -118,7 +121,7 @@ const staggered = computed(() => {
 
 <template>
   <div class="a-bar">
-    <h1>Alle Übungen</h1>
+    <h1>{{ day === 'Alle' ? 'Übersicht' : day }}</h1>
     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
       <div v-glide class="a-segments" role="group" aria-label="Trainingstag">
         <button v-for="d in ['Alle', ...data.days.map((x) => x.name)]" :key="d" type="button" :aria-pressed="day === d" @click="day = d">{{ d }}</button>
@@ -127,7 +130,10 @@ const staggered = computed(() => {
     </div>
   </div>
 
-  <div class="a-tiles">
+  <!-- "Alle": the dashboard; the list of all exercises sits folded below it -->
+  <DashboardPanel v-if="day === 'Alle'" :data="data" :stats="stats" @open="emit('open', $event)" />
+
+  <div v-else class="a-tiles">
     <div class="a-tile"><div class="a-label">Übungen mit Fortschritt</div><div class="a-value a-good" v-count="tiles.up"></div><div class="a-label">e1RM über 6 Wochen gestiegen</div></div>
     <div class="a-tile"><div class="a-label">Stagnation</div><div class="a-value" style="color: var(--a-warn)" v-count="tiles.stalled"></div><div class="a-label">3 Einheiten in Folge ohne Fortschritt</div></div>
     <div class="a-tile"><div class="a-label">Rekorde im letzten Monat</div><div class="a-value" style="color: var(--a-record)" v-count="tiles.records"></div><div class="a-label">neue e1RM-Bestwerte</div></div>
@@ -137,7 +143,13 @@ const staggered = computed(() => {
   <section class="a-card" style="padding: 8px 12px 12px">
     <button type="button" class="list-toggle" :aria-expanded="!listCollapsed" aria-controls="overview-list" @click="toggleList">
       <span class="chevron" aria-hidden="true">▾</span>
-      Übungen <span class="a-label">{{ rowCount }}</span>
+      {{ day === 'Alle' ? 'Alle Übungen' : 'Übungen' }} <span class="a-label">{{ rowCount }}</span>
+      <span v-if="day === 'Alle'" class="a-label life">
+        Seit Beginn <b>{{ life.trainings.toLocaleString('de-DE') }} Trainings</b> ·
+        <b>{{ life.tons.toLocaleString('de-DE', { maximumFractionDigits: 1 }) }} t</b> bewegt{{ life.whales >= 0.1 ? ` = ${life.whales.toLocaleString('de-DE', { maximumFractionDigits: 1 })} ${life.whales >= 1 && life.whales < 1.05 ? 'Blauwal' : 'Blauwale'} 🐋` : '' }} ·
+        <b>{{ life.reps.toLocaleString('de-DE') }} Wdh</b> ·
+        {{ life.year }}: {{ life.yearTrainings }} Trainings, {{ life.yearRecords }} Rekorde
+      </span>
     </button>
     <!-- folds with its height (grid rows 1fr → 0fr), the choice stays on this device -->
     <div id="overview-list" class="list-fold" :class="{ folded: listCollapsed }" :inert="listCollapsed">
@@ -208,6 +220,8 @@ const staggered = computed(() => {
 .day-charts-list { display: flex; flex-direction: column; gap: inherit; }
 .list-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: none; background: none; border-radius: 10px;
   font: inherit; font-weight: 600; color: var(--a-text); cursor: pointer; text-align: left; transition: background-color 160ms; }
+.life { margin-left: auto; font-weight: 400; text-align: right; }
+.life b { font-weight: 600; color: var(--a-text); }
 .list-toggle:hover { background: var(--a-hover, color-mix(in srgb, var(--a-text) 6%, transparent)); }
 .chevron { display: inline-block; transition: transform 360ms var(--a-spring); }
 .list-toggle[aria-expanded='false'] .chevron { transform: rotate(-90deg); }

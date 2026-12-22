@@ -96,6 +96,7 @@ button { cursor: pointer; }
 .a-status.new { background: var(--a-line); color: var(--a-text); }
 .a-good { color: var(--a-good); }
 .a-bad { color: var(--a-bad); }
+.a-warn { color: var(--a-warn); }
 .a-scroll { overflow-x: auto; overflow-y: hidden; }   /* a few px of vertical overflow would otherwise swallow the mouse wheel */
 .a-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .a-table th { text-align: left; padding: 8px; font-weight: 600; color: var(--a-muted); }
