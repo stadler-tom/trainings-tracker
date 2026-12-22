@@ -41,7 +41,7 @@ function clear() {
 
 <template>
   <div class="a-search" :class="{ open }" @click="!open && expand()">
-    <button v-if="!open" type="button" class="a-search-icon" :aria-label="label" :title="label" @click.stop="expand">
+    <button v-if="!open" type="button" class="a-search-icon" :aria-label="label" @click.stop="expand">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     </button>
     <svg v-else class="a-search-icon static" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>

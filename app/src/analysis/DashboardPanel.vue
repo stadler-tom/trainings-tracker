@@ -168,7 +168,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       <span class="a-label" :class="tone(sum?.change ?? null)">{{ sum?.change != null ? `${signed(sum.change)} % in 6 Wochen` : sum ? `${sum.count} Grundübungen` : 'keine Grundübung im Plan' }}</span>
       </div>
     </section>
-    <section key="pp" class="a-card dash-card" style="--i: 5" :title="`Drücken: ${balance.groups.push.join(', ') || '–'} · Ziehen: ${balance.groups.pull.join(', ') || '–'} (Sätze der letzten 4 Wochen)`">
+    <section key="pp" class="a-card dash-card" style="--i: 5"  v-tip="`Drücken: ${balance.groups.push.join(', ') || '–'} · Ziehen: ${balance.groups.pull.join(', ') || '–'} (Sätze der letzten 4 Wochen)`">
       <span class="a-label">Push : Pull</span>
       <div class="dash-fill">
       <span class="dash-big">{{ balanceText.value }}</span>

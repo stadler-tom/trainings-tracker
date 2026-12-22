@@ -186,7 +186,7 @@ const rows = computed(() => {
         <h2>Letzte Einheiten</h2>
         <div class="a-scroll">
           <table class="a-table">
-            <thead><tr><th>Datum</th><th>kg</th><th>Sätze</th><th class="num">e1RM</th><th class="num" title="Abfall vom besten zum schwächsten Satz">Abfall</th><th class="num">Volumen</th></tr></thead>
+            <thead><tr><th>Datum</th><th>kg</th><th>Sätze</th><th class="num">e1RM</th><th class="num" v-tip="'Abfall vom besten zum schwächsten Satz'">Abfall</th><th class="num">Volumen</th></tr></thead>
             <tbody>
               <tr v-for="r in rows" :key="r.date + r.sets">
                 <td>{{ formatIsoDate(r.date) }}</td>

@@ -1,4 +1,5 @@
 import { createApp } from 'vue';
+import { vTip } from './tip';
 import AnalysisApp from './AnalysisApp.vue';
 import { vGlide } from './glide';
 import { vCount } from './countUp';
@@ -7,7 +8,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/barlow-condensed/600.css';
 import './analysis.css';
 
-createApp(AnalysisApp).directive('glide', vGlide).directive('count', vCount).mount('#app');
+createApp(AnalysisApp).directive('glide', vGlide).directive('count', vCount).directive('tip', vTip).mount('#app');
 
 // loaded fine: a later broken update may reload once more (see index.html)
 try { sessionStorage.removeItem('tt.reloaded'); } catch { /* ignore */ }

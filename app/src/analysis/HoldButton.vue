@@ -62,7 +62,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
     class="a-hold"
     :class="{ primary, busy: state === 'busy', done: state === 'done' }"
     :aria-busy="state === 'busy'"
-    :title="hint"
+    v-tip="hint"
     :aria-label="`${label}: ${hint}`"
     @pointerdown="press"
     @pointerup="release"

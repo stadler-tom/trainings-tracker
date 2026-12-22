@@ -76,7 +76,7 @@ onBeforeUnmount(() => close(false));
 
 <template>
   <div ref="root" class="a-menu-root">
-    <button ref="button" type="button" class="a-icon-button a-menu-button" :aria-label="label" :title="label" aria-haspopup="menu" :aria-expanded="open" @click="toggle">⋯</button>
+    <button ref="button" type="button" class="a-icon-button a-menu-button" v-tip="open ? undefined : label" :aria-label="label" aria-haspopup="menu" :aria-expanded="open" @click="toggle">⋯</button>
     <Transition name="a-menu">
       <div v-if="open" ref="menu" class="a-menu" :class="{ up }" role="menu" @mouseover="mark" @focusin="mark">
         <span v-if="pill" class="a-menu-pill" :class="{ danger: pill.danger, snap: pillSnap }" aria-hidden="true"

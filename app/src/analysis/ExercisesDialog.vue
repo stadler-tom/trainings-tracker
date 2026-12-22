@@ -112,7 +112,7 @@ const show = (n: number) => String(n).replace('.', ',');
               <td class="num">{{ show(row.exercise.increment) }}</td>
               <td class="a-muted">{{ planned.get(row.exercise.id)?.join(', ') ?? '–' }}</td>
               <td class="num">
-                <button type="button" class="a-icon-button" :aria-expanded="editing === row.exercise.id" :aria-label="`${row.exercise.name} bearbeiten`" :title="`${row.exercise.name} bearbeiten`" @click="open(row.exercise.id)">
+                <button type="button" class="a-icon-button" :aria-expanded="editing === row.exercise.id" :aria-label="`${row.exercise.name} bearbeiten`" @click="open(row.exercise.id)">
                   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
                 </button>
               </td>

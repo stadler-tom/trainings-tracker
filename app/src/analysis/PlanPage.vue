@@ -84,7 +84,7 @@ const matrix = computed(() => {
         <button type="button" class="a-small-button" @click="from($event); groupsOpen = true">Muskelgruppen verwalten</button>
         <button type="button" class="a-small-button primary" @click="editing = false">Bearbeiten beenden</button>
       </template>
-      <button v-else type="button" class="a-icon-button" aria-label="Plan bearbeiten" title="Plan bearbeiten" @click="editing = true">
+      <button v-else type="button" class="a-icon-button" aria-label="Plan bearbeiten" @click="editing = true">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
       </button>
     </div>
@@ -100,7 +100,7 @@ const matrix = computed(() => {
             <template v-if="day.weekdays">{{ day.weekdays }} · </template>{{ day.rows.length }} Übungen · {{ day.workingSets }} Sätze · ca. {{ day.minutes }} min
           </span>
         </div>
-        <button type="button" class="a-icon-button" :aria-label="`${day.name} bearbeiten`" :title="`${day.name} bearbeiten`" @click="from($event); dayDialog = { day: day.name }">
+        <button type="button" class="a-icon-button" :aria-label="`${day.name} bearbeiten`" @click="from($event); dayDialog = { day: day.name }">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
         </button>
       </div>
