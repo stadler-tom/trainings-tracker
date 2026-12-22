@@ -3,7 +3,10 @@
 import { computed, ref } from 'vue';
 import { addDays, formatIsoDate, todayIso } from '../format';
 import { formatNumber } from '../training';
-import { e1rmChangeSince, nextTraining, perSetCount, sessionText, oneDecimal, signed, STATUS_TEXT, type AnalysisData, type ExerciseStats } from './analysis';
+import { e1rmChangeSince, nextTraining, perSetCount, rangeStart, sessionText, oneDecimal, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats } from './analysis';
+import RangeButtons from './RangeButtons.vue';
+import E1rmChart from './E1rmChart.vue';
+import VolumeChart from './VolumeChart.vue';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
 const emit = defineEmits<{ open: [id: string] }>();
@@ -19,6 +22,21 @@ const day = computed({
   set: (value: string) => { chosenDay.value = value; },
 });
 const onlyStalled = ref(false);
+
+// a chosen day: below the table the e1RM and volume chart of each of its exercises, in the order of the plan,
+// so there is no need to switch to the exercise page and back (one time range for all of them)
+const range = ref<ChartRange>('6m');
+const dayCharts = computed(() => {
+  const plan = props.data.days.find((d) => d.name === day.value);
+  if (!plan) return null;
+  const list = [...new Set(plan.exerciseIds)].map((id) => props.stats.get(id)).filter((s): s is ExerciseStats => Boolean(s));
+  const first = list.flatMap((s) => [s.sessions[0]?.date, s.tests[0]?.date]).filter(Boolean).sort()[0];
+  const from = rangeStart(range.value, todayIso(), first);
+  return list.map((s) => {
+    const last = s.regular[s.regular.length - 1];
+    return { stats: s, from, e1rm: last ? `${oneDecimal(last.e1rm)} kg` : '–' };
+  });
+});
 
 const daysOf = (id: string) => props.data.days.filter((d) => d.exerciseIds.includes(id)).map((d) => d.name);
 
@@ -139,4 +157,38 @@ const staggered = computed(() => {
     </table>
     <p v-if="!groups.length" class="a-note" style="padding: 12px 8px">Keine Übung passt zu diesem Filter.</p>
   </section>
+
+  <template v-if="dayCharts?.length">
+    <div class="a-bar" style="margin-top: 8px">
+      <h2>Verläufe {{ day }}</h2>
+      <RangeButtons v-model="range" label="Zeitraum der Verläufe" />
+    </div>
+    <section v-for="(c, i) in dayCharts" :key="c.stats.exercise.id" class="a-card day-charts">
+      <div class="a-bar" style="gap: 12px; justify-content: flex-start">
+        <h2><button type="button" class="a-link" @click="emit('open', c.stats.exercise.id)">{{ c.stats.exercise.name }}</button></h2>
+        <span class="a-label">e1RM {{ c.e1rm }}</span>
+        <span class="a-status" :class="c.stats.status">{{ STATUS_TEXT[c.stats.status] }}</span>
+      </div>
+      <div class="day-charts-row">
+        <div class="day-chart-e1rm">
+          <h3 class="a-label">Verlauf errechnetes e1RM</h3>
+          <E1rmChart :stats="c.stats" :from="c.from" :legend="i === 0" />
+        </div>
+        <div class="day-chart-volume">
+          <h3 class="a-label">Volumen je Einheit (kg × Wdh)</h3>
+          <div class="day-chart-bottom"><VolumeChart :stats="c.stats" :from="c.from" /></div>
+        </div>
+      </div>
+    </section>
+  </template>
 </template>
+
+<style scoped>
+/* e1RM wider on the left, volume on the right; below each other on a narrow window */
+.day-charts-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.day-chart-e1rm { flex: 3 1 460px; min-width: 0; }
+.day-chart-volume { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; }
+/* titles side by side at the top, the bars stand on the same line as the e1RM chart's axis */
+.day-chart-bottom { margin-top: auto; padding-bottom: 30px; }
+.day-charts h3 { margin: 0 0 6px; font-weight: 600; }
+</style>

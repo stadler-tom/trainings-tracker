@@ -3,9 +3,11 @@
 import { computed, ref } from 'vue';
 import { formatIsoDate, todayIso } from '../format';
 import { formatNumber } from '../training';
-import { nextTraining, oneDecimal, perSetCount, rangeLabel, sessionText, loess, rangeStart, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats, type Session, withoutProgress } from './analysis';
+import { nextTraining, oneDecimal, perSetCount, rangeLabel, sessionText, rangeStart, signed, STATUS_TEXT, type AnalysisData, type ChartRange, type ExerciseStats, type Session, withoutProgress } from './analysis';
 import RangeButtons from './RangeButtons.vue';
-import LineChart, { type ChartMark } from './LineChart.vue';
+import LineChart from './LineChart.vue';
+import E1rmChart from './E1rmChart.vue';
+import VolumeChart from './VolumeChart.vue';
 import { dropOff, relativeStrength, repRecords } from './insights';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
@@ -43,7 +45,6 @@ const firstDate = computed(() => {
 });
 const from = computed(() => rangeStart(range.value, today, firstDate.value));
 const shown = computed(() => (current.value?.regular ?? []).filter((s) => s.date >= from.value));
-const shownTests = computed(() => (current.value?.tests ?? []).filter((t) => t.date >= from.value));
 
 const view = computed(() => {
   const s = current.value;
@@ -72,68 +73,6 @@ const view = computed(() => {
     next: nextTraining(s, perSetCount(props.data, s)),
   };
 });
-
-// the e1RM chart spans only the days with data in the range, so it starts at the first session
-const chartSpan = computed(() => {
-  const dates = [...shown.value.map((x) => x.date), ...chartMarks.value.map((m) => m.date)].sort();
-  return { from: dates[0] ?? from.value, to: dates[dates.length - 1] ?? today };
-});
-
-// hover box lines of one session: exact e1RM and its sets
-const sessionInfo = (x: Session) => [`errechnetes e1RM ${oneDecimal(x.e1rm)} kg`, sessionText(x)];
-
-const e1rmLine = computed(() => shown.value.map((x) => ({ date: x.date, value: x.e1rm, info: sessionInfo(x) })));
-// trend over all sessions (7 nearest, about 7 weeks), then cut to the range, so the range edge has neighbours too
-const trendLine = computed(() => loess((current.value?.regular ?? []).map((x) => ({ date: x.date, value: x.e1rm })), 7)
-  .filter((p) => p.date >= from.value)
-  .map((p) => ({ ...p, info: [`Trend ${oneDecimal(p.value)} kg`] })));
-
-const chartMarks = computed<ChartMark[]>(() => [
-  ...shown.value.filter((x) => x.isRecord).map((x) => ({
-    date: x.date, value: x.e1rm, shape: 'circle' as const, color: 'var(--a-record)', info: [...sessionInfo(x), 'neuer Rekord'],
-  })),
-  ...shownTests.value.map((t) => ({
-    date: t.date, value: t.kg, shape: 'square' as const, color: 'var(--a-text)', info: [`1RM-Test: ${formatNumber(t.kg)} kg gehoben`],
-  })),
-  ...(current.value?.sessions ?? []).filter((x) => x.limited !== null && x.date >= from.value).map((x) => ({
-    date: x.date, value: x.e1rm, shape: 'ring' as const, color: 'var(--a-muted)',
-    info: [...sessionInfo(x), x.limited ? `eingeschränkt: ${x.limited}` : 'eingeschränkt'],
-  })),
-]);
-
-// volume bars of the sessions in the volume range (deload included), the newest one highlighted
-const bars = computed(() => {
-  const list = (current.value?.sessions ?? []).filter((x) => x.date >= from.value);
-  if (!list.length) return null;
-  const max = Math.max(...list.map((x) => x.volume), 1);
-  return list.map((x, i) => ({
-    height: `${((100 * x.volume) / max).toFixed(1)}%`,
-    // share of the drop sets, drawn lighter on top of the bar
-    dropShare: `${((100 * x.drops.reduce((sum, d) => sum + d.kg * d.reps, 0)) / Math.max(x.volume, 1)).toFixed(1)}%`,
-    last: i === list.length - 1,
-    date: x.date,
-    // lines of the hover box, like the points of the e1RM chart
-    info: [`Volumen ${Math.round(x.volume).toLocaleString('de-DE')} kg`, sessionText(x),
-      ...(x.drops.length ? [`davon Drop ${Math.round(x.drops.reduce((sum, d) => sum + d.kg * d.reps, 0)).toLocaleString('de-DE')} kg`] : []), ...(x.deload ? ['Deload'] : []),
-      ...(x.limited !== null ? [x.limited ? `eingeschränkt: ${x.limited}` : 'eingeschränkt'] : [])],
-  }));
-});
-
-// hover box of the volume bars: follows the mouse and may overlap the bars (left of the mouse near the right edge)
-const barsBox = ref<HTMLElement | null>(null);
-const hoveredBar = ref<{ index: number; style: Record<string, string> } | null>(null);
-function onBarMove(index: number, event: MouseEvent) {
-  const box = barsBox.value!.getBoundingClientRect();
-  const x = event.clientX - box.left;
-  const y = event.clientY - box.top;
-  const top = `${Math.max(y - 14, 0)}px`;
-  hoveredBar.value = {
-    index,
-    style: x > box.width - 200
-      ? { right: `${box.width - x + 14}px`, top, transform: 'translateY(-100%)' }
-      : { left: `${x + 14}px`, top, transform: 'translateY(-100%)' },
-  };
-}
 
 // fatigue within a session: drop from the best to the weakest set
 function dropText(x: Session): string {
@@ -233,23 +172,7 @@ const rows = computed(() => {
       <div class="a-bar" style="gap: 8px">
         <h2>Verlauf errechnetes e1RM</h2>
       </div>
-      <div class="a-legend">
-        <span><span style="width: 18px; height: 2px; background: var(--a-chart); opacity: 0.45; display: inline-block"></span>e1RM je Einheit</span>
-        <span><span style="width: 18px; height: 4px; background: var(--a-chart); display: inline-block"></span>Trend (geglättet aus je 7 benachbarten Einheiten)</span>
-        <span><span class="a-dot" style="width: 10px; height: 10px; background: var(--a-record)"></span>neuer Rekord</span>
-        <span><span style="width: 10px; height: 10px; background: var(--a-text); display: inline-block"></span>1RM-Test (gehoben)</span>
-        <span><span class="a-dot" style="width: 10px; height: 10px; border: 2px solid var(--a-muted); background: var(--a-surface)"></span>eingeschränkt (nicht in der Linie)</span>
-      </div>
-      <LineChart
-        :lines="[
-          { points: e1rmLine, color: 'var(--a-chart)', dots: true, width: 1.5, opacity: 0.45, name: 'Einheiten' },
-          { points: trendLine, color: 'var(--a-chart)', width: 3.5, name: 'Trend' },
-        ]"
-        :marks="chartMarks"
-        :from="chartSpan.from"
-        :to="chartSpan.to"
-        label="Linienchart errechnetes e1RM je Einheit"
-      />
+      <E1rmChart :stats="current" :from="from" />
     </section>
 
     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
@@ -257,25 +180,7 @@ const rows = computed(() => {
         <div class="a-bar" style="gap: 8px">
           <h2>Volumen je Einheit (kg × Wdh)</h2>
         </div>
-        <div v-if="bars?.some((b) => b.dropShare !== '0.0%')" class="a-legend">
-          <span><span class="a-dot" style="width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--a-chart) 35%, var(--a-surface))"></span>Anteil Drop-Sätze</span>
-        </div>
-        <div v-if="bars" ref="barsBox" style="position: relative" @mouseleave="hoveredBar = null">
-          <div role="img" aria-label="Säulenchart Volumen je Einheit"
-            :style="{ height: '180px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: bars.length > 20 ? '2px' : '2%', borderBottom: '1px solid var(--a-line)' }">
-            <div v-for="(b, i) in bars" :key="i" class="a-bar-col" @mousemove="onBarMove(i, $event)"
-              :style="{ flex: '1 1 0', maxWidth: '25%', height: b.height, background: b.last ? 'var(--a-chart)' : 'var(--a-neutral)', borderRadius: '3px 3px 0 0',
-                outline: hoveredBar?.index === i ? '2px solid var(--a-text)' : 'none', outlineOffset: '1px' }">
-              <div v-if="b.dropShare !== '0.0%'" class="a-bar-drop"
-                :style="{ height: b.dropShare, background: 'color-mix(in srgb, var(--a-chart) 35%, var(--a-surface))', borderRadius: '3px 3px 0 0' }"></div>
-            </div>
-          </div>
-          <div v-if="hoveredBar" class="a-chart-info" :style="hoveredBar.style" role="status">
-            <strong>{{ formatIsoDate(bars[hoveredBar.index].date) }}</strong>
-            <div v-for="line in bars[hoveredBar.index].info" :key="line">{{ line }}</div>
-          </div>
-        </div>
-        <p v-else class="a-note">Keine Einheit in diesem Zeitraum.</p>
+        <VolumeChart :stats="current" :from="from" />
       </section>
       <section class="a-card" style="flex: 1 1 420px; min-width: 0">
         <h2>Letzte Einheiten</h2>
