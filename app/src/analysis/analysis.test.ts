@@ -181,3 +181,33 @@ describe('loess', () => {
     expect(loess(days([77]), 7)).toEqual([{ date: '2026-10-01', value: 77 }]);
   });
 });
+
+describe('status: rising, new weight, falling', () => {
+  // bench 6–10 reps: no jump is due as long as no set reaches 10
+  it('a lower e1RM right after a weight jump is "Neues Gewicht", not "Steigt"', () => {
+    const log = [...session('2026-11-01', 'E06', 80, [9, 9, 8]), ...session('2026-11-08', 'E06', 85, [6, 6, 5])];
+    expect(exerciseStats(bench, log, [], '2026-11-10').status).toBe('newWeight');
+  });
+  it('a jump that already beats the old e1RM is rising', () => {
+    const log = [...session('2026-11-01', 'E06', 80, [7, 7]), ...session('2026-11-08', 'E06', 85, [8, 7])];
+    expect(exerciseStats(bench, log, [], '2026-11-10').status).toBe('rising');
+  });
+  it('more than 3 % below 6 weeks ago without a jump is falling', () => {
+    const log = [
+      ...session('2026-10-01', 'E06', 80, [9, 9]), ...session('2026-11-20', 'E06', 80, [9, 8]),
+      ...session('2026-11-27', 'E06', 77.5, [7, 7]),
+    ];
+    expect(exerciseStats(bench, log, [], '2026-11-28').status).toBe('falling');
+  });
+  it('a small dip stays rising', () => {
+    const log = [...session('2026-10-01', 'E06', 80, [9, 9]), ...session('2026-11-20', 'E06', 80, [8, 8])];
+    expect(exerciseStats(bench, log, [], '2026-11-28').status).toBe('rising');
+  });
+  it('the jump explains the dip only for 2 sessions', () => {
+    const log = [
+      ...session('2026-10-01', 'E06', 80, [9, 9]), ...session('2026-11-06', 'E06', 85, [6, 6]),
+      ...session('2026-11-13', 'E06', 85, [6, 5]), ...session('2026-11-20', 'E06', 85, [5, 5]),
+    ];
+    expect(exerciseStats(bench, log, [], '2026-11-21').status).toBe('falling');
+  });
+});

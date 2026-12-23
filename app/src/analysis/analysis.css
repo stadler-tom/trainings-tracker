@@ -71,7 +71,8 @@ button { cursor: pointer; }
 /* card headings stay on one line; too long ones end in "…" and show the full text as tooltip (tip.ts) */
 .a-main :is(.a-card, .a-tile) :is(h2, .a-card-title), .a-main .a-tile > .a-label:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* hover test: the card gets a rim and its heading an underline that grows from the left to the end of the text */
-.a-main :is(.a-card, .a-tile) { transition: box-shadow 220ms ease-out; }
+/* :where keeps this at zero specificity, so the enter transitions of staggered cards (a-stagger) still win */
+:where(.a-main) :where(.a-card, .a-tile) { transition: box-shadow 220ms ease-out; }
 .a-main :is(.a-card, .a-tile):hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--a-accent) 60%, transparent); }
 .a-main :is(.a-card, .a-tile) :is(h2, .a-card-title), .a-main .a-tile > .a-label:first-child {
   width: fit-content; max-width: 100%; min-width: 0; padding-bottom: 3px; background: linear-gradient(var(--a-accent), var(--a-accent)) no-repeat 0 100% / 0 2px;
@@ -118,7 +119,8 @@ button { cursor: pointer; }
 .a-status.rising { background: var(--a-good-bg); color: var(--a-good-text); }
 .a-status.stalled { background: var(--a-warn-bg); color: var(--a-warn-text); }
 .a-status.jump { background: var(--a-info-bg); color: var(--a-info-text); }
-.a-status.new { background: var(--a-line); color: var(--a-text); }
+.a-status.new, .a-status.newWeight { background: var(--a-line); color: var(--a-text); }
+.a-status.falling { background: color-mix(in srgb, var(--a-bad) 16%, transparent); color: var(--a-bad); }
 .a-good { color: var(--a-good); }
 .a-bad { color: var(--a-bad); }
 .a-warn { color: var(--a-warn); }

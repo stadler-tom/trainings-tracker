@@ -4,7 +4,7 @@
 
 import type { BodyEntry, Exercise, ExerciseHistory } from '../api';
 import { latestBodyWeight, weekStart } from '../body';
-import { addDays } from '../format';
+import { addDays, todayIso } from '../format';
 import { e1rm, formatNumber, perSetText, targetPerSet, targetToday } from '../training';
 
 /**
@@ -56,12 +56,14 @@ export interface ExerciseStats {
   tests: OneRmTest[];
   history: ExerciseHistory;        // same shape as the app's state, for targetToday
   best: Session | null;            // record session (highest e1RM)
-  status: 'new' | 'rising' | 'stalled' | 'jump';
+  status: 'new' | 'rising' | 'stalled' | 'jump' | 'newWeight' | 'falling';
 }
 
 export const STATUS_TEXT: Record<ExerciseStats['status'], string> = {
-  new: 'Neu', rising: 'Steigt', stalled: 'Stagniert', jump: 'Sprung fällig',
+  new: 'Neu', rising: 'Steigt', stalled: 'Stagniert', jump: 'Sprung fällig', newWeight: 'Neues Gewicht', falling: 'Fällt',
 };
+export const FALL_SHARE = 0.03;      // e1RM more than 3 % below the one 6 weeks ago = falling
+export const NEW_WEIGHT_SESSIONS = 2; // a weight jump in the last 2 sessions explains a lower e1RM
 export const STALL_SESSIONS = 3;   // this many regular sessions in a row without progress = stalled
 
 /**
@@ -85,6 +87,21 @@ export function withoutProgress(regular: Session[]): { count: number; since: str
   return { count, since: ref.date };
 }
 
+/**
+ * Neither a jump is due nor stalled: rising, unless the e1RM is clearly below the one 6 weeks ago.
+ * If the weight went up in the last 2 sessions, a lower e1RM is the normal dip after the jump ("Neues Gewicht").
+ */
+function trendStatus(regular: Session[], today: string): 'rising' | 'newWeight' | 'falling' {
+  const last = regular[regular.length - 1];
+  const maxKg = (s: Session) => Math.max(...s.kgs);
+  for (let i = regular.length - 1; i >= Math.max(1, regular.length - NEW_WEIGHT_SESSIONS); i--) {
+    if (maxKg(regular[i]) > maxKg(regular[i - 1]) + 1e-9) return last.e1rm < regular[i - 1].e1rm - 1e-9 ? 'newWeight' : 'rising';
+  }
+  const before = regular.filter((s) => s.date <= addDays(today, -42));
+  const then = before.length ? before[before.length - 1] : regular[0];
+  return then !== last && last.e1rm < then.e1rm * (1 - FALL_SHARE) ? 'falling' : 'rising';
+}
+
 /** Body weight on a date: the last weighing on or before it, else the first one at all (like the web API). */
 export function bodyWeightOn(body: BodyEntry[], date: string): number | null {
   const weighings = body.filter((b) => b.weight !== null);
@@ -93,7 +110,7 @@ export function bodyWeightOn(body: BodyEntry[], date: string): number | null {
 }
 
 /** Sessions, tests and status of one exercise. */
-export function exerciseStats(exercise: Exercise, log: LogRow[], body: BodyEntry[]): ExerciseStats {
+export function exerciseStats(exercise: Exercise, log: LogRow[], body: BodyEntry[], today = todayIso()): ExerciseStats {
   const addedWeight = exercise.weightType === 'Zusatzgewicht';
   const byKey = new Map<string, { date: string; day: string; deload: boolean; limited: string | null;
     sets: { set: number; kg: number; reps: number; failure: boolean }[]; drops: { drop: number; kg: number; reps: number }[] }>();
@@ -142,7 +159,7 @@ export function exerciseStats(exercise: Exercise, log: LogRow[], body: BodyEntry
   if (regular.length >= 2) {
     const target = targetToday(exercise, history, false);
     const stalled = regular.length > STALL_SESSIONS && (withoutProgress(regular)?.count ?? 0) >= STALL_SESSIONS;
-    status = target.kind === 'up' ? 'jump' : stalled ? 'stalled' : 'rising';
+    status = target.kind === 'up' ? 'jump' : stalled ? 'stalled' : trendStatus(regular, today);
   }
   return { exercise, sessions, regular, tests, history, best: bestSession, status };
 }
