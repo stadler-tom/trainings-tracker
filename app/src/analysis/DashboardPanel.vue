@@ -240,7 +240,8 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       </div>
       </div>
     </section>
-    <section key="sets" class="a-card dash-card s3" style="--i: 8">
+    <section key="sets" class="a-card dash-card dash-go s3" style="--i: 8" role="link" tabindex="0" aria-label="Sätze je Muskelgruppe, zur Seite Volumen, diese Woche"
+      @click="emit('go', 'volume', weekStart(today))" @keydown.enter="emit('go', 'volume', weekStart(today))">
       <div class="dash-titles"><h2>Sätze je Muskelgruppe</h2><span class="a-card-sub">diese Woche · Ist / Zielbereich</span></div>
 <div class="dash-fill">
       <div v-for="g in sets" :key="g.group" class="dash-set">
