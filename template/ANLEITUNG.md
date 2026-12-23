@@ -204,13 +204,25 @@ Alle Blätter und Spalten im Detail, dazu eine Schritt-für-Schritt-Anleitung f�
 
 ## Auswertung
 
-Die Auswertung ist eine eigene Seite der App für den PC. Dort findest du eine Übersicht aller Übungen, deinen **Plan** (alle Trainingstage mit Übungen, Wdh-Bereich und Sätzen, dazu die geplanten Wochensätze je Muskelgruppe im Vergleich zu ihrem Ziel), den Verlauf je Übung mit geglätteter Trendlinie, das Volumen je Muskelgruppe und deine Körperwerte. Unter **Recap** stehen die wichtigsten Aussagen als Kacheln: oben eine Zusammenfassung mit dem wichtigsten Fokus für die nächste Woche, dann eine Ampel aus Gewichtstrend und Kraftentwicklung, dein Gewicht im Vergleich zu vor 2 Wochen mit Bauchumfang, Übungen im Stillstand, Muskelgruppen unter ihrem Wochensoll und deine eingeschränkten Übungen der letzten 6 Wochen. Dazu kommen deine relative Kraft (e1RM je kg Körpergewicht), das Fortschrittstempo jeder Übung, die Ermüdung innerhalb der Einheiten und eine Liste auffälliger Einträge, z. B. Tippfehler. Bei jeder Übung siehst du außerdem deine Wiederholungsrekorde, also das schwerste Gewicht je Wiederholungszahl. Die zählen nicht als Rekord und lösen in der App kein Rekordbild aus. Bis auf den Plan liest sie nur. Auf der Seite Plan kannst du mit dem Stift oben rechts Trainingstage, Übungen und Muskelgruppen bearbeiten (ab Script 1.12.0). Das schreibt in die Tag-Blätter und in die Blätter Übungen und Muskelgruppen. Ins Log schreibt sie nicht. Nur wenn du einen Tag umbenennst, zieht sein Name dort mit.
+Die App ist fürs Studio, die Auswertung ist für die Couch. Hier am PC siehst du, was dein Training wirklich bringt, und hier baust du auch deinen Plan. Kurz gesagt: Die App sammelt, die Auswertung zeigt dir, was daraus wird.
+
+**Was dich erwartet:**
+
+- **Dashboard:** dein Training auf einen Blick. Diese Woche und deine Serie, das nächste Training, Rekomposition (Kraft gegen Körpergewicht), Plantreue, Muskelgruppen im Ziel, Volumen je Trainingstag im Vergleich zu vor 6 Wochen und deine letzten Rekorde. Dazu ein Trainingskalender: Fahr mit der Maus über einen Tag, und du siehst das ganze Training wie im Verlauf der App. Viele Kacheln kannst du anklicken, dann landest du direkt auf der passenden Seite.
+- **Trainingstage:** Wähl oben einen Tag aus, und du siehst alle seine Übungen samt e1RM-Verlauf und Volumen untereinander. Kein Hin- und Herklicken mehr.
+- **Übung:** der komplette Verlauf einer Übung mit geglätteter Trendlinie, deinen Rekorden und deinen Wiederholungsrekorden (das schwerste Gewicht je Wiederholungszahl).
+- **Recap:** die ehrliche Wochenbilanz. Oben steht, worauf du nächste Woche achten solltest. Darunter: eine Ampel aus Gewichtstrend und Kraft, Übungen im Stillstand, Muskelgruppen unter ihrem Wochensoll, eingeschränkte Übungen, deine relative Kraft (e1RM je kg Körpergewicht), das Fortschrittstempo jeder Übung, die Ermüdung innerhalb einer Einheit und auffällige Einträge wie Tippfehler.
+- **Volumen:** Arbeitssätze je Muskelgruppe und Woche, gemessen an deinem Ziel.
+- **Körper:** Gewicht und Bauchumfang im Verlauf.
+- **Plan:** Hier baust du dein Training. Mit dem Stift oben rechts legst du Trainingstage an, sortierst Übungen per Drag and Drop, stellst Sätze und Supersätze ein, verwaltest Übungen und Muskelgruppen und wählst deine Progression. Die Suche verzeiht Tippfehler und kennt Kürzel wie KH und LH.
+
+Dazu kommen ein paar Farbschemen, hell und dunkel. Und mit **Import** holst du deine alten Trainings aus der Strong-App rein, siehe [Daten aus Strong übernehmen](STRONG-IMPORT.md).
+
+**Deine Daten sind sicher:** Die Auswertung liest fast nur. Schreiben tut sie ausschließlich beim Bearbeiten des Plans: in die Tag-Blätter, die Blätter Übungen und Muskelgruppen und bei der Progression in die Einstellungen. Dein Log rührt sie nicht an. Einzige Ausnahme: Benennst du einen Tag um, zieht sein Name im Log mit.
 
 1. Im Sheet **Trainings-Tracker → 2. Handy verbinden** öffnen (siehe Schritt 4).
 2. Unten auf **PC-Auswertung öffnen** klicken und die Seite im Browser als **Lesezeichen** anlegen.
 3. Lesezeichen öffnen. Wenn du synchronisierte Lesezeichen nutzt (Chrome, Edge, Firefox), klappt es danach auf jedem PC ohne weiteren Schritt.
-
-Unten links wählst du das Farbschema. Nach einem Training einfach auf **Neu laden** klicken.
 
 ## Wenn etwas nicht klappt
 
