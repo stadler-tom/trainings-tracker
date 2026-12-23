@@ -9,12 +9,13 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 export default defineConfig({
   base: '/trainings-tracker/',
   plugins: [vue()],
-  // two pages: the phone app and the PC analysis below /auswertung/
+  // three pages: the phone app, the PC analysis below /auswertung/ and the import below /import/
   build: {
     rollupOptions: {
       input: {
         app: fileURLToPath(new URL('./index.html', import.meta.url)),
         analysis: fileURLToPath(new URL('./auswertung/index.html', import.meta.url)),
+        import: fileURLToPath(new URL('./import/index.html', import.meta.url)),
       },
     },
   },

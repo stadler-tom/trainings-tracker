@@ -13,7 +13,7 @@
  * Error codes are English; the app shows German messages.
  */
 
-const API_VERSION = '1.12.0';   // 1.12.0: plan editing from the analysis (days, exercises, muscle groups); 1.11.1: clearer hints for the web app URL; 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
+const API_VERSION = '1.13.0';   // 1.13.0: import of trainings from other apps (importTrainings); 1.12.0: plan editing from the analysis (days, exercises, muscle groups); 1.11.1: clearer hints for the web app URL; 1.11.0: menu in the sheet and QR code for the phone, web API unchanged; 1.10.0: supersets in the day sheets, drop sets in the log; 1.9.0: settings editable from the app; 1.8.0: day sheets as training plan (weekdays, sets), weight per set, "Eingeschränkt"
 const APP_URL = 'https://stadler-tom.github.io/trainings-tracker/';
 const ANALYSIS_URL = APP_URL + 'auswertung/';
 const KEY_PROPERTY = 'API_KEY';
@@ -76,6 +76,7 @@ function handle_(action, key, payload) {
       case 'saveExercise': return withLock_(function () { return saveExercise_(payload); });
       case 'deleteExercise': return withLock_(function () { return deleteExercise_(payload); });
       case 'saveMuscleGroups': return withLock_(function () { return saveMuscleGroups_(payload); });
+      case 'importTrainings': return withLock_(function () { return importTrainings_(payload); });     // since 1.13.0
       default: return { ok: false, error: 'unknown_action' };
     }
   } catch (err) {
@@ -435,6 +436,105 @@ function saveTrainingFromApp_(p) {
   // state (since 1.4.0): the app needs no second request to show the new "zuletzt" and targets
   const state = buildState_(ss, daySheets, exercises, allRows, readExtras_(ss));
   return { ok: true, data: { savedSets: rows.length, state: state } };
+}
+
+const IMPORT_LIMITS = { sets: 20000, reps: 100, kg: 500 };
+
+/**
+ * Import from another app, e.g. Strong (since 1.13.0). Only appends: creates missing exercises and adds the log rows
+ * of every training whose date is not in the log yet (the sheet wins). Payload:
+ * { day, note, exercises: [{ key, name, muscleGroup, type, repsMin, repsMax, increment, weightType, active }],
+ *   trainings: [{ date: 'yyyy-MM-dd', sets: [{ exercise: <ID or key>, set, kg, reps }] }] }
+ */
+function importTrainings_(p) {
+  const ss = SpreadsheetApp.getActive();
+  const tz = ss.getSpreadsheetTimeZone();
+  const day = String(p.day || '').trim();
+  if (!day || day.length > NAME_LIMITS.day) return { ok: false, error: 'invalid_import', detail: 'Tag' };
+  const trainings = Array.isArray(p.trainings) ? p.trainings : [];
+  const total = trainings.reduce(function (n, t) { return n + (Array.isArray(t && t.sets) ? t.sets.length : 0); }, 0);
+  if (!total || total > IMPORT_LIMITS.sets) return { ok: false, error: 'invalid_import', detail: 'Anzahl Sätze' };
+
+  // exercises: a key is an existing ID, or one of the new exercises (an exercise of that name is reused)
+  ensureExerciseColumns_(ss);
+  const sheet = ss.getSheetByName(SHEET.exercises);
+  const rows = sheet.getDataRange().getValues();
+  const byId = {}, byName = {};
+  let highest = 0;
+  rows.slice(1).forEach(function (r) {
+    const id = String(r[EX.id] || '');
+    if (!id) return;
+    const ex = { id: id, name: String(r[EX.name]), muscleGroup: String(r[EX.muscleGroup] || '') };
+    byId[id] = ex;
+    byName[ex.name.trim().toLowerCase()] = ex;
+    const m = /^E(\d+)$/.exec(id);
+    if (m) highest = Math.max(highest, Number(m[1]));
+  });
+  const groups = readMuscleGroups_(ss).map(function (g) { return g.name; });
+  const byKey = {};
+  const created = [];
+  const newRows = [];
+  const list = Array.isArray(p.exercises) ? p.exercises : [];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i] || {};
+    const key = String(e.key || '');
+    if (!key) return { ok: false, error: 'invalid_import', detail: 'Übung' };
+    if (byId[key]) { byKey[key] = byId[key]; continue; }
+    const name = String(e.name || '').trim();
+    if (!name || name.length > NAME_LIMITS.exercise) return { ok: false, error: 'invalid_exercise', detail: 'Name' };
+    const same = byName[name.toLowerCase()];
+    if (same) { byKey[key] = same; continue; }
+    const type = EXERCISE_TYPES.indexOf(e.type) >= 0 ? e.type : 'Isolation';
+    const weightType = WEIGHT_TYPES.indexOf(e.weightType) >= 0 ? e.weightType : 'Gesamt';
+    const whole = function (n) { return typeof n === 'number' && Math.floor(n) === n && n >= 1 && n <= 50; };
+    const repsMin = whole(e.repsMin) ? e.repsMin : 8;
+    const repsMax = whole(e.repsMax) && e.repsMax >= repsMin ? e.repsMax : Math.max(12, repsMin);
+    const increment = typeof e.increment === 'number' && e.increment > 0 && e.increment <= 50 ? e.increment : 2.5;
+    const group = groups.indexOf(String(e.muscleGroup)) >= 0 ? String(e.muscleGroup) : '';
+    const ex = { id: 'E' + String(++highest).padStart(2, '0'), name: name, muscleGroup: group };
+    newRows.push([ex.id, name, group, type, repsMin, repsMax, increment, weightType, e.active === true ? VALUE.active : 'nein']);
+    byKey[key] = byName[name.toLowerCase()] = ex;
+    created.push(ex.id);
+  }
+
+  // dates in the log already: these trainings are left out
+  const logRows = readLog_(ss);
+  const taken = {};
+  logRows.forEach(function (r) { if (r[LOG.date] instanceof Date) taken[Utilities.formatDate(r[LOG.date], tz, 'yyyy-MM-dd')] = true; });
+  const now = new Date();
+  const note = String(p.note || '').slice(0, 200);
+  const out = [];
+  const skippedDates = [];
+  let added = 0;
+  for (let i = 0; i < trainings.length; i++) {
+    const t = trainings[i] || {};
+    const date = parseIsoDate_(t.date);
+    if (!date) return { ok: false, error: 'invalid_date', detail: String(t.date) };
+    if (taken[t.date]) { skippedDates.push(t.date); continue; }
+    const sets = Array.isArray(t.sets) ? t.sets : [];
+    for (let j = 0; j < sets.length; j++) {
+      const s = sets[j] || {};
+      const ex = byKey[String(s.exercise)] || byId[String(s.exercise)];
+      if (!ex) return { ok: false, error: 'unknown_exercise', detail: String(s.exercise) };
+      if (!(typeof s.kg === 'number' && s.kg >= 0 && s.kg <= IMPORT_LIMITS.kg)) return { ok: false, error: 'missing_weight', detail: ex.name + ', ' + t.date };
+      if (!(s.reps > 0 && s.reps <= IMPORT_LIMITS.reps && Math.floor(s.reps) === s.reps)) return { ok: false, error: 'invalid_reps', detail: ex.name + ', ' + t.date };
+      const set = Math.floor(Number(s.set)) > 0 ? Math.floor(Number(s.set)) : j + 1;
+      out.push([date, day, ex.id, ex.name, ex.muscleGroup, set, s.kg, s.reps, false, false, now, note, '', '', '']);
+    }
+    if (sets.length) { added++; taken[t.date] = true; }        // the same date twice in one payload: only once
+  }
+
+  // write: new exercises first, then all log rows at once
+  if (newRows.length && out.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, newRows.length, newRows[0].length).setValues(newRows);
+    refreshExerciseList_(ss);
+  }
+  if (out.length) {
+    ensureLogColumns_(ss);
+    ss.getSheetByName(SHEET.log).getRange(logRows.length + 2, 1, out.length, LOG_HEADER.length).setValues(out);
+  }
+  return { ok: true, data: { addedTrainings: added, addedSets: out.length, skippedDates: skippedDates,
+    createdExercises: out.length ? created.length : 0, analysis: getAnalysis_() } };
 }
 
 /**

@@ -42,6 +42,14 @@ setupApi ergänzt nur, was fehlt. Es ändert nichts im Log und erzeugt keinen ne
 
 In der App **Einstellungen → Verbindung testen**. Die Meldung zeigt jetzt die neue Web-API-Version, und der Hinweis „veraltet“ ist weg.
 
+## Neu in Version 1.13.0
+
+**Import aus der Strong-App.** Auf der neuen Seite [Import](https://stadler-tom.github.io/trainings-tracker/import/) lädst du deinen Strong-Export hoch, siehst eine Vorschau und übernimmst die Trainings mit einem Halte-Knopf direkt in dein Sheet. Wie das genau geht, steht in [Daten aus Strong übernehmen](STRONG-IMPORT.md).
+
+Der Import hängt nur an: Trainings an Tagen, die schon in deinem Log stehen, lässt er aus, und fehlende Übungen legt er neu an.
+
+Geändert hat sich nur `Api.gs`. Für dieses Update brauchst du Schritt 2 (nur diese Datei ersetzen) und Schritt 4 (neue Version bereitstellen).
+
 ## Neu in Version 1.12.0
 
 **Plan in der PC-Auswertung bearbeiten.** Auf der Seite **Plan** tippst du oben auf den Stift. Dann kannst du:

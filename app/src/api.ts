@@ -7,7 +7,7 @@ import type { Settings } from './storage';
 export const MIN_API_VERSION = '1.8.1';     // 1.8.1: bestKgAtMin for records; 1.8.0: weight per set in saveTraining, day sheets with weekdays and sets
 // newest script version in this repo (api/Api.gs); older but at least MIN_API_VERSION still works,
 // the settings then show a quiet hint. A test keeps it equal to API_VERSION in Api.gs.
-export const LATEST_API_VERSION = '1.12.0';
+export const LATEST_API_VERSION = '1.13.0';
 export const UPDATE_GUIDE_URL = 'https://github.com/stadler-tom/trainings-tracker/blob/main/template/UPDATE.md';
 
 export interface Exercise {
@@ -162,6 +162,8 @@ const MESSAGES: Record<string, string> = {
   invalid_group: 'Eine Muskelgruppe ist ungültig',
   group_exists: 'Diese Muskelgruppe gibt es doppelt',
   group_in_use: 'Diese Muskelgruppen haben noch Übungen und können nicht gelöscht werden',
+  // import (API 1.13.0+)
+  invalid_import: 'Die Import-Daten sind unvollständig',
 };
 
 /** German message for an error, for display in the app. */
@@ -310,3 +312,14 @@ export const saveExercise = (settings: Settings, exercise: ExerciseInput) => cal
 export const deleteExercise = (settings: Settings, id: string) => call<AnalysisData>(settings, 'deleteExercise', { id });
 export const saveMuscleGroups = (settings: Settings, groups: MuscleGroupInput[]) =>
   call<AnalysisData>(settings, 'saveMuscleGroups', { groups });
+
+// import from another app (API 1.13.0+): appends trainings on dates the log does not have yet, creates missing exercises
+export const IMPORT_API_VERSION = '1.13.0';
+export interface ImportInput {
+  day: string;
+  note: string;
+  exercises: { key: string; name?: string; muscleGroup?: string; type?: string; repsMin?: number; repsMax?: number; increment?: number; weightType?: string; active?: boolean }[];
+  trainings: { date: string; sets: { exercise: string; set: number; kg: number; reps: number }[] }[];
+}
+export interface ImportResult { addedTrainings: number; addedSets: number; skippedDates: string[]; createdExercises: number; analysis: AnalysisData }
+export const importTrainings = (settings: Settings, input: ImportInput) => call<ImportResult>(settings, 'importTrainings', input);
