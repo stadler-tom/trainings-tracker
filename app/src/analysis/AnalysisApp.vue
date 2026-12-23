@@ -24,6 +24,7 @@ import iconExercise from './icons/exercise.svg?raw';
 import iconVolume from './icons/volume.svg?raw';
 import iconBody from './icons/body.svg?raw';
 import iconRefresh from './icons/refresh.svg?raw';
+import iconImport from './icons/import.svg?raw';
 import iconCollapse from './icons/collapse.svg?raw';
 
 type Page = 'overview' | 'plan' | 'recap' | 'exercise' | 'volume' | 'body';
@@ -241,6 +242,8 @@ onMounted(load);
         </div>
         <button type="button" class="a-small-button a-reload" :disabled="loading" :data-tip="collapsed ? (data ? `Daten synchronisieren · Stand ${loadedAt}` : 'Daten synchronisieren') : undefined"
           @click="load"><span class="a-nav-icon" v-html="iconRefresh"></span><span class="a-nav-text">Daten synchronisieren</span></button>
+        <!-- the import page (Strong CSV) is its own page next to the analysis -->
+        <a class="a-small-button a-reload" href="../import/" :data-tip="collapsed ? 'Import' : undefined"><span class="a-nav-icon" v-html="iconImport"></span><span class="a-nav-text">Import</span></a>
       </template>
       <div ref="themeBox" class="a-themes" @keydown.esc="themesOpen = false">
         <button type="button" class="a-theme-toggle" :aria-expanded="themesOpen" aria-controls="theme-panel" aria-label="Farbschema"

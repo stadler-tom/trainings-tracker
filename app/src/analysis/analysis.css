@@ -304,6 +304,7 @@ button.a-search-icon { width: 100%; height: 100%; left: 0; top: 0; transform: no
 .a-nav-text { white-space: nowrap; transition: opacity 200ms ease; }
 .a-reload { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .a-reload .a-nav-icon { width: 18px; height: 18px; }
+a.a-reload { color: var(--a-text); text-decoration: none; }
 .a-nav-collapse { flex-shrink: 0; width: 34px; height: 34px; padding: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--a-muted); cursor: pointer;
   transition: background-color 160ms, color 160ms, transform 420ms var(--a-spring); }
 .a-nav-collapse:hover { background: color-mix(in srgb, var(--a-text) 7%, transparent); color: var(--a-text); }
