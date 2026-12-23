@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalize, searchItems, searchScore, typoDistance } from './search';
+import abbreviations from './abbreviations.json';
+import { normalize, readAbbreviations, searchItems, searchScore, typoDistance } from './search';
 
 const EXERCISES = [
   { name: 'Kniebeuge (Langhantel)', muscleGroup: 'Quadrizeps' },
@@ -64,5 +65,12 @@ describe('forgiving search', () => {
   it('needs every typed word', () => {
     expect(find('curls langhantel')).toEqual([]);
     expect(find('')).toHaveLength(EXERCISES.length);
+  });
+
+  it('reads abbreviations.json: every key maps to at least one word', () => {
+    const read = readAbbreviations(abbreviations);
+    expect(Object.keys(read).length).toBe(Object.keys(abbreviations).length);
+    expect(read.kh).toEqual(['kurzhantel']);
+    expect(readAbbreviations({ 'S Z': 'SZ-Stange', LH: ['Langhantel', 'Hantelstange'] })).toEqual({ sz: ['sz', 'stange'], lh: ['langhantel', 'hantelstange'] });
   });
 });

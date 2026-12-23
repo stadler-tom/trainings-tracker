@@ -3,13 +3,22 @@
  * word beginnings count, small typos are allowed and gym abbreviations are expanded.
  * Results are ranked: exact word < word beginning < contained < typo.
  */
+import abbreviations from './abbreviations.json';
 
-/** Abbreviations typed in the search and what they stand for. */
-const ABBREVIATIONS: Record<string, string[]> = {
-  kh: ['kurzhantel'],
-  lh: ['langhantel'],
-  sm: ['multipresse'],
-};
+/**
+ * Gym abbreviations from abbreviations.json ("KH": ["Kurzhantel"]); extended there without code changes.
+ * Keys and words are normalized like the search, so case and umlauts do not matter.
+ */
+export function readAbbreviations(raw: Record<string, string | string[]>): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const words = (Array.isArray(value) ? value : [value]).flatMap((v) => normalize(String(v)).split(' ')).filter(Boolean);
+    const k = normalize(key).replace(/ /g, '');
+    if (k && words.length) result[k] = [...(result[k] ?? []), ...words];
+  }
+  return result;
+}
+const ABBREVIATIONS = readAbbreviations(abbreviations);
 
 const EXACT = 0;
 const PREFIX = 1;
