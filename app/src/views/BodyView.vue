@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Body values (API 1.6.0+): enter weight and waist, see the weekly evaluation and the curve.
 import { computed, ref, watch } from 'vue';
+import ProgressButton from '../ProgressButton.vue';
+import { withProgress, type ProgressState } from '../progress';
 import { errorMessage, saveBody, type State } from '../api';
 import { signedKg, waistTrend, weightCheck } from '../body';
 import { parseKg } from '../draft';
@@ -25,6 +27,7 @@ watch(() => props.today, (now, before) => {
 const weight = ref('');
 const waist = ref('');
 const saving = ref(false);
+const saveState = ref<ProgressState>('idle');
 const message = ref('');
 const messageIsError = ref(false);
 
@@ -50,7 +53,7 @@ async function save() {
   saving.value = true;
   message.value = '';
   try {
-    const result = await saveBody(props.settings, date.value, kg, cm);
+    const result = await withProgress(saveState, () => saveBody(props.settings, date.value, kg, cm));
     if (props.state) props.applyState({ ...props.state, body: result.body });
     showMessage('Gespeichert ✓', false);
   } catch (error) {
@@ -100,7 +103,8 @@ const targetText = computed(() => {
       </div>
       <p class="muted small">Gewicht täglich morgens nüchtern, Bauchumfang einmal pro Woche auf Nabelhöhe.</p>
       <p v-if="message" class="message" :class="messageIsError ? 'error' : 'success'" role="status">{{ message }}</p>
-      <button class="primary big" :disabled="saving" @click="save">{{ saving ? 'Speichere …' : 'Speichern' }}</button>
+      <ProgressButton class="primary big" :state="saveState" action="saveBody" busy-text="Speichert …" done-text="✓ Gespeichert" error-text="Nicht gespeichert"
+        @click="save">Speichern</ProgressButton>
     </section>
 
     <section class="card">

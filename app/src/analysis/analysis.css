@@ -221,6 +221,15 @@ svg text { font-family: inherit; }
 .a-hold.primary .a-hold-fill { background: var(--a-good); }
 .a-hold.primary.busy { opacity: 0.75; cursor: progress; }
 .a-hold.primary.done { background: var(--a-good); border-color: var(--a-good); color: #fff; }
+/* hold → loading bar: pill shape, the fill glides back from full and runs over the estimated time */
+.a-hold { transition: border-radius 450ms var(--a-spring), background 250ms, border-color 250ms; }
+.a-hold.loading { border-radius: 999px; }
+.a-hold.loading .a-hold-fill { transition: transform 320ms ease-out; background: color-mix(in srgb, currentColor 24%, transparent); }
+.a-hold.primary.loading.busy { opacity: 1; }
+.a-hold.primary.loading.done .a-hold-fill { background: color-mix(in srgb, #fff 25%, transparent); }
+.a-hold.late .a-hold-fill { background-image: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 30%, transparent), transparent);
+  background-size: 50% 100%; background-repeat: no-repeat; animation: pbtn-shimmer 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .a-hold, .a-hold.loading .a-hold-fill { transition: none; } .a-hold.late .a-hold-fill { animation: none; } }
 
 /* staggered list entries: each row 50 ms after the one before (index in --i) */
 .a-stagger-enter-active { transition: opacity 240ms ease-out, transform 420ms var(--a-spring); transition-delay: calc(var(--i, 0) * 50ms); }
@@ -332,3 +341,5 @@ a.a-reload { color: var(--a-text); text-decoration: none; }
 @keyframes a-tip-unroll { from { clip-path: inset(0 100% 0 0 round 8px); opacity: 0.4; } to { clip-path: inset(0 0 0 0 round 8px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .a-nav.collapsed [data-tip]:hover::after { animation: a-fade-in 120ms ease-out 250ms both; } }
 @media (prefers-reduced-motion: reduce) { .a-nav, .a-nav-collapse { transition: none; } }
+
+@keyframes pbtn-shimmer { from { background-position: -50% 0; } to { background-position: 150% 0; } }

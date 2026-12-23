@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // Grey placeholders in the shape of the page that is loading, so the layout does not jump on the handoff.
+import TopProgress from '../TopProgress.vue';
+
 defineProps<{ page: string }>();
 </script>
 
 <template>
   <div class="a-skeleton" aria-busy="true" aria-label="Daten werden aus dem Sheet geladen">
+    <TopProgress action="getAnalysis" />
     <div class="sk sk-title"></div>
 
     <template v-if="page === 'plan'">

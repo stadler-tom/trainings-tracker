@@ -16,6 +16,8 @@ import SkeletonPage from './SkeletonPage.vue';
 import PlanPage from './PlanPage.vue';
 import RecapPage from './RecapPage.vue';
 import SetupPage from './SetupPage.vue';
+import ProgressButton from '../ProgressButton.vue';
+import { withProgress, type ProgressState } from '../progress';
 // icons: local SVG files in one line style, coloured with the text colour (currentColor)
 import iconOverview from './icons/overview.svg?raw';
 import iconPlan from './icons/plan.svg?raw';
@@ -94,6 +96,7 @@ onUnmounted(() => window.removeEventListener('popstate', addressChanged));
 const data = ref<AnalysisData | null>(null);
 const loadedAt = ref('');
 const loading = ref(false);
+const syncState = ref<ProgressState>('idle');   // the sync button turns into a loading bar
 const error = ref('');
 const themeId = ref(loadThemeId());
 const mode = ref<Mode>(loadMode());
@@ -171,11 +174,11 @@ const stats = computed(() => {
 const trainingTotal = computed(() => new Set((data.value?.log ?? []).map((r) => `${r[0]}|${r[1]}`)).size);
 
 async function load() {
-  if (!configured.value) return;
+  if (!configured.value || loading.value) return;
   loading.value = true;
   error.value = '';
   try {
-    data.value = await getAnalysis(settings.value);
+    data.value = await withProgress(syncState, () => getAnalysis(settings.value));
     loadedAt.value = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     error.value = errorMessage(e);
@@ -240,8 +243,10 @@ onMounted(load);
           <template v-if="loading">Lädt …</template>
           <template v-else-if="data">Stand {{ loadedAt }}<br />{{ trainingTotal }} Trainings im Log</template>
         </div>
-        <button type="button" class="a-small-button a-reload" :disabled="loading" :data-tip="collapsed ? (data ? `Daten sync · Stand ${loadedAt}` : 'Daten sync') : undefined"
-          @click="load"><span class="a-nav-icon" v-html="iconRefresh"></span><span class="a-nav-text">Daten sync</span></button>
+        <ProgressButton class="a-small-button a-reload" :state="syncState" action="getAnalysis" :busy-text="collapsed ? '' : 'Lädt …'"
+          :done-text="collapsed ? '✓' : '✓ Aktuell'" :error-text="collapsed ? '!' : 'Fehler'"
+          :data-tip="collapsed ? (data ? `Daten sync · Stand ${loadedAt}` : 'Daten sync') : undefined"
+          @click="load"><span class="a-nav-icon" v-html="iconRefresh"></span><span class="a-nav-text">Daten sync</span></ProgressButton>
         <!-- the import page (Strong CSV) is its own page next to the analysis -->
         <a class="a-small-button a-reload" href="../import/" target="_blank" rel="noopener" :data-tip="collapsed ? 'Import' : undefined"><span class="a-nav-icon" v-html="iconImport"></span><span class="a-nav-text">Import</span></a>
       </template>

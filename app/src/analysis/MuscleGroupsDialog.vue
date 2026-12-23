@@ -111,7 +111,7 @@ function requestClose() {
       <span class="a-dialog-buttons">
         <HoldButton v-if="dirty" label="Abbrechen" hint="Gedrückt halten, um die Änderungen zu verwerfen" @confirm="emit('close')" />
         <button v-else type="button" class="a-small-button" @click="emit('close')">Abbrechen</button>
-        <HoldButton primary :state="saveState" label="Speichern" hint="Gedrückt halten zum Speichern" @confirm="save" />
+        <HoldButton primary :state="saveState" action="saveMuscleGroups" label="Speichern" hint="Gedrückt halten zum Speichern" @confirm="save" />
       </span>
     </template>
   </PlanDialog>

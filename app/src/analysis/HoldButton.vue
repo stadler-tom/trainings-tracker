@@ -2,10 +2,12 @@
 // Hold to confirm: the button fills from left to right while it is held; let go early and it drains back.
 // For actions that throw away unsaved work (red) and for saving (primary). Works with mouse, touch and Space/Enter.
 // state: 'busy' while the sheet is written ("Speichert …"), 'done' shows a green tick before the window closes.
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { useEstimatedBar, type ProgressState } from '../progress';
 
-const props = withDefaults(defineProps<{ label: string; hint: string; holdMs?: number; primary?: boolean; state?: 'idle' | 'busy' | 'done' }>(),
-  { holdMs: 600, primary: false, state: 'idle' });
+// action: web API action of the save; while busy the filled button turns into a loading bar over its usual duration
+const props = withDefaults(defineProps<{ label: string; hint: string; holdMs?: number; primary?: boolean; state?: 'idle' | 'busy' | 'done'; action?: string }>(),
+  { holdMs: 600, primary: false, state: 'idle', action: '' });
 const emit = defineEmits<{ confirm: [] }>();
 
 const DRAIN_MS = 350;
@@ -54,13 +56,18 @@ function key(event: KeyboardEvent, down: boolean) {
   if (!down) release();
 }
 onBeforeUnmount(() => cancelAnimationFrame(frame));
+
+// after holding: the full bar runs back and continues as loading bar (estimated duration), green when saved
+const loadState = computed<ProgressState>(() => (props.action ? props.state : 'idle'));
+const bar = useEstimatedBar(loadState, () => props.action);
+const fill = computed(() => (props.action && props.state !== 'idle' ? bar.value.value : progress.value));
 </script>
 
 <template>
   <button
     type="button"
     class="a-hold"
-    :class="{ primary, busy: state === 'busy', done: state === 'done' }"
+    :class="{ primary, busy: state === 'busy', done: state === 'done', loading: action && state !== 'idle', late: bar.late.value }"
     :aria-busy="state === 'busy'"
     v-tip="hint"
     :aria-label="`${label}: ${hint}`"
@@ -73,7 +80,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
     @click.prevent
     @contextmenu.prevent
   >
-    <span class="a-hold-fill" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true"></span>
+    <span class="a-hold-fill" :style="{ transform: `scaleX(${fill})` }" aria-hidden="true"></span>
     <span class="a-hold-label">{{ state === 'busy' ? 'Speichert …' : state === 'done' ? '✓ Gespeichert' : label }}</span>
   </button>
 </template>

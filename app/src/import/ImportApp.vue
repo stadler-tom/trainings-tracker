@@ -212,7 +212,7 @@ function exportCsv() {
             <p v-if="result" class="import-done" role="status">✓ {{ result }} <a href="../auswertung/">Zur Auswertung</a></p>
             <div class="import-actions">
               <button type="button" class="a-small-button" :disabled="!plan.trainings.length" @click="exportCsv">Als CSV exportieren</button>
-              <HoldButton v-if="!scriptTooOld" primary :state="saving" :label="plan.trainings.length ? `${formatNumber(plan.trainings.length)} Trainings importieren` : 'Nichts zu importieren'"
+              <HoldButton v-if="!scriptTooOld" primary :state="saving" action="importTrainings" :label="plan.trainings.length ? `${formatNumber(plan.trainings.length)} Trainings importieren` : 'Nichts zu importieren'"
                 hint="Gedrückt halten, um die Trainings in dein Sheet zu übernehmen" @confirm="runImport" />
             </div>
           </section>

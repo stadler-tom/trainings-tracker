@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Training input (requirements spec sections 4.2–4.8).
 import { computed, nextTick, ref } from 'vue';
+import ProgressButton from '../ProgressButton.vue';
+import type { ProgressState } from '../progress';
 import { errorMessage, isOlderVersion, saveTraining, SUPERSET_DROP_VERSION, updateDaySlots, updateExerciseNote, type Exercise, type State } from '../api';
 import { deloadStatus } from '../deload';
 import { buildPayload, MAX_EXERCISES, moveBlock, moveItem, moveSingle, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField, openSets, type OpenExercise } from '../draft';
@@ -32,6 +34,11 @@ const emit = defineEmits<{ back: []; discard: []; saved: [draft: Draft] }>();
 const message = ref('');
 const messageIsError = ref(false);
 const saving = ref(false);
+const saveState = ref<ProgressState>('idle');   // the save button turns into a loading bar
+const settleSave = (next: 'done' | 'error') => {
+  saveState.value = next;
+  window.setTimeout(() => { if (saveState.value === next) saveState.value = 'idle'; }, next === 'done' ? 1100 : 1600);
+};
 // messages of the save button are shown right above it (where the user looks when saving)
 const saveMessage = ref('');
 const saveIsError = ref(false);
@@ -335,6 +342,7 @@ async function save() {
   }
   const permanent = await decidePlan();
   saving.value = true;
+  saveState.value = 'busy';
   saveMessage.value = '';
   const finished = buildSummary(result.payload, props.state);   // records against the trainings before this one
   let saved: Awaited<ReturnType<typeof saveTraining>>;
@@ -343,6 +351,7 @@ async function save() {
   } catch (error) {
     showSaveMessage(errorMessage(error), true);
     saving.value = false;
+    settleSave('error');
     return;
   }
   // "zuletzt" and "Ziel heute" must include this training: the web API (1.4.0+) sends the
@@ -358,6 +367,7 @@ async function save() {
   }
   const planWritten = permanent && fresh ? await writePlan(fresh) : true;
   saving.value = false;
+  settleSave('done');
   if (fresh) emit('saved', newDraft(fresh, props.draft.day, props.draft.date));
   if (planWritten) showSaveMessage(`Training gespeichert: ${result.sets} ${result.sets === 1 ? 'Satz' : 'Sätze'}.${permanent ? ' Plan übernommen.' : ''}`, false);
   summary.value = finished;
@@ -466,9 +476,10 @@ function discard() {
       </p>
       <div class="save-row">
         <span v-hint="'Erledigt sind Übungen, bei denen alle Sätze eingetragen (grün) sind.'" class="muted progress">{{ doneCount }}/{{ draft.items.length }} Übungen</span>
-        <button class="primary big save" :disabled="saving" @click="save">
-          {{ saving ? 'Speichere …' : 'Training speichern' }}
-        </button>
+        <ProgressButton class="primary big save" :state="saveState" action="saveTraining" busy-text="Speichert …" done-text="✓ Gespeichert"
+          error-text="Nicht gespeichert" @click="save">
+          Training speichern
+        </ProgressButton>
       </div>
     </footer>
 

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // Placeholder while the first data loads: grey blocks in the shape of the coming content,
 // a light sheen runs across them so a longer wait (cold start of the web API) never looks stuck.
+import TopProgress from '../TopProgress.vue';
+
 defineProps<{ kind: 'days' | 'history' | 'training'; label: string }>();
 </script>
 
 <template>
   <div class="skeleton" role="status" aria-live="polite">
     <span class="sr-only">{{ label }}</span>
+    <TopProgress action="getState" />
     <template v-if="kind === 'days'">
       <div class="block line" style="width: 62%" />
       <div v-for="n in 4" :key="n" class="block day" />

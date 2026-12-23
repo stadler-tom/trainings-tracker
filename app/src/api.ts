@@ -3,6 +3,7 @@
 
 import type { AnalysisData } from './analysis/analysis';
 import type { Settings } from './storage';
+import { rememberDuration } from './progress';
 
 export const MIN_API_VERSION = '1.8.1';     // 1.8.1: bestKgAtMin for records; 1.8.0: weight per set in saveTraining, day sheets with weekdays and sets
 // newest script version in this repo (api/Api.gs); older but at least MIN_API_VERSION still works,
@@ -204,6 +205,7 @@ async function call<T>(settings: Settings, action: string, payload: object = {})
   if (!settings.apiUrl || !settings.apiKey) throw new ApiError('not_configured');
   if (settings.apiUrl.endsWith('/dev')) throw new ApiError('dev_url');
   const started = performance.now();
+  const startedAt = Date.now();
   let response: Response;
   try {
     response = await fetch(settings.apiUrl, {
@@ -220,9 +222,9 @@ async function call<T>(settings: Settings, action: string, payload: object = {})
   } catch {
     throw new ApiError('invalid_response');
   }
-  rememberTiming(action, {
-    totalMs: Math.round(performance.now() - started), scriptMs: body.ms ?? null, at: new Date().toISOString(),
-  });
+  const totalMs = Math.round(performance.now() - started);
+  rememberTiming(action, { totalMs, scriptMs: body.ms ?? null, at: new Date().toISOString() });
+  rememberDuration(action, totalMs, startedAt);   // for the estimated loading bars
   if (!body.ok) throw new ApiError(body.error ?? 'unknown', body.detail);
   return body.data as T;
 }

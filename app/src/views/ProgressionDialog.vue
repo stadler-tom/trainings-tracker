@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Asked once per device after the first connection: one weight for all sets or one weight per set.
 import { ref } from 'vue';
+import ProgressButton from '../ProgressButton.vue';
+import { withProgress, type ProgressState } from '../progress';
 import { errorMessage, updateSettings, type State } from '../api';
 import type { Settings } from '../storage';
 
@@ -9,6 +11,7 @@ const emit = defineEmits<{ done: []; stateUpdated: [state: State] }>();
 
 const perSet = ref(props.perSetWeight);
 const saving = ref(false);
+const saveState = ref<ProgressState>('idle');
 const message = ref('');
 
 async function apply() {
@@ -19,7 +22,7 @@ async function apply() {
   saving.value = true;
   message.value = '';
   try {
-    const result = await updateSettings(props.settings, { perSetWeight: perSet.value ? 'ja' : 'nein' });
+    const result = await withProgress(saveState, () => updateSettings(props.settings, { perSetWeight: perSet.value ? 'ja' : 'nein' }));
     emit('stateUpdated', result.state);
     emit('done');
   } catch (error) {
@@ -49,7 +52,8 @@ async function apply() {
       </button>
 
       <p v-if="message" class="message error" role="alert">{{ message }}</p>
-      <button class="primary big" :disabled="saving" @click="apply">{{ saving ? 'Speichere …' : 'Übernehmen' }}</button>
+      <ProgressButton class="primary big" :state="saveState" action="updateSettings" busy-text="Speichert …" done-text="✓ Gespeichert" error-text="Nicht gespeichert"
+        @click="apply">Übernehmen</ProgressButton>
     </section>
   </div>
 </template>

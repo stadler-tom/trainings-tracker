@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import ProgressButton from '../ProgressButton.vue';
+import { withProgress, type ProgressState } from '../progress';
 import {
   errorMessage, isOlderVersion, LATEST_API_VERSION, loadTimings, MIN_API_VERSION, ping, updateSettings, UPDATE_GUIDE_URL,
   type GlobalSetting, type State,
@@ -113,7 +115,7 @@ async function saveGlobals() {
   globalsSaving.value = true;
   globalsMessage.value = '';
   try {
-    const result = await updateSettings(props.settings, values);
+    const result = await withProgress(globalsState, () => updateSettings(props.settings, values));
     globalsDirty.value = false;
     emit('stateUpdated', result.state);
     globalsMessage.value = 'Im Sheet gespeichert. Gilt auf allen Geräten.';
@@ -140,6 +142,8 @@ const setupLink = ref('');
 const testResult = ref('');
 const testFailed = ref(false);
 const testing = ref(false);
+const testState = ref<ProgressState>('idle');
+const globalsState = ref<ProgressState>('idle');
 
 const appVersion = __APP_VERSION__;
 // duration of the last load and save, to check the load times on the phone
@@ -189,7 +193,7 @@ async function testConnection() {
   testing.value = true;
   testResult.value = '';
   try {
-    const result = await ping(current());
+    const result = await withProgress(testState, () => ping(current()));
     testFailed.value = false;
     testResult.value = `Verbunden mit „${result.sheetName}“ (Web-API ${result.apiVersion}).`;
     if (isOlderVersion(result.apiVersion, MIN_API_VERSION)) {
@@ -224,7 +228,7 @@ async function testConnection() {
       <h2>Verbindung</h2>
       <label>Web-API-Adresse<input v-model="apiUrl" type="url" placeholder="https://script.google.com/…/exec" autocomplete="off" /></label>
       <label>Schlüssel<input v-model="apiKey" type="password" autocomplete="off" /></label>
-      <button :disabled="testing" @click="testConnection">{{ testing ? 'Teste …' : 'Verbindung testen' }}</button>
+      <ProgressButton :state="testState" action="ping" busy-text="Teste …" done-text="✓ Verbunden" error-text="Keine Verbindung" @click="testConnection">Verbindung testen</ProgressButton>
       <p v-if="testResult" class="message" :class="{ error: testFailed, success: !testFailed }">{{ testResult }}</p>
     </section>
 
@@ -292,9 +296,10 @@ async function testConnection() {
           </label>
           <p class="muted small">{{ s.help }}</p>
         </div>
-        <button v-hint="'Schreibt die Werte ins Blatt Einstellungen. Sie gelten dann für alle Geräte.'" :disabled="globalsSaving || !globalsDirty" @click="saveGlobals">
-          {{ globalsSaving ? 'Speichere …' : 'Globale Einstellungen speichern' }}
-        </button>
+        <ProgressButton v-hint="'Schreibt die Werte ins Blatt Einstellungen. Sie gelten dann für alle Geräte.'" :state="globalsState" action="updateSettings"
+          busy-text="Speichert …" done-text="✓ Gespeichert" error-text="Nicht gespeichert" :disabled="!globalsDirty && globalsState === 'idle'" @click="saveGlobals">
+          Globale Einstellungen speichern
+        </ProgressButton>
         <p v-if="globalsMessage" class="message" :class="{ error: globalsFailed, success: !globalsFailed }">{{ globalsMessage }}</p>
       </template>
       <p v-else-if="state" class="muted">Dafür braucht es Script-Version 1.9.0 im Sheet.
