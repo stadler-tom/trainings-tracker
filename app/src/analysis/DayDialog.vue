@@ -13,6 +13,7 @@ import ActionMenu from './ActionMenu.vue';
 import HoldButton from './HoldButton.vue';
 import PlanDialog from './PlanDialog.vue';
 import SearchExpand from './SearchExpand.vue';
+import { normalize, searchItems } from './search';
 
 const props = defineProps<{ data: AnalysisData; settings: Settings; day?: string; origin?: { x: number; y: number } }>();
 const emit = defineEmits<{ close: []; saved: [data: AnalysisData] }>();
@@ -49,16 +50,15 @@ const active = ref(0);
 const pickerList = ref<HTMLElement | null>(null);
 const pill = ref<{ top: number; height: number } | null>(null);
 const candidates = computed(() => {
-  const text = search.value.trim().toLowerCase();
-  return props.data.exercises
-    .filter((e) => e.active && !rows.value.some((r) => r.id === e.id))
-    .filter((e) => !text || e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text));
+  const pool = props.data.exercises
+    .filter((e) => e.active && !rows.value.some((r) => r.id === e.id));
+  return searchItems(pool, search.value, (e) => [e.name, e.muscleGroup]);   // forgiving, best match first
 });
 // index: position among the exercises (keyboard); order: position among all rows incl. headings (stagger)
 const groups = computed(() => {
   let index = 0;
   let order = 0;
-  return byMuscleGroup(candidates.value).map(([group, list]) => ({
+  return byMuscleGroup(candidates.value, normalize(search.value) !== '').map(([group, list]) => ({
     group, order: order++, items: list.map((e) => ({ e, index: index++, order: order++ })),
   }));
 });

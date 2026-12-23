@@ -7,6 +7,7 @@ import type { Settings } from '../storage';
 import { byMuscleGroup } from './planEdit';
 import ExerciseForm from './ExerciseForm.vue';
 import SearchExpand from './SearchExpand.vue';
+import { normalize, searchItems } from './search';
 import PlanDialog from './PlanDialog.vue';
 
 const props = defineProps<{ data: AnalysisData; settings: Settings; origin?: { x: number; y: number } }>();
@@ -27,16 +28,15 @@ const planned = computed(() => {
   return map;
 });
 const list = computed(() => {
-  const text = search.value.trim().toLowerCase();
-  return props.data.exercises
-    .filter((e) => (filter.value === 'all' ? true : filter.value === 'active' ? e.active : !e.active))
-    .filter((e) => !text || e.name.toLowerCase().includes(text) || e.muscleGroup.toLowerCase().includes(text));
+  const pool = props.data.exercises
+    .filter((e) => (filter.value === 'all' ? true : filter.value === 'active' ? e.active : !e.active));
+  return searchItems(pool, search.value, (e) => [e.name, e.muscleGroup]);   // forgiving, best match first
 });
 // grouped by muscle group like the exercise list in the app: groups A–Z, inside a group the sheet order
 const STAGGER_MAX = 20;   // rows after this one appear together, so a long list does not take seconds
 const rows = computed(() => {
   const result: ({ kind: 'group'; key: string; name: string; count: number } | { kind: 'exercise' | 'edit'; key: string; exercise: typeof list.value[number] })[] = [];
-  for (const [name, exercises] of byMuscleGroup(list.value)) {
+  for (const [name, exercises] of byMuscleGroup(list.value, normalize(search.value) !== '')) {
     result.push({ kind: 'group', key: `g:${name}`, name, count: exercises.length });
     for (const e of exercises) {
       result.push({ kind: 'exercise', key: e.id, exercise: e });

@@ -91,13 +91,14 @@ export function sameForm(a: ExerciseForm, b: ExerciseForm): boolean {
 }
 
 // grouped by muscle group like the exercise list in the app: groups A–Z (no group → "Sonstige"), inside a group the sheet order
-export function byMuscleGroup<T extends { muscleGroup: string }>(items: T[]): [string, T[]][] {
+export function byMuscleGroup<T extends { muscleGroup: string }>(items: T[], ranked = false): [string, T[]][] {
   const groups = new Map<string, T[]>();
   for (const item of items) {
     const group = item.muscleGroup || 'Sonstige';
     groups.set(group, [...(groups.get(group) ?? []), item]);
   }
-  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'de'));
+  // ranked (search results): the group with the best match first, else A–Z
+  return ranked ? [...groups.entries()] : [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'de'));
 }
 
 /** The form as the web API wants it (numbers parsed, warm-up without reps). */
