@@ -1,16 +1,19 @@
-// Gym quotes shown when a training day starts. One quote per line in quotes.txt: "Text" - Author
-import raw from './quotes.txt?raw';
+// Gym quotes shown when a training day starts; maintained in appsettings.json under "quotes".
+import settings from './appsettings.json';
 
 export interface Quote { text: string; author: string }
 
-export function parseQuotes(source: string): Quote[] {
-  return source.split('\n').flatMap((line) => {
-    const match = line.trim().match(/^["„“](.+)["“”]\s*-\s*(.+)$/);
-    return match ? [{ text: match[1].trim(), author: match[2].trim() }] : [];
+/** Quotes with text and author; incomplete entries are skipped. */
+export function readQuotes(raw: unknown): Quote[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((q) => {
+    const text = typeof q?.text === 'string' ? q.text.trim() : '';
+    const author = typeof q?.author === 'string' ? q.author.trim() : '';
+    return text && author ? [{ text, author }] : [];
   });
 }
 
-const quotes = parseQuotes(raw);
+const quotes = readQuotes(settings.quotes);
 
 export function randomQuote(): Quote | undefined {
   return quotes.length ? quotes[Math.floor(Math.random() * quotes.length)] : undefined;

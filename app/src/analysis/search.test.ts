@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import abbreviations from './abbreviations.json';
+import settings from '../appsettings.json';
 import { normalize, readAbbreviations, searchItems, searchScore, typoDistance } from './search';
 
 const EXERCISES = [
@@ -67,9 +67,9 @@ describe('forgiving search', () => {
     expect(find('')).toHaveLength(EXERCISES.length);
   });
 
-  it('reads abbreviations.json: every key maps to at least one word', () => {
-    const read = readAbbreviations(abbreviations);
-    expect(Object.keys(read).length).toBe(Object.keys(abbreviations).length);
+  it('reads the abbreviations from appsettings.json: every key maps to at least one word', () => {
+    const read = readAbbreviations(settings.abbreviations);
+    expect(Object.keys(read).length).toBe(Object.keys(settings.abbreviations).length);
     expect(read.kh).toEqual(['kurzhantel']);
     expect(readAbbreviations({ 'S Z': 'SZ-Stange', LH: ['Langhantel', 'Hantelstange'] })).toEqual({ sz: ['sz', 'stange'], lh: ['langhantel', 'hantelstange'] });
   });

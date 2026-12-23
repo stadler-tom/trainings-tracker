@@ -3,10 +3,10 @@
  * word beginnings count, small typos are allowed and gym abbreviations are expanded.
  * Results are ranked: exact word < word beginning < contained < typo.
  */
-import abbreviations from './abbreviations.json';
+import settings from '../appsettings.json';
 
 /**
- * Gym abbreviations from abbreviations.json ("KH": ["Kurzhantel"]); extended there without code changes.
+ * Gym abbreviations from appsettings.json, section "abbreviations" ("KH": ["Kurzhantel"]); extended there without code changes.
  * Keys and words are normalized like the search, so case and umlauts do not matter.
  */
 export function readAbbreviations(raw: Record<string, string | string[]>): Record<string, string[]> {
@@ -18,7 +18,7 @@ export function readAbbreviations(raw: Record<string, string | string[]>): Recor
   }
   return result;
 }
-const ABBREVIATIONS = readAbbreviations(abbreviations);
+const ABBREVIATIONS = readAbbreviations(settings.abbreviations);
 
 const EXACT = 0;
 const PREFIX = 1;
