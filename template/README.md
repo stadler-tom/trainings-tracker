@@ -8,5 +8,5 @@ Hier liegen alle Anleitungen rund um den Tracker. Wenn du neu dabei bist, brauch
 | [SHEET.md](SHEET.md) | alle | was jedes Blatt und jede Spalte bedeutet, neue Übungen sauber anlegen |
 | [UPDATE.md](UPDATE.md) | alle | Script im Sheet aktualisieren, wenn die App „veraltet“ meldet oder eine neue Version etwas Neues bringt |
 | [STRONG-IMPORT.md](STRONG-IMPORT.md) | alle, die von der Strong-App kommen | neuen Tracker einrichten und den bisherigen Strong-Verlauf mitnehmen |
-| [EINSPIELEN.md](EINSPIELEN.md) | nur ich | mein echtes Sheet umstellen, Vorlage erstellen |
+| [EINSPIELEN.md](EINSPIELEN.md) | nur Entwickler | mein echtes Sheet umstellen, Vorlage erstellen |
 | PC-Auswertung | alle | Seite `…/trainings-tracker/auswertung/`, Einrichtung siehe [ANLEITUNG.md](ANLEITUNG.md#auswertung) |
