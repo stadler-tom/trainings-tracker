@@ -5,7 +5,8 @@ import { addDays, formatIsoDate, todayIso } from '../format';
 import { weekStart } from '../body';
 import { weeklySets, weeksBetween, type AnalysisData } from './analysis';
 
-const props = defineProps<{ data: AnalysisData }>();
+// week: Monday of the week to open with (link from the dashboard); otherwise the running one
+const props = defineProps<{ data: AnalysisData; week?: string | null }>();
 
 const HEAT_WEEKS = 12;
 const thisWeek = weekStart(todayIso());
@@ -16,7 +17,7 @@ const weeks = computed(() => {
   return weeksBetween(start, thisWeek);
 });
 const sets = computed(() => weeklySets(props.data, weeks.value));
-const index = ref<number | null>(null);
+const index = ref<number | null>(props.week && weeks.value.includes(props.week) ? weeks.value.indexOf(props.week) : null);
 // start with the running week, or with the last one while nothing is logged yet this week
 const selected = computed(() => {
   if (index.value !== null) return index.value;

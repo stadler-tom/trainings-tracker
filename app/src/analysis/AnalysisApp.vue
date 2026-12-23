@@ -51,7 +51,8 @@ function toggleNav() {
 const settings = ref<Settings>(takeSetupLink());
 const page = ref<Page>('overview');
 const selectedExercise = ref<string | null>(null);
-const selectedDay = ref('Alle');   // training day chosen in the overview; kept while visiting other pages
+const selectedDay = ref('Alle');
+const volumeWeek = ref<string | null>(null);   // week (its Monday) the volume page opens with, e.g. from the dashboard   // training day chosen in the overview; kept while visiting other pages
 
 // The page (and the chosen exercise or day) is in the address, e.g. #recap, #uebung/E06 or #uebersicht/Push, so reloading the
 // browser, a bookmark and the back button keep the place. Read after takeSetupLink removed a setup link.
@@ -63,17 +64,19 @@ function readAddress() {
   page.value = found ?? 'overview';
   if (found === 'exercise' && id) selectedExercise.value = decodeURIComponent(id);
   if (page.value === 'overview') selectedDay.value = id ? decodeURIComponent(id) : 'Alle';
+  volumeWeek.value = found === 'volume' && /^\d{4}-\d{2}-\d{2}$/.test(id ?? '') ? id : null;
 }
 
 function address(): string {
   const id = page.value === 'exercise' && selectedExercise.value ? `/${encodeURIComponent(selectedExercise.value)}`
-    : page.value === 'overview' && selectedDay.value !== 'Alle' ? `/${encodeURIComponent(selectedDay.value)}` : '';
+    : page.value === 'overview' && selectedDay.value !== 'Alle' ? `/${encodeURIComponent(selectedDay.value)}`
+    : page.value === 'volume' && volumeWeek.value ? `/${volumeWeek.value}` : '';
   return `#${SLUGS[page.value]}${id}`;
 }
 
 readAddress();
 // a new page is a new history entry (back button), another exercise or day on the same page is not
-watch([page, selectedExercise, selectedDay], ([newPage], [oldPage]) => {
+watch([page, selectedExercise, selectedDay, volumeWeek], ([newPage], [oldPage]) => {
   const next = address();
   if (window.location.hash === next) return;
   const url = window.location.pathname + window.location.search + next;
@@ -110,8 +113,8 @@ watch([themeId, mode], () => {
   document.documentElement.style.background = themeStyle(THEMES.find((t) => t.id === themeId.value) ?? THEMES[0], mode.value)['--a-bg'];
 }, { immediate: true });
 
-function goTo(next: Page) {
-  if (next !== page.value) withViewTransition(() => { page.value = next; });
+function goTo(next: Page, week: string | null = null) {
+  if (next !== page.value) withViewTransition(() => { volumeWeek.value = week; page.value = next; });
 }
 
 // the highlight in the navigation glides to the chosen page
@@ -284,11 +287,11 @@ onMounted(load);
         <Transition name="a-handoff" mode="out-in">
           <SkeletonPage v-if="loading && !data" :page="page" />
           <div v-else-if="data" class="a-page">
-            <OverviewPage v-if="page === 'overview'" v-model:day="selectedDay" :data="data" :stats="stats" @open="openExercise" @go="goTo($event)" />
+            <OverviewPage v-if="page === 'overview'" v-model:day="selectedDay" :data="data" :stats="stats" @open="openExercise" @go="(p, week) => goTo(p, week)" />
             <PlanPage v-else-if="page === 'plan'" :data="data" :settings="settings" @open="openExercise" @updated="data = $event" />
             <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
             <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />
-            <VolumePage v-else-if="page === 'volume'" :data="data" />
+            <VolumePage v-else-if="page === 'volume'" :key="volumeWeek ?? ''" :data="data" :week="volumeWeek" />
             <BodyPage v-else :data="data" :stats="stats" />
           </div>
         </Transition>

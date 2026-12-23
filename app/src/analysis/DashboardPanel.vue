@@ -3,7 +3,7 @@
 // training calendar, sets per muscle group, volume per day and the latest records.
 import { computed, ref } from 'vue';
 import { weekStart } from '../body';
-import { formatIsoDate, todayIso } from '../format';
+import { addDays, formatIsoDate, todayIso } from '../format';
 import { formatNumber } from '../training';
 import { oneDecimal, signed, type AnalysisData, type ExerciseStats } from './analysis';
 import {
@@ -12,9 +12,10 @@ import {
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
 // go: a tile leads to its page (recomposition → Körper, muscle groups → Volumen)
-const emit = defineEmits<{ open: [id: string]; go: [page: 'body' | 'volume'] }>();
+const emit = defineEmits<{ open: [id: string]; go: [page: 'body' | 'volume', week?: string] }>();
 
 const today = todayIso();
+const lastWeek = addDays(weekStart(today), -7);   // the muscle group tile checks the last full week; its link opens it
 const week = computed(() => weekStatus(props.data, today));
 const next = computed(() => nextDay(props.data, props.stats, today));
 const recomp = computed(() => recompSeries(props.data, props.stats, today));
@@ -187,8 +188,8 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       <span class="a-label" :class="balanceText.cls">{{ balanceText.hint }}</span>
       </div>
     </section>
-    <section key="groups" class="a-card dash-card dash-go" style="--i: 6" role="link" tabindex="0" aria-label="Muskelgruppen, zur Seite Volumen"
-      @click="emit('go', 'volume')" @keydown.enter="emit('go', 'volume')">
+    <section key="groups" class="a-card dash-card dash-go" style="--i: 6" role="link" tabindex="0" aria-label="Muskelgruppen, zur Seite Volumen, letzte Woche"
+      @click="emit('go', 'volume', lastWeek)" @keydown.enter="emit('go', 'volume', lastWeek)">
       <div class="dash-titles"><h2>Muskelgruppen</h2><span class="a-card-sub">im Ziel, letzte Woche</span></div>
       <div class="dash-fill">
       <span class="dash-big">{{ target.total ? `${target.inTarget} / ${target.total}` : '–' }}</span>
