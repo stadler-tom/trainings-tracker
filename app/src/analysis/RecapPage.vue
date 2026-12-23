@@ -154,7 +154,7 @@ const TREND_TEXT = {
       <h2>Stillstand</h2>
       <template v-if="stalled.length">
         <ul class="r-list">
-          <li v-for="s in stalled" :key="s.stats.exercise.id">
+          <li class="a-row" v-for="s in stalled" :key="s.stats.exercise.id">
             <button type="button" class="a-link" @click="emit('open', s.stats.exercise.id)">{{ s.stats.exercise.name }}</button>
             <span class="a-muted">{{ s.sessions }} Einheiten ohne Fortschritt, zuletzt besser am {{ short(s.since) }}</span>
           </li>
@@ -226,7 +226,7 @@ const TREND_TEXT = {
           </div>
         </div>
         <ul v-if="tired.high.length" class="r-list">
-          <li v-for="h in tired.high" :key="h.stats.exercise.id">
+          <li class="a-row" v-for="h in tired.high" :key="h.stats.exercise.id">
             <button type="button" class="a-link" @click="emit('open', h.stats.exercise.id)">{{ h.stats.exercise.name }}</button>
             <span class="a-muted">im Schnitt −{{ Math.round(h.recent) }} % vom besten zum schwächsten Satz</span>
           </li>
@@ -254,7 +254,7 @@ const TREND_TEXT = {
         {{ TREND_TEXT[limited.trend] }}
       </strong>
       <ul v-if="limited.exercises.length" class="r-list">
-        <li v-for="e in limited.exercises" :key="e.name">
+        <li class="a-row" v-for="e in limited.exercises" :key="e.name">
           <strong>{{ e.name }}</strong>
           <span class="a-muted">{{ e.count }}× · zuletzt {{ short(e.lastDate) }}<template v-if="e.reason"> · „{{ e.reason }}“</template></span>
         </li>
@@ -266,7 +266,7 @@ const TREND_TEXT = {
     <section class="a-card">
       <h2>Auffällige Einträge</h2>
       <ul v-if="odd.length" class="r-list">
-        <li v-for="o in odd" :key="o.stats.exercise.id + o.date">
+        <li class="a-row" v-for="o in odd" :key="o.stats.exercise.id + o.date">
           <span><button type="button" class="a-link" @click="emit('open', o.stats.exercise.id)">{{ o.stats.exercise.name }}</button> · {{ formatIsoDate(o.date) }}</span>
           <span class="a-muted">{{ o.text }}</span>
         </li>

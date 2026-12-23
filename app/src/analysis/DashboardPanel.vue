@@ -244,7 +244,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       @click="emit('go', 'volume', weekStart(today))" @keydown.enter="emit('go', 'volume', weekStart(today))">
       <div class="dash-titles"><h2>Sätze je Muskelgruppe</h2><span class="a-card-sub">diese Woche · Ist / Zielbereich</span></div>
 <div class="dash-fill">
-      <div v-for="g in sets" :key="g.group" class="dash-set">
+      <div v-for="g in sets" :key="g.group" class="dash-set a-row">
         <div class="dash-head"><span>{{ g.group }}</span><span class="a-label">{{ g.sets }}{{ g.min !== null || g.max !== null ? ` / ${g.min ?? 0}–${g.max ?? '∞'}` : '' }}</span></div>
         <div class="dash-track"><i :style="{ width: setBar(g), background: setColor(g.state) }"></i></div>
       </div>
@@ -255,7 +255,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
     <section key="vol" class="a-card dash-card s3" style="--i: 9">
       <div class="dash-titles"><h2>Volumen je Tag</h2><span class="a-card-sub">Schnitt der letzten 2 Trainings, verglichen mit vor 6 Wochen</span></div>
 <div class="dash-fill">
-      <div v-for="v in volumes" :key="v.day" v-tip="volTip(v)" class="dash-head dash-vol" tabindex="0">
+      <div v-for="v in volumes" :key="v.day" v-tip="volTip(v)" class="dash-head dash-vol a-row" tabindex="0">
         <span>{{ v.day }}</span>
         <span><span class="a-label">{{ tons(v.before) }} → {{ tons(v.now) }}</span> <b :class="tone(v.change, 1)">{{ signed(v.change, 0) }} %</b></span>
       </div>
@@ -265,7 +265,7 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
     <section key="rec" class="a-card dash-card s3" style="--i: 10">
       <div class="dash-titles"><h2>Letzte Rekorde</h2></div>
 <div class="dash-fill">
-      <div v-for="r in records" :key="r.id + r.date" class="dash-head">
+      <div v-for="r in records" :key="r.id + r.date" class="dash-head a-row">
         <span>🏆 <button type="button" class="a-link" @click="emit('open', r.id)">{{ r.name }}</button> {{ r.text }}</span>
         <span class="a-label">{{ formatIsoDate(r.date).slice(0, 6) }}</span>
       </div>

@@ -124,7 +124,7 @@ const heat = computed(() => groupNames.value.map((name) => ({
         <span><span style="width: 18px; height: 10px; background: var(--a-info); display: inline-block"></span>über Ziel</span>
       </div>
     </div>
-    <div v-for="b in bars" :key="b.name" :style="{ display: 'grid', gridTemplateColumns: '190px minmax(0, 1fr) 110px', gap: '14px', alignItems: 'center', color: b.muted ? 'var(--a-muted)' : undefined }">
+    <div v-for="b in bars" :key="b.name" class="a-row" :style="{ display: 'grid', gridTemplateColumns: '190px minmax(0, 1fr) 110px', gap: '14px', alignItems: 'center', color: b.muted ? 'var(--a-muted)' : undefined }">
       <div :style="{ fontWeight: b.muted ? 400 : 600 }">{{ b.name }}</div>
       <div style="position: relative; height: 28px; background: var(--a-bg); border-radius: 6px">
         <div v-if="b.hasTarget" :style="{ position: 'absolute', top: 0, bottom: 0, left: b.bandLeft, width: b.bandWidth, background: 'var(--a-band)', borderLeft: '1px solid var(--a-band-line)', borderRight: '1px solid var(--a-band-line)' }"></div>
