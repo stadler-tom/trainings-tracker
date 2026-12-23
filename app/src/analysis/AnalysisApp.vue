@@ -284,7 +284,7 @@ onMounted(load);
         <Transition name="a-handoff" mode="out-in">
           <SkeletonPage v-if="loading && !data" :page="page" />
           <div v-else-if="data" class="a-page">
-            <OverviewPage v-if="page === 'overview'" v-model:day="selectedDay" :data="data" :stats="stats" @open="openExercise" />
+            <OverviewPage v-if="page === 'overview'" v-model:day="selectedDay" :data="data" :stats="stats" @open="openExercise" @go="goTo($event)" />
             <PlanPage v-else-if="page === 'plan'" :data="data" :settings="settings" @open="openExercise" @updated="data = $event" />
             <RecapPage v-else-if="page === 'recap'" :data="data" :stats="stats" @open="openExercise" />
             <ExercisePage v-else-if="page === 'exercise'" v-model:selected="selectedExercise" :data="data" :stats="stats" />

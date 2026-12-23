@@ -4,13 +4,15 @@
 import { computed, ref } from 'vue';
 import { weekStart } from '../body';
 import { formatIsoDate, todayIso } from '../format';
+import { formatNumber } from '../training';
 import { oneDecimal, signed, type AnalysisData, type ExerciseStats } from './analysis';
 import {
-  adherence, dayVolumes, monthCalendar, trainingMonths, groupSets, groupsInTarget, latestRecords, nextDay, pushPull, recompSeries, strengthSum, weekStatus, type DayVolume,
+  adherence, dayVolumes, monthCalendar, trainingMonths, groupSets, groupsInTarget, latestRecords, nextDay, pushPull, recompSeries, strengthSum, weekStatus, daySummaries, type DayVolume,
 } from './dashboard';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
-const emit = defineEmits<{ open: [id: string] }>();
+// go: a tile leads to its page (recomposition → Körper, muscle groups → Volumen)
+const emit = defineEmits<{ open: [id: string]; go: [page: 'body' | 'volume'] }>();
 
 const today = todayIso();
 const week = computed(() => weekStatus(props.data, today));
@@ -92,16 +94,21 @@ const calInfo = (d: CalDay) => [
   ...(!d.days.length && d.planned.length ? [`geplant: ${d.planned.join(' + ')}`] : []),
 ];
 const calLabel = (d: CalDay) => [formatIsoDate(d.date), ...calInfo(d)].join(', ');
+// hover box of a trained day: the summary like in the app's history
+const calSummaries = computed(() => (calHover.value?.day.days.length ? daySummaries(props.data, props.stats, calHover.value.day.date) : []));
+const setText = (sets: { kg: number; reps: number }[]) => sets.map((s) => `${formatNumber(s.kg)} × ${s.reps}`).join(' · ');
 const calBox = ref<HTMLElement | null>(null);
 const calHover = ref<{ day: CalDay; style: Record<string, string> } | null>(null);
 function onCalMove(d: CalDay, event: MouseEvent) {
   if (!calInfo(d).length) { calHover.value = null; return; }
   const box = calBox.value!.getBoundingClientRect();
   const x = event.clientX - box.left;
-  const top = `${Math.max(event.clientY - box.top - 14, 0)}px`;
-  calHover.value = { day: d, style: x > box.width - 200
-    ? { left: 'auto', right: `${box.width - x + 14}px`, top, transform: 'translateY(-100%)' }
-    : { left: `${x + 14}px`, top, transform: 'translateY(-100%)' } };
+  const y = event.clientY - box.top;
+  // above the mouse in the lower half, below it in the upper half, so the larger summary fits
+  const vertical = y > box.height / 2 ? { top: `${Math.max(y - 14, 0)}px`, transform: 'translateY(-100%)' } : { top: `${y + 18}px`, transform: 'none' };
+  calHover.value = { day: d, style: x > box.width - 340
+    ? { left: 'auto', right: `${box.width - x + 14}px`, ...vertical }
+    : { left: `${x + 14}px`, ...vertical } };
 }
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -132,7 +139,8 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       </div>
     </section>
 
-    <section key="recomp" class="a-card dash-card s2" style="--i: 2">
+    <section key="recomp" class="a-card dash-card dash-go s2" style="--i: 2" role="link" tabindex="0" aria-label="Rekomposition, zur Seite Körper"
+      @click="emit('go', 'body')" @keydown.enter="emit('go', 'body')">
       <div class="dash-head"><div class="dash-titles"><h2>Rekomposition</h2><span class="a-card-sub">letzte 12 Wochen</span></div>
         <span :class="recomp.light === 'green' ? 'a-good' : recomp.light === 'red' ? 'a-bad' : recomp.light === 'yellow' ? 'a-warn' : 'a-label'">{{ recomp.verdict }}</span></div>
       <div class="dash-head">
@@ -179,7 +187,8 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
       <span class="a-label" :class="balanceText.cls">{{ balanceText.hint }}</span>
       </div>
     </section>
-    <section key="groups" class="a-card dash-card" style="--i: 6">
+    <section key="groups" class="a-card dash-card dash-go" style="--i: 6" role="link" tabindex="0" aria-label="Muskelgruppen, zur Seite Volumen"
+      @click="emit('go', 'volume')" @keydown.enter="emit('go', 'volume')">
       <div class="dash-titles"><h2>Muskelgruppen</h2><span class="a-card-sub">im Ziel, letzte Woche</span></div>
       <div class="dash-fill">
       <span class="dash-big">{{ target.total ? `${target.inTarget} / ${target.total}` : '–' }}</span>
@@ -209,9 +218,23 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
             <span v-else-if="d.planned.length && d.inMonth" class="cal-name">{{ d.planned.join(' + ') }}</span>
           </div>
         </template>
-        <div v-if="calHover" class="a-chart-info" :style="calHover.style" role="status">
+        <div v-if="calHover" class="a-chart-info cal-pop" :style="calHover.style" role="status">
           <strong>{{ formatIsoDate(calHover.day.date) }}</strong>
-          <div v-for="line in calInfo(calHover.day)" :key="line">{{ line }}</div>
+          <template v-if="calSummaries.length">
+            <div v-for="s in calSummaries" :key="s.day" class="cal-pop-training">
+              <div class="cal-pop-day">{{ s.day }}<span v-if="s.deload" class="a-label"> · Deload</span></div>
+              <div class="a-label">Volumen {{ Math.round(s.volume).toLocaleString('de-DE') }} kg{{ s.records ? ` · ${s.records} ${s.records === 1 ? 'Rekord' : 'Rekorde'}` : '' }}</div>
+              <div v-for="e in s.exercises" :key="e.id" class="cal-pop-ex">
+                <div class="cal-pop-row"><strong>{{ e.name }}{{ e.record ? ' 🏆' : '' }}</strong>
+                  <span v-if="e.e1rm !== null" class="a-label"><span class="a-keepcase">e1RM</span> {{ Math.round(e.e1rm) }}</span></div>
+                <div v-if="e.sets.length">{{ setText(e.sets) }}</div>
+                <div v-if="e.drops.length" class="a-label">↳ Drop {{ setText(e.drops) }}</div>
+                <div v-if="e.test !== null">1RM-Test {{ formatNumber(e.test) }} kg</div>
+                <div v-if="e.limited !== null" class="a-warn">Eingeschränkt{{ e.limited ? `: ${e.limited}` : '' }}</div>
+              </div>
+            </div>
+          </template>
+          <div v-for="line in calInfo(calHover.day)" v-else :key="line">{{ line }}</div>
         </div>
       </div>
       </div>
@@ -255,6 +278,13 @@ const setColor = (state: string) => (state === 'in' ? 'var(--a-good)' : state ==
 .dash-card { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; }
 @media (max-width: 1100px) { .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } .s2, .s3, .s4 { grid-column: span 2; } }
+.dash-go { cursor: pointer; }
+.dash-go:focus-visible { outline: 2px solid var(--a-chart); outline-offset: 2px; }
+.cal-pop { width: max-content; max-width: 340px; white-space: normal; z-index: 6; pointer-events: none; }
+.cal-pop-training { margin-top: 6px; }
+.cal-pop-day { font-family: var(--a-display); font-size: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.cal-pop-ex { margin-top: 6px; font-variant-numeric: tabular-nums; }
+.cal-pop-row { display: flex; justify-content: space-between; gap: 12px; }
 .dash-titles { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; min-width: 0; }
 .dash-vol { border-radius: 6px; cursor: default; }
 .dash-vol:focus-visible { outline: 2px solid var(--a-chart); outline-offset: 2px; }

@@ -12,7 +12,7 @@ import ToggleSwitch from './ToggleSwitch.vue';
 import { lifetime } from './dashboard';
 
 const props = defineProps<{ data: AnalysisData; stats: Map<string, ExerciseStats> }>();
-const emit = defineEmits<{ open: [id: string] }>();
+const emit = defineEmits<{ open: [id: string]; go: [page: 'body' | 'volume'] }>();
 
 const today = todayIso();
 const SIX_WEEKS_AGO = addDays(today, -42);
@@ -137,7 +137,7 @@ const staggered = computed(() => {
   </div>
 
   <!-- "Alle": the dashboard; the list of all exercises sits folded below it -->
-  <DashboardPanel v-if="day === 'Alle'" :data="data" :stats="stats" @open="emit('open', $event)" />
+  <DashboardPanel v-if="day === 'Alle'" :data="data" :stats="stats" @open="emit('open', $event)" @go="emit('go', $event)" />
 
   <div v-else class="a-tiles">
     <div class="a-tile"><div class="a-label">Übungen mit Fortschritt</div><div class="a-value a-good" v-count="tiles.up"></div><div class="a-label">e1RM über 6 Wochen gestiegen</div></div>

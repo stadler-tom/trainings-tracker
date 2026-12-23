@@ -382,3 +382,43 @@ export function lifetime(data: AnalysisData, stats: Map<string, ExerciseStats>, 
     year,
   };
 }
+
+export interface DaySummaryExercise {
+  id: string;
+  name: string;
+  sets: { kg: number; reps: number }[];
+  drops: { kg: number; reps: number }[];
+  test: number | null;            // 1RM test: the lifted weight
+  limited: string | null;         // "Eingeschränkt": the reason ('' without one)
+  e1rm: number | null;            // best set of the session, like the exercise page
+  record: boolean;                // new best e1RM (same rule as the analysis)
+}
+export interface DaySummary { day: string; deload: boolean; volume: number; records: number; exercises: DaySummaryExercise[] }
+
+/**
+ * The trainings of one date, like the summary in the app's history: exercises in the order they were saved,
+ * their sets, drop sets, 1RM tests, "Eingeschränkt", records and the volume (without 1RM tests).
+ */
+export function daySummaries(data: AnalysisData, stats: Map<string, ExerciseStats>, date: string): DaySummary[] {
+  const rows = data.log.filter((r) => r[0] === date);
+  const names = new Map(data.exercises.map((e) => [e.id, e.name]));
+  const result: DaySummary[] = [];
+  for (const day of [...new Set(rows.map((r) => r[1]))]) {
+    const dayRows = rows.filter((r) => r[1] === day);
+    const order = [...new Set(dayRows.map((r) => r[2]))];
+    let volume = 0;
+    const exercises = order.map((id): DaySummaryExercise => {
+      const own = dayRows.filter((r) => r[2] === id);
+      const test = own.find((r) => r[8]);
+      const sets = own.filter((r) => !r[8] && r[10] == null).sort((a, b) => a[3] - b[3]).map((r) => ({ kg: r[4], reps: r[5] }));
+      const drops = own.filter((r) => r[10] != null).sort((a, b) => (a[10] ?? 0) - (b[10] ?? 0)).map((r) => ({ kg: r[4], reps: r[5] }));
+      for (const s of [...sets, ...drops]) volume += s.kg * s.reps;
+      const session = stats.get(id)?.sessions.find((x) => x.date === date && x.day === day);
+      const limited = own.find((r) => r[9] != null)?.[9] ?? null;
+      return { id, name: names.get(id) ?? id, sets, drops, test: test ? test[4] : null, limited,
+        e1rm: session && sets.length ? session.e1rm : null, record: Boolean(session?.isRecord) };
+    });
+    result.push({ day, deload: dayRows.some((r) => r[7]), volume, records: exercises.filter((e) => e.record).length, exercises });
+  }
+  return result;
+}
