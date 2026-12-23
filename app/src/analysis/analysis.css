@@ -73,11 +73,14 @@ button { cursor: pointer; }
 /* list rows inside cards (tables and .a-row lists): a quiet highlight under the pointer */
 .a-row { margin-inline: -8px; padding: 3px 8px; border-radius: 8px; transition: background-color 150ms ease-out; }
 .a-row:hover { background: color-mix(in srgb, var(--a-text) 5%, transparent); }
+/* rows come in one after another once their card is there (card: --i, row: --r) */
+.a-row { animation: a-row-in 380ms var(--a-spring) both; animation-delay: calc(var(--i, 0) * 50ms + 140ms + min(var(--r, 0), 12) * 35ms); }
+@keyframes a-row-in { from { opacity: 0; transform: translateY(5px); } }
 .a-main .a-card tbody tr td { transition: background-color 150ms ease-out; }
 .a-main .a-card tbody tr:hover td { background: color-mix(in srgb, var(--a-text) 5%, transparent); }
 .a-main .a-card tbody tr:hover td:first-child { border-radius: 8px 0 0 8px; }
 .a-main .a-card tbody tr:hover td:last-child { border-radius: 0 8px 8px 0; }
-@media (prefers-reduced-motion: reduce) { .a-row, .a-main .a-card tbody tr td { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .a-row, .a-main .a-card tbody tr td { transition: none; animation: none; } }
 /* hover test: the card gets a rim and its heading an underline that grows from the left to the end of the text */
 /* :where keeps this at zero specificity, so the enter transitions of staggered cards (a-stagger) still win */
 :where(.a-main) :where(.a-card, .a-tile) { transition: box-shadow 220ms ease-out; }
