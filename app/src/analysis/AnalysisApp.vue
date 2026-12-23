@@ -240,8 +240,8 @@ onMounted(load);
           <template v-if="loading">Lädt …</template>
           <template v-else-if="data">Stand {{ loadedAt }}<br />{{ trainingTotal }} Trainings im Log</template>
         </div>
-        <button type="button" class="a-small-button a-reload" :disabled="loading" :data-tip="collapsed ? (data ? `Daten synchronisieren · Stand ${loadedAt}` : 'Daten synchronisieren') : undefined"
-          @click="load"><span class="a-nav-icon" v-html="iconRefresh"></span><span class="a-nav-text">Daten synchronisieren</span></button>
+        <button type="button" class="a-small-button a-reload" :disabled="loading" :data-tip="collapsed ? (data ? `Daten sync · Stand ${loadedAt}` : 'Daten sync') : undefined"
+          @click="load"><span class="a-nav-icon" v-html="iconRefresh"></span><span class="a-nav-text">Daten sync</span></button>
         <!-- the import page (Strong CSV) is its own page next to the analysis -->
         <a class="a-small-button a-reload" href="../import/" :data-tip="collapsed ? 'Import' : undefined"><span class="a-nav-icon" v-html="iconImport"></span><span class="a-nav-text">Import</span></a>
       </template>
