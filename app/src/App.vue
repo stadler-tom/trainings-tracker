@@ -14,8 +14,9 @@ import { randomQuote, type Quote } from './quotes';
 import { errorMessage, getState, isOlderVersion, MIN_API_VERSION, type State } from './api';
 import { loadDraft, newDraft, removeDraft, saveDraft, type Draft } from './draft';
 import { todayIso } from './format';
+import { deloadStatus } from './deload';
 import {
-  loadCachedState, loadProgressionAsked, loadSettings, parseSetupLink, saveCachedState, saveProgressionAsked, saveSettings, type Settings,
+  loadCachedState, loadProgressionAsked, loadSettings, parseSetupLink, saveCachedState, saveProgressionAsked, saveSettings, type Settings, loadDeloadMark, saveDeloadMark
 } from './storage';
 
 // A handful of screens: a simple switch is enough, no router needed.
@@ -35,6 +36,17 @@ function updateToday() {
   if (document.visibilityState === 'visible') today.value = todayIso();
 }
 const loadError = ref('');
+
+// deload week: soft pink background while it runs or the open training is a deload (setting "Deload-Woche kennzeichnen")
+const deloadMark = ref(loadDeloadMark());
+const inDeload = computed(() => deloadMark.value && (
+  (screen.value === 'training' && draft.value?.deload === true)
+  || (state.value !== null && deloadStatus(state.value, today.value).kind === 'active')));
+watch(deloadMark, saveDeloadMark);
+watch(inDeload, (on) => {
+  if (on) document.documentElement.dataset.deload = '';
+  else delete document.documentElement.dataset.deload;
+}, { immediate: true });
 
 // every change of the running training is stored at once (section 4.2)
 watch(draft, (current) => {
@@ -187,6 +199,7 @@ onMounted(() => {
     :settings="settings"
     :api-version="state?.apiVersion ?? null"
     :state="state"
+    v-model:deload-mark="deloadMark"
     @save="applySettings"
     @plates-changed="applyPlates"
     @state-updated="applyState"

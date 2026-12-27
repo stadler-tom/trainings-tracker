@@ -29,6 +29,12 @@
   color-scheme: dark;
 }
 
+/* deload week (setting "Deload-Woche kennzeichnen"): a soft pink background */
+:root[data-deload] { --bg: #fdf1f4; }
+:root[data-theme='dark'][data-deload] { --bg: #2a1b26; }
+:root, body { transition: background-color 600ms ease; }
+@media (prefers-reduced-motion: reduce) { :root, body { transition: none; } }
+
 /* slide switch: a checkbox with role="switch" */
 input.switch {
   appearance: none;

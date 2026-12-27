@@ -16,6 +16,8 @@ import {
 
 const props = defineProps<{ settings: Settings; apiVersion: string | null; state: State | null }>();
 const emit = defineEmits<{ save: [settings: Settings]; back: []; stateUpdated: [state: State]; platesChanged: [plates: number[]] }>();
+// deload week marked by a pink background (device setting, stored by the app)
+const deloadMark = defineModel<boolean>('deloadMark', { required: true });
 
 // dark mode: per device, switches at once
 const dark = ref(loadDarkMode());
@@ -261,6 +263,11 @@ async function testConnection() {
         <button :aria-pressed="dayView === 'list'" @click="dayView = 'list'">Liste</button>
       </div>
       <p class="muted small">Der Trainingstag wird zuerst als Karten oder kompakt als Liste angezeigt.</p>
+      <label class="switch-row">
+        Deload-Woche kennzeichnen
+        <input v-model="deloadMark" type="checkbox" class="switch" role="switch" />
+      </label>
+      <p class="muted small">In einer Deload-Woche bekommt die App einen zart rosa Hintergrund.</p>
     </section>
 
     <section v-if="codeUnlocked" class="card">

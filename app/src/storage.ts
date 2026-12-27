@@ -85,6 +85,23 @@ export function applyDarkMode(dark: boolean, remember = false): void {
   }
 }
 
+// Deload week marked by a soft pink background; per device in the settings, on by default.
+const DELOAD_MARK_KEY = 'tt.deloadMark';
+export function loadDeloadMark(): boolean {
+  try {
+    return localStorage.getItem(DELOAD_MARK_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function saveDeloadMark(on: boolean): void {
+  try {
+    localStorage.setItem(DELOAD_MARK_KEY, on ? '1' : '0');
+  } catch {
+    // ignore: the choice stays for this session
+  }
+}
+
 // How a training day opens: cards (default) or the list of names; chosen per device in the settings.
 const DAY_VIEW_KEY = 'tt.dayView';
 export type DayView = 'cards' | 'list';
