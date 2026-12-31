@@ -1,7 +1,7 @@
 // Version 1.8: day plan (weekdays, number of sets), weight per set, "Eingeschränkt".
 import { describe, expect, it } from 'vitest';
 import type { Exercise, State } from './api';
-import { buildPayload, newDraft, newItem, type Draft } from './draft';
+import { buildPayload, newDraft, newItem, refreshForDeload, type Draft } from './draft';
 import { buildSummary } from './summary';
 import { dayLabel, daysForToday, lastText, perSetText, sortDaysByWeekday, targetPerSet } from './training';
 
@@ -47,8 +47,8 @@ describe('weight per set', () => {
       { kg: 82.5, reps: 6, up: true }, { kg: 77.5, reps: 10, up: false }, { kg: 77.5, reps: 8, up: false }, { kg: 77.5, reps: 8, up: false }]);
     expect(perSetText(targetPerSet(bench, history, 3, false))).toBe('↑ Satz 1: 82,5 kg · Satz 2–3: 77,5 kg');
   });
-  it('deload: same weights, no increase', () => {
-    expect(targetPerSet(bench, history, 2, true).map((t) => t.kg)).toEqual([80, 77.5]);
+  it('deload: the weight of each set −10 %, no increase', () => {
+    expect(targetPerSet(bench, history, 2, true).map((t) => t.kg)).toEqual([72.5, 70]);
   });
   it('prefills one weight per set in mode "Gewicht pro Satz"', () => {
     expect(newItem(state(true), 'E06', false, 3).kgs).toEqual(['82,5', '77,5', '77,5']);
@@ -87,5 +87,25 @@ describe('Eingeschränkt', () => {
     expect(summary.prCount).toBe(0);
     expect(summary.volume).toBe(90 * 11);
     expect(summary.exercises[0].limited).toBe('Knie');
+  });
+});
+
+describe('deload in the draft', () => {
+  it('a deload training gets half the sets with the deload weights; switching back restores the plan', () => {
+    const draft = newDraft(state(true), 'Push', '2026-11-18');
+    draft.deload = true;
+    refreshForDeload(draft, state(true));
+    expect(draft.items[0].reps).toEqual(['', '']);
+    expect(draft.items[0].kgs).toEqual(['72,5', '70']);
+    draft.deload = false;
+    refreshForDeload(draft, state(true));
+    expect(draft.items[0].reps).toEqual(['', '', '']);
+  });
+  it('an exercise with entered sets stays as it is', () => {
+    const draft = newDraft(state(true), 'Push', '2026-11-18');
+    draft.items[0].reps[0] = '8';
+    draft.deload = true;
+    refreshForDeload(draft, state(true));
+    expect(draft.items[0].reps).toEqual(['8', '', '']);
   });
 });

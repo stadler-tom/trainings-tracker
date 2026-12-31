@@ -5,7 +5,7 @@ import ProgressButton from '../ProgressButton.vue';
 import type { ProgressState } from '../progress';
 import { errorMessage, isOlderVersion, saveTraining, SUPERSET_DROP_VERSION, updateDaySlots, updateExerciseNote, type Exercise, type State } from '../api';
 import { deloadStatus } from '../deload';
-import { buildPayload, MAX_EXERCISES, moveBlock, moveItem, moveSingle, newDraft, newItem, parseKg, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField, openSets, type OpenExercise } from '../draft';
+import { buildPayload, MAX_EXERCISES, moveBlock, moveItem, moveSingle, newDraft, newItem, parseKg, refreshForDeload, planDecision, planOfItems, supersetBlocks, type Draft, type InvalidField, openSets, type OpenExercise } from '../draft';
 import type { Settings } from '../storage';
 import { buildSummary, type Summary } from '../summary';
 import { targetToday } from '../training';
@@ -114,13 +114,18 @@ function dateChanged() {
     saveMessage.value = '';
   }
   if (!props.draft.deloadChosen && props.state && /^\d{4}-\d{2}-\d{2}$/.test(props.draft.date)) {
-    props.draft.deload = deloadStatus(props.state, props.draft.date).kind !== 'none';
+    const deload = deloadStatus(props.state, props.draft.date).kind !== 'none';
+    if (deload !== props.draft.deload) {
+      props.draft.deload = deload;
+      refreshForDeload(props.draft, props.state);
+    }
   }
   touch();
 }
 
 function deloadChanged() {
   props.draft.deloadChosen = true;
+  if (props.state) refreshForDeload(props.draft, props.state);
   touch();
 }
 
@@ -256,7 +261,7 @@ const toolsKg = computed(() => {
 const toolsTargetKg = computed(() => {
   const exercise = toolsExercise.value;
   if (!exercise || !props.state) return null;
-  return targetToday(exercise, props.state.history[exercise.id], props.draft.deload).kg;
+  return targetToday(exercise, props.state.history[exercise.id], props.draft.deload, bodyWeight.value).kg;
 });
 
 // ----- open sets: asked when saving before the plan question -----
@@ -400,7 +405,7 @@ function discard() {
         <label class="date" :class="{ invalid: invalid?.field === 'date' }">Datum
           <input v-model="draft.date" type="date" required :max="today" @change="dateChanged" />
         </label>
-        <label v-hint="'Deload-Woche: Gleiche Gewichte, etwa halbe Sätze, mit Reserve. Die Einheit zählt nicht für Rekorde und Progression.'" class="check">
+        <label v-hint="'Deload-Woche: halbe Sätze, 10 % weniger Gewicht und so viele Wiederholungen, dass etwa 45 % des letzten Volumens herauskommen. Die Einheit zählt nicht für Rekorde und Progression.'" class="check">
           <input v-model="draft.deload" type="checkbox" @change="deloadChanged" />
           Deload
         </label>

@@ -42,14 +42,18 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ changed: []; move: [direction: -1 | 1]; remove: []; saveNote: [note: string]; showTools: []; toggleLink: [] }>();
 
-const target = computed(() => (props.exercise ? targetToday(props.exercise, props.history, props.deload) : null));
+const target = computed(() => (props.exercise ? targetToday(props.exercise, props.history, props.deload, props.bodyWeight ?? null) : null));
 // mode "Gewicht pro Satz": every set has its own target (double progression per set)
 const setTargets = computed(() =>
-  props.perSet && props.exercise ? targetPerSet(props.exercise, props.history, props.item.reps.length, props.deload) : null);
+  props.perSet && props.exercise ? targetPerSet(props.exercise, props.history, props.item.reps.length, props.deload, props.bodyWeight ?? null) : null);
 const targetText = computed(() => {
   if (props.item.test || !target.value) return '';
-  if (setTargets.value && target.value.kind !== 'deload' && target.value.kind !== 'warmUp') return perSetText(setTargets.value);
-  return target.value.text;
+  const t = target.value;
+  if (setTargets.value && t.kind === 'deload' && setTargets.value.some((s) => s.kg !== setTargets.value?.[0].kg)) {
+    return `Deload ${perSetText(setTargets.value)} · ${t.sets} × ${t.reps}`;   // different weights per set
+  }
+  if (setTargets.value && t.kind !== 'deload' && t.kind !== 'warmUp') return perSetText(setTargets.value);
+  return t.text;
 });
 const last = computed(() => lastText(props.history));
 function repsPlaceholder(index: number): string {

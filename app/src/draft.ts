@@ -7,7 +7,8 @@ import { deloadStatus } from './deload';
 import { todayIso } from './format';
 
 export { todayIso };      // kept here for existing imports
-import { formatNumber, targetPerSet, targetToday } from './training';
+import { latestBodyWeight } from './body';
+import { deloadPlan, formatNumber, targetPerSet, targetToday } from './training';
 
 export const SET_COUNT = 4;          // default number of sets (day sheets from API 1.8.0 set 1–5 per exercise)
 export const MAX_EXERCISES = 15;     // slots per day sheet
@@ -90,22 +91,41 @@ function newClientId(): string {
 /**
  * Empty input for one exercise with the given number of sets, weights prefilled with today's target:
  * one weight for all sets, or in mode "Gewicht pro Satz" one weight per set (double progression per set).
+ * In a deload the exercise gets half the sets of its last session (warm-ups stay as planned).
  */
 export function newItem(state: State, id: string, deload: boolean, setCount = SET_COUNT): DraftItem {
   const exercise = state.exercises.find((e) => e.id === id);
-  const target = exercise ? targetToday(exercise, state.history[id], deload) : null;
+  const bodyWeight = latestBodyWeight(state.body);
+  const plan = exercise && deload && exercise.type !== 'Aufwärmen'
+    ? deloadPlan(exercise, state.history[id], state.perSetWeight === true, bodyWeight) : null;
+  const sets = plan ? plan.sets : setCount;
+  const target = exercise ? targetToday(exercise, state.history[id], deload, bodyWeight) : null;
   // added weight starts at 0 kg (body weight) until there is a last session
   const kg = target?.kg ?? (exercise?.weightType === 'Zusatzgewicht' ? 0 : null);
   const kgText = kg != null ? formatNumber(kg) : '';
-  const perSet = exercise && state.perSetWeight ? targetPerSet(exercise, state.history[id], setCount, deload) : null;
+  const perSet = exercise && state.perSetWeight ? targetPerSet(exercise, state.history[id], sets, deload, bodyWeight) : null;
   return {
     id,
     name: exercise?.name ?? id,
     kg: kgText,
-    kgs: perSet ? perSet.map((t) => (t.kg != null ? formatNumber(t.kg) : '')) : Array(setCount).fill(kgText),
-    reps: Array(setCount).fill(''),
+    kgs: perSet ? perSet.map((t) => (t.kg != null ? formatNumber(t.kg) : '')) : Array(sets).fill(kgText),
+    reps: Array(sets).fill(''),
     failure: false,
   };
+}
+
+/**
+ * After "Deload" was switched (by hand or by a new date): exercises without any entered set get
+ * their prefill again, with the deload sets and weights or the planned ones. Entered sets stay.
+ */
+export function refreshForDeload(draft: Draft, state: State): void {
+  const slots = daySlots(state, draft.day);
+  draft.items = draft.items.map((item) => {
+    if (item.test || item.reps.some((r) => r.trim() !== '') || item.drops?.length) return item;
+    const sets = slots.find((slot) => slot.id === item.id)?.sets ?? SET_COUNT;
+    const fresh = newItem(state, item.id, draft.deload, sets);
+    return { ...item, kg: fresh.kg, kgs: fresh.kgs, reps: fresh.reps };
+  });
 }
 
 /** Exercises of a day with their number of sets (API 1.8.0+), else 4 sets each. */

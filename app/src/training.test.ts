@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Exercise, ExerciseHistory, LoggedSet } from './api';
 import {
   checkRecord, daysDoneToday, daysForToday, usualWeekday, e1rm, formatNumber, lastText, platesPerSide, stepValue, targetToday, warmUpSets,
+  deloadKg, deloadPlan, targetPerSet,
 } from './training';
 
 const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -117,9 +118,47 @@ describe('targetToday – special cases', () => {
     expect(target.text).toBe('');
     expect(target.kg).toBe(5);
   });
-  it('deload: same weight, half the sets', () => {
-    expect(targetToday(cableFly, history(20, [6, 6, 6, 6]), true).text).toBe('Deload 20 kg · 2 Sätze');
-    expect(targetToday(squat, history(70, [6, 6, 6]), true).text).toBe('Deload 70 kg · 2 Sätze');
+  it('deload: half the sets, −10 %, same reps for about 45 % of the volume', () => {
+    expect(targetToday(cableFly, history(20, [6, 6, 6, 6]), true).text).toBe('Deload 17,5 kg · 2 × 6');
+    expect(targetToday(squat, history(70, [6, 6, 6]), true).text).toBe('Deload 62,5 kg · 2 × 5');
+  });
+});
+
+describe('deload', () => {
+  const volume = (kgs: number[], reps: number) => kgs.reduce((sum, kg) => sum + kg * reps, 0);
+  it('rounds −10 % to the step, at least one step lighter', () => {
+    expect(deloadKg(80, 2.5)).toBe(72.5);
+    expect(deloadKg(10, 2.5)).toBe(7.5);
+    expect(deloadKg(20, 1.25)).toBe(17.5);
+    expect(deloadKg(0, 2.5)).toBe(0);
+    expect(deloadKg(50, 0)).toBe(45);
+  });
+  it('halves the sets (rounded up) and keeps the volume at 40–50 %', () => {
+    for (const reps of [[8, 8, 7], [8, 8, 8], [10, 10, 9, 8], [12, 12, 12], [5, 5], [6, 6, 6, 6, 6], [15]]) {
+      const plan = deloadPlan(squat, history(80, reps), false)!;
+      expect(plan.sets).toBe(Math.ceil(reps.length / 2));
+      const share = volume(plan.kgs, plan.reps) / reps.reduce((sum, r) => sum + 80 * r, 0);
+      expect(share).toBeGreaterThanOrEqual(0.4);
+      expect(share).toBeLessThanOrEqual(0.5);
+    }
+    expect(deloadPlan(squat, history(80, [8, 8, 7]), false)).toEqual({ sets: 2, kgs: [72.5, 72.5], reps: 6 });
+  });
+  it('body weight only: the reps are the volume', () => {
+    expect(deloadPlan(pullUp, history(0, [8, 7, 6]), false)).toEqual({ sets: 2, kgs: [0, 0], reps: 5 });
+  });
+  it('added weight counts with the body weight', () => {
+    expect(deloadPlan(pullUp, history(10, [8, 8, 8]), false, 90)).toEqual({ sets: 2, kgs: [7.5, 7.5], reps: 6 });
+  });
+  it('per set: the weight of the same set −10 %, one rep count', () => {
+    const h = history(80, [8, 8, 7]);
+    h.lastSession!.sets[0].kg = 82.5;
+    expect(deloadPlan(squat, h, true)).toEqual({ sets: 2, kgs: [75, 72.5], reps: 6 });
+    expect(targetPerSet(squat, h, 2, true)).toEqual([{ kg: 75, reps: 6, up: false }, { kg: 72.5, reps: 6, up: false }]);
+  });
+  it('warm-ups stay as they are', () => {
+    const warmUp = exercise({ type: 'Aufwärmen', increment: 0 });
+    expect(targetToday(warmUp, history(5, [15, 15]), true).kind).toBe('warmUp');
+    expect(targetPerSet(warmUp, history(5, [15, 15]), 2, true)).toEqual(targetPerSet(warmUp, history(5, [15, 15]), 2, false));
   });
 });
 

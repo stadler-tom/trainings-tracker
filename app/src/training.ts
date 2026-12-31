@@ -12,6 +12,8 @@ const WARM_UP = [                  // share of today's weight × reps
   { share: 0.85, reps: 2 },
 ];
 const EPSILON = 1e-9;
+const DELOAD_WEIGHT = 0.9;         // deload: weight −10 %
+const DELOAD_VOLUME = { target: 0.45, min: 0.4, max: 0.5 };   // deload: share of the last session's volume
 
 export type TargetKind = 'new' | 'up' | 'same' | 'down' | 'warmUp' | 'deload';
 
@@ -43,7 +45,8 @@ function floorTo(value: number, step: number): number {
  * The rules look at the best set (most reps), not only at set 1: a later set at the maximum
  * proves the weight just as well (since app 1.9.1).
  */
-export function targetToday(exercise: Exercise, history: ExerciseHistory | undefined, isDeload: boolean): Target {
+export function targetToday(exercise: Exercise, history: ExerciseHistory | undefined, isDeload: boolean,
+  bodyWeight: number | null = null): Target {
   const { repsMin, repsMax, increment } = exercise;
   const last = history?.lastSession;
   if (!last || last.sets.length === 0) {
@@ -54,9 +57,10 @@ export function targetToday(exercise: Exercise, history: ExerciseHistory | undef
   const reps = sets.map((s) => s.reps);
   const bestSet = Math.max(...reps);
 
-  if (isDeload) {
-    const deloadSets = Math.ceil(sets.length / 2);
-    return { kind: 'deload', kg, reps: bestSet, sets: deloadSets, text: `Deload ${formatNumber(kg)} kg · ${deloadSets} Sätze` };
+  if (isDeload && exercise.type !== 'Aufwärmen') {
+    const plan = deloadPlan(exercise, history, false, bodyWeight) as DeloadPlan;
+    return { kind: 'deload', kg: plan.kgs[0], reps: plan.reps, sets: plan.sets,
+      text: `Deload ${formatNumber(plan.kgs[0])} kg · ${plan.sets} × ${plan.reps}` };
   }
   if (exercise.type === 'Aufwärmen') {
     return { kind: 'warmUp', kg, reps: bestSet, sets: null, text: '' };
@@ -75,6 +79,45 @@ export function targetToday(exercise: Exercise, history: ExerciseHistory | undef
   return { kind: 'same', kg, reps: goal, sets: null, text: `= ${formatNumber(kg)} kg · ${goal}+` };
 }
 
+export interface DeloadPlan {
+  sets: number;                    // half the sets of the last session, rounded up
+  kgs: number[];                   // weight per set: −10 %, on the exercise's step
+  reps: number;                    // same reps for all sets, so the volume is about 45 % of the last session
+}
+
+/** Deload weight: −10 % on the exercise's step, at least one step lighter; 0 kg stays 0 kg. */
+export function deloadKg(kg: number, step: number): number {
+  if (!(kg > 0)) return kg;
+  if (!(step > 0)) return Math.round(kg * DELOAD_WEIGHT * 4) / 4;
+  const rounded = Math.round(kg * DELOAD_WEIGHT / step + EPSILON) * step;
+  return Math.max(0, Math.min(rounded, kg - step));
+}
+
+/**
+ * Deload for one exercise from its last regular session: half the sets (rounded up), the weight −10 %
+ * and one rep count for all sets, chosen so the volume (weight × reps) lands at 40–50 % of the last
+ * session. Added weight counts with the body weight; without any weight the reps are the volume.
+ * One weight for all sets (set 1 of last time), or per set the weight of the same set last time.
+ * Null without a last session.
+ */
+export function deloadPlan(exercise: Exercise, history: ExerciseHistory | undefined, perSet: boolean,
+  bodyWeight: number | null = null): DeloadPlan | null {
+  const last = history?.lastSession;
+  if (!last || last.sets.length === 0) return null;
+  const sets = [...last.sets].sort((a, b) => a.set - b.set);
+  const count = Math.ceil(sets.length / 2);
+  const kgs = Array.from({ length: count }, (_, i) => deloadKg(perSet ? sets[i].kg : sets[0].kg, exercise.increment));
+  const added = exercise.weightType === 'Zusatzgewicht' && bodyWeight != null && bodyWeight > 0 ? bodyWeight : 0;
+  let load = (kg: number) => kg + added;
+  if (sets.every((s) => load(s.kg) <= 0)) load = () => 1;                // body weight only: count reps
+  const before = sets.reduce((sum, s) => sum + load(s.kg) * s.reps, 0);
+  const perRep = kgs.reduce((sum, kg) => sum + load(kg), 0);
+  let reps = Math.max(1, Math.round(before * DELOAD_VOLUME.target / perRep));
+  if (reps > 1 && reps * perRep > before * DELOAD_VOLUME.max) reps--;
+  else if (reps * perRep < before * DELOAD_VOLUME.min) reps++;
+  return { sets: count, kgs, reps };
+}
+
 export interface SetTarget {
   kg: number | null;               // weight to prefill for this set
   reps: number | null;             // reps goal (placeholder)
@@ -87,15 +130,18 @@ export interface SetTarget {
  * its weight goes up by the increment, otherwise it stays and the goal is one rep more.
  * A set the last session did not have takes the values of its last set.
  */
-export function targetPerSet(exercise: Exercise, history: ExerciseHistory | undefined, setCount: number, isDeload: boolean): SetTarget[] {
+export function targetPerSet(exercise: Exercise, history: ExerciseHistory | undefined, setCount: number, isDeload: boolean,
+  bodyWeight: number | null = null): SetTarget[] {
   const last = history?.lastSession;
   const sets = last ? [...last.sets].sort((a, b) => a.set - b.set) : [];
+  const deload = isDeload && exercise.type !== 'Aufwärmen' ? deloadPlan(exercise, history, true, bodyWeight) : null;
   return Array.from({ length: setCount }, (_, i) => {
+    if (deload) return { kg: deload.kgs[Math.min(i, deload.kgs.length - 1)], reps: deload.reps, up: false };
     const source = sets[Math.min(i, sets.length - 1)];
     if (!source) return { kg: exercise.weightType === 'Zusatzgewicht' ? 0 : null, reps: exercise.repsMin || null, up: false };
-    const raise = !isDeload && exercise.type !== 'Aufwärmen' && exercise.increment > 0 && source.reps >= exercise.repsMax;
+    const raise = exercise.type !== 'Aufwärmen' && exercise.increment > 0 && source.reps >= exercise.repsMax;
     if (raise) return { kg: source.kg + exercise.increment, reps: exercise.repsMin, up: true };
-    return { kg: source.kg, reps: isDeload ? source.reps : Math.min(source.reps + 1, exercise.repsMax), up: false };
+    return { kg: source.kg, reps: Math.min(source.reps + 1, exercise.repsMax), up: false };
   });
 }
 
