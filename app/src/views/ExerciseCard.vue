@@ -305,7 +305,7 @@ function finishNote() {
       Zählt nicht für Ziel, Rekorde und Progression.
     </p>
 
-    <div v-else class="sets" :style="{ gridTemplateColumns: `repeat(${Math.max(item.reps.length, 3)}, 1fr)` }">
+    <div v-else class="sets" :style="{ gridTemplateColumns: `repeat(${Math.max(item.reps.length, 1)}, 1fr)` }">
       <div v-for="(_, index) in item.reps" :key="index" class="set"
         :class="{ invalid: invalidField === index, 'invalid-kg': invalidField === `kg-${index}` }">
         <span class="muted small">S{{ index + 1 }}</span>
